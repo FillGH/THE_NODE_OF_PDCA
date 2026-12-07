@@ -4,7 +4,7 @@
 
 ระบบจัดการ PDCA แบบ Node และความสัมพันธ์เชื่อมโยง (หลายต่อหลาย) แทนการเก็บข้อมูลหลายประเด็นในเซลล์ Excel เดียว รองรับการไล่เหตุผลจาก Result กลับไปยัง Action, Hypothesis, Fact และ Problem ตลอดจนการทำงานร่วมกันบนข้อมูลชุดเดียวกัน
 
-**สถานะ:** Direct-IP WP-01–09 ผ่านตรวจรับในขอบเขต Engineering/Windows CI; Simplification V0.1 ผ่านตรวจรับ; HTML onboarding candidate อยู่ระหว่างตรวจสอบ. **Factory LAN Verification, Factory Recovery Drill และ Official Pilot ยังไม่ผ่าน/ยังไม่เริ่มตามลำดับ** — ผล CI ไม่ใช่การอนุมัติใช้งานจริง
+**สถานะ (7 ธันวาคม 2026):** Owner ปิดงานพัฒนาและ Freeze Candidate `57c5486` แล้ว; IT ติดตั้งและเปิดใช้งานได้ตามรายงาน Owner วันที่ 27 พฤศจิกายน. เข้าสู่ OPERATE & LEARN เพื่อเก็บ Feedback สำหรับ Patch/รุ่นถัดไป. **ไม่ใช่การรับรองว่า STOP/GO 1–2, Factory Security/Recovery หรือ Official Pilot ผ่านครบ**; Formal Release V1.0 / Merge ยัง HOLD ตาม [PROJECT.md](PROJECT.md). ไม่มีการ Rebuild หรือติดตั้งซ้ำเพียงเพื่อปิดงานพัฒนา.
 
 ## ใช้งานอะไรได้บ้าง
 
@@ -21,7 +21,8 @@
 | ผู้ใช้งาน / งาน | อ่านที่ |
 | --- | --- |
 | **IT ติดตั้ง Windows Server / รับ ZIP / Backup–Restore** | **[README4IT.html](README4IT.html)** — จุดเริ่มต้นหลัก |
-| Factory LAN Verification / UAT Evidence | [design/PILOT_VERIFY.md](design/PILOT_VERIFY.md) |
+| Server Readiness / Official Pilot / หลักฐานตรวจรับที่ค้าง | [design/PILOT_VERIFY.md](design/PILOT_VERIFY.md) |
+| Feedback / Lessons for Starter Kit | [LESSONS_LEARNED.md](LESSONS_LEARNED.md) |
 | Engineering Baseline / Acceptance / Requirements | [PROJECT.md](https://github.com/FillGH/THE_NODE_OF_PDCA/blob/codex/direct-private-ip-implementation/PROJECT.md) — **Source of Truth** |
 | Developer / AI Working Rules | [AGENTS.md](https://github.com/FillGH/THE_NODE_OF_PDCA/blob/codex/direct-private-ip-implementation/AGENTS.md) |
 | รายละเอียดการสร้าง ZIP และ Recovery Safeguards | [deployment/PREBUILT_WINDOWS.md](deployment/PREBUILT_WINDOWS.md) |
