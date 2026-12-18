@@ -4,6 +4,7 @@ import {
   categoryNames, documentLink, edgeColors, statuses, widthsDefault,
 } from '../web/model.js';
 import { applyGraphOps, graphSnapshot, scope } from '../web/changes.js';
+import { actionSummary as summarizeActions, bangkokDate } from '../web/action-metrics.js';
 import { advanceWorkspaceWitness, attachAudit, auditPath, stagedApplicationId, transaction as sqliteTransaction } from './audit.js';
 
 export class RequestError extends Error {
@@ -278,6 +279,10 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
     return result;
   });
 
+  const listActiveWorkspaces = db.prepare(
+    'SELECT w.id, w.graph, a.category_id AS categoryId FROM workspaces w ' +
+    'LEFT JOIN workspace_category_assignments a ON a.pdca_id = w.id ORDER BY w.rowid DESC'
+  );
   const trashFor = db.prepare('SELECT subject_id, deleted, expires FROM trash WHERE pdca_id = ?');
   const getTrash = db.prepare('SELECT expires FROM trash WHERE pdca_id = ? AND subject_id = ?');
   const listHistory = db.prepare('SELECT * FROM history WHERE pdca_id = ? ORDER BY seq DESC');
@@ -301,6 +306,13 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
     const hidden = new Set(trashFor.all(id).map(item => item.subject_id));
     return { ...graph, nodes: graph.nodes.filter(node => !hidden.has(node.id)),
       edges: graph.edges.filter(edge => !hidden.has(edge.from) && !hidden.has(edge.to)) };
+  }
+
+  function* activeWorkspaces() {
+    for (const { id, graph, categoryId } of listActiveWorkspaces.all()) {
+      if (getTrash.get(id, id)) continue;
+      yield { ...visibleGraph(id, readGraph(graph)), id, categoryId };
+    }
   }
 
   function load(id) {
@@ -533,18 +545,25 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
     });
   }
 
-  function search(term) {
+  function search(term, options = {}) {
     const query = term.trim().normalize('NFC').toLowerCase();
     const matches = value => value.normalize('NFC').toLowerCase().includes(query);
+    const metrics = options?.metrics === true;
+    const time = metrics ? now() : null;
+    const today = metrics ? bangkokDate(time) : null;
+    const asOf = metrics ? new Date(time).toISOString() : null;
     const results = [];
-    for (const { id, graph, categoryId } of db.prepare(
-      'SELECT w.id, w.graph, a.category_id AS categoryId FROM workspaces w ' +
-      'LEFT JOIN workspace_category_assignments a ON a.pdca_id = w.id ORDER BY w.rowid DESC'
-    ).all()) {
-      if (getTrash.get(id, id)) continue;
-      const { title, nodes, edges } = visibleGraph(id, JSON.parse(graph));
+    for (const { id, title, nodes, edges, categoryId } of activeWorkspaces()) {
       const pdca = { id, title, nodeCount: nodes.length, edgeCount: edges.length, categoryId };
-      if (!query || matches(title)) results.push(pdca);
+      if (!query || matches(title)) {
+        if (!metrics) results.push(pdca);
+        else {
+          let actionSummary;
+          try { actionSummary = summarizeActions({ nodes }, today); }
+          catch { throw new RequestError(500, 'ข้อมูล Action ที่บันทึกไว้ไม่ถูกต้อง'); }
+          results.push({ ...pdca, actionSummary, asOf });
+        }
+      }
       if (query) {
         for (const node of nodes) {
           if (matches(node.title) || matches(node.sideNote)) {

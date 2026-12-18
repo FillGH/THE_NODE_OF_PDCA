@@ -1,15 +1,11 @@
 import { categoryNames, statuses } from './model.js';
 import { escapeHTML as html } from './workspaces.js';
+import { actionRows, bangkokDate } from './action-metrics.js';
 
 const $ = id => document.getElementById(id);
-const factoryDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok',
-  year: 'numeric', month: '2-digit', day: '2-digit' });
 
 export function actionOverview(workspace, time = Date.now()) {
-  const today = factoryDate.format(time);
-  return workspace.nodes.filter(node => node.cat === 3).map(node => ({
-    ...node, overdue: !!node.due && node.due < today && !['Completed', 'Canceled'].includes(node.status),
-  }));
+  return actionRows(workspace, bangkokDate(time));
 }
 
 const names = {
@@ -44,11 +40,22 @@ export function installRecords(session, workspace, openNode) {
   function renderOverview() {
     if (!dialog.open || view?.kind !== 'overview') return;
     if (view.workspace !== workspace()) { dialog.close(); return; }
-    const rows = actionOverview(session.savedWorkspace() ?? view.workspace);
+    const saved = session.savedWorkspace();
+    let rows, unavailable = null;
+    if (!saved || saved.id !== view.workspace.id) {
+      unavailable = 'Action Overview ไม่พร้อมใช้งาน: ไม่พบข้อมูลที่บันทึกแล้วของ PDCA นี้';
+    } else {
+      try { rows = actionOverview(saved); }
+      catch { unavailable = 'Action Overview ไม่พร้อมใช้งาน: ข้อมูล Action ที่บันทึกไว้ไม่ถูกต้อง'; }
+    }
     const selected = [...$('actionFilter').querySelectorAll('[data-status]:checked')].map(box => box.value);
-    const key = JSON.stringify([rows, selected]);
+    const key = JSON.stringify([unavailable ?? rows, selected]);
     if (key === overviewKey) return;
     overviewKey = key;
+    if (unavailable) {
+      list.innerHTML = '<p class="fieldhelp overview-unavailable">' + html(unavailable) + '</p>';
+      return;
+    }
     const summaries = statuses.map((status, index) => {
       const count = rows.filter(row => row.status === status).length;
       const percent = rows.length ? Math.round(count * 1000 / rows.length) / 10 : 0;
@@ -61,7 +68,7 @@ export function installRecords(session, workspace, openNode) {
       (visible.length ? '<div class="action-table"><table><thead><tr>' +
       '<th scope="col">Title</th><th scope="col">PIC</th><th scope="col">Due Date</th><th scope="col">Status</th></tr></thead><tbody>' +
       visible.map(row =>
-        '<tr><td><button class="btn" data-open-action="' + row.id + '">' + html(row.title || 'Node ไม่มีชื่อ') +
+        '<tr><td><button class="btn" data-open-action="' + html(row.id) + '">' + html(row.title || 'Node ไม่มีชื่อ') +
         '</button></td><td>' + html(row.pic || '—') + '</td><td class="action-due">' +
         (row.due ? '<time datetime="' + html(row.due) + '">' + html(row.due) + '</time>' : '—') +
         (row.overdue ? ' <span class="overdue">Overdue</span>' : '') + '</td><td><span class="action-status-pill action-tone-' +

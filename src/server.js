@@ -24,6 +24,7 @@ const files = new Map([
   ['/autosave.js', ['autosave.js', 'text/javascript; charset=utf-8']],
   ['/workspaces.js', ['workspaces.js', 'text/javascript; charset=utf-8']],
   ['/build3.js', ['build3.js', 'text/javascript; charset=utf-8']],
+  ['/action-metrics.js', ['action-metrics.js', 'text/javascript; charset=utf-8']],
   ['/inspector.js', ['inspector.js', 'text/javascript; charset=utf-8']],
   ['/dialogs.js', ['dialogs.js', 'text/javascript; charset=utf-8']],
   ['/fonts/sarabun.ttf', ['../assets/fonts/Sarabun-Regular.ttf', 'font/ttf']],
@@ -144,7 +145,8 @@ export function makeServer(store, sessions = collaboration(), allowRequest = () 
           else { store.removeCategory(id, expectedName); reply(200, {}); }
         }
       } else if (path === '/api/pdca' && req.method === 'GET') {
-        reply(200, store.search(url.searchParams.get('q') || ''));
+        const q = url.searchParams.get('q') || '';
+        reply(200, url.searchParams.get('metrics') === '1' ? store.search(q, { metrics: true }) : store.search(q));
       } else if (path === '/api/pdca' && req.method === 'POST') {
         const body = await readJson(req);
         checkAccess();
