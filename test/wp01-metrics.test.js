@@ -128,6 +128,9 @@ test('actionRows/actionSummary reject malformed workspaces, IDs, categories, Act
     { nodes: [makeNode({ cat: '3' })] },
     { nodes: [makeNode({ title: 7 })] },
     { nodes: [makeNode({ title: undefined })] },
+    { nodes: [makeNode({ sideNote: null })] },
+    { nodes: [makeNode({ sideNote: 7 })] },
+    { nodes: [makeNode({ sideNote: undefined })] },
     { nodes: [makeNode({ pic: null })] },
     { nodes: [makeNode({ pic: 7 })] },
     { nodes: [makeNode({ status: 'Done' })] },
@@ -145,7 +148,7 @@ test('actionRows/actionSummary reject malformed workspaces, IDs, categories, Act
     assert.throws(() => actionRows(valid(), today), /Invalid Bangkok date/);
     assert.throws(() => actionSummary(valid(), today), /Invalid Bangkok date/);
   }
-  // Action-only fields (title, pic, status, due) are not validated for other valid categories.
+  // Only Actions contribute to the metrics, so other categories skip Action field checks.
   const nonAction = makeNode({ cat: 1, title: 7, pic: null, status: 'Not An Action Status', due: 'not-a-date' });
   const result = actionSummary({ nodes: [nonAction, ...valid().nodes] }, '2026-12-18');
   assert.equal(result.total, 1);

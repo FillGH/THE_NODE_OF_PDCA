@@ -26,6 +26,7 @@ function validateWorkspace(workspace) {
     ids.add(node.id);
     if (!Number.isInteger(node.cat) || !categoryNames[node.cat]) throw new Error('Invalid node category: ' + node.id);
     if (node.cat === 3 && typeof node.title !== 'string') throw new Error('Invalid action title: ' + node.id);
+    if (node.cat === 3 && typeof node.sideNote !== 'string') throw new Error('Invalid action content: ' + node.id);
     if (node.cat === 3 && typeof node.pic !== 'string') throw new Error('Invalid action pic: ' + node.id);
     if (node.cat === 3 && !statuses.includes(node.status)) throw new Error('Invalid action status: ' + node.id);
     if (node.cat === 3 && node.due !== '' && !validDate(node.due)) throw new Error('Invalid action due: ' + node.id);
