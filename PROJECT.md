@@ -2,7 +2,7 @@
 
 > **Project Starter Development Kit v0.3** · Engineering Source of Truth  
 > **Lifecycle stage: BUILD 4 accepted · Prebuilt/Recovery improvements in Draft PR · Factory VERIFY pending** · **Requirements baseline: DEFINE v0.38 (Closure Patch; D-001–D-107)**  
-> Last updated: 2026-12-18 · NV-EC01 WP-01 Owner UAT PASS 7/7; WP acceptance and integration pending Owner decision.
+> Last updated: 2026-12-18 · NV-EC01 WP-01 engineering ACCEPTED / CLOSED · Pilot 002 engineering CLOSED · Integration on hold.
 > **Status legend:** Confirmed = owner agreed; Proposed = pending owner confirmation; Unknown = needs resolution.  
 > **Historical decision (2026-11-05): DESIGN exploration was authorized before BUILD. BUILD 4 was subsequently accepted on 2026-11-10 for fictional data; Factory LAN, real data and deployment remain subject to distinct IT/Project Owner approvals.** Requirements D-001–D-107 and Closure-01–05 remain the approved product baseline.
 
@@ -1355,6 +1355,6 @@ Owner accepted WP-00 Revision 1.0 at f45969ab45d8df39fbb18d9ff429c098a1b92730, i
 
 ## NV-EC01 WP-01 — Owner UAT and engineering closeout (2026-12-18)
 
-Owner confirmed **UAT-01–07 PASS (7/7)** on `15f7568fde221c38b2e1ed10df06791978a9e47c`, branch `pilot/nv-ec01-wp01`. Engineering closeout complete; ready for the Owner's WP-01 acceptance decision. [Acceptance record and engineering report](design/NEXUS_PILOT_002_CLOSEOUT.md) · [Lessons learned](design/NEXUS_PILOT_002_LESSONS.md).
+Owner confirmed **UAT-01–07 PASS (7/7)** and **ACCEPTED / CLOSED WP-01** in engineering scope on `15f7568fde221c38b2e1ed10df06791978a9e47c`, branch `pilot/nv-ec01-wp01`. PROJECT NEXUS Pilot 002 engineering is closed. Owner accepted the [engineering report](design/NEXUS_PILOT_002_CLOSEOUT.md) and [lessons learned](design/NEXUS_PILOT_002_LESSONS.md) at `d44dbc693be67dd4d55f456df05a143bf897c739`. This decision supersedes the report's pending acceptance status. The proposed integration branch was not authorized. See the [final acceptance record, resume checkpoint and future GitHub plan](design/NEXUS_PILOT_002_ACCEPTANCE.md).
 
 B2: 76 PASS / 0 FAIL / 3 BLOCKED (DIRECT-06/07/12). Preserve the measured performance baseline. Q01-A Protected Client remains FAIL with accepted WP-01 residual risk. G-01, G-02 and G-03 remain OPEN. All 33 criteria and WP-00 allocations remain in force; full acceptance is pending. Integration, WP-02–05, optimization, push, merge, release, deployment and production data remain on hold. This documentation update leaves the tested product unchanged.
