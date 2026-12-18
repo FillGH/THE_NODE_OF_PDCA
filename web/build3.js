@@ -44,6 +44,8 @@ export function installRecords(session, workspace, openNode) {
     let rows, unavailable = null;
     if (!saved || saved.id !== view.workspace.id) {
       unavailable = 'Action Overview ไม่พร้อมใช้งาน: ไม่พบข้อมูลที่บันทึกแล้วของ PDCA นี้';
+    } else if (saved.revision < view.workspace.revision) {
+      unavailable = 'Action Overview กำลังรอข้อมูลที่บันทึกล่าสุด';
     } else {
       try { rows = actionOverview(saved); }
       catch { unavailable = 'Action Overview ไม่พร้อมใช้งาน: ข้อมูล Action ที่บันทึกไว้ไม่ถูกต้อง'; }

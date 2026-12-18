@@ -149,7 +149,7 @@ test('actionRows/actionSummary reject malformed workspaces, IDs, categories, Act
     assert.throws(() => actionSummary(valid(), today), /Invalid Bangkok date/);
   }
   // Only Actions contribute to the metrics, so other categories skip Action field checks.
-  const nonAction = makeNode({ cat: 1, title: 7, pic: null, status: 'Not An Action Status', due: 'not-a-date' });
+  const nonAction = makeNode({ cat: 1, title: 7, sideNote: null, pic: null, status: 'Not An Action Status', due: 'not-a-date' });
   const result = actionSummary({ nodes: [nonAction, ...valid().nodes] }, '2026-12-18');
   assert.equal(result.total, 1);
   assert.equal(result.open, 1);
@@ -174,6 +174,26 @@ test('Overview uses one committed snapshot and never falls back to unsaved draft
   html = overviewHtml(draft, badSaved);
   assert.ok(html.includes(malformed), 'malformed saved Action must be explicit');
   assert.ok(!html.includes('Action ทั้งหมด'));
+
+  withDom(({ elements }) => {
+    // A save acknowledgement can arrive before the server's next full snapshot.
+    const acknowledged = { ...draft, revision: 5 };
+    let committed = { ...saved, revision: 4 };
+    const records = installRecords({ savedWorkspace: () => committed }, () => acknowledged, () => {});
+    elements.get('showOverview').fire('click');
+    const list = elements.get('recordList');
+    assert.match(list.innerHTML, /กำลังรอข้อมูลที่บันทึกล่าสุด/);
+    assert.ok(!list.innerHTML.includes('Action ทั้งหมด'));
+    assert.ok(!list.innerHTML.includes('งานใหม่ในร่าง'));
+
+    committed = { ...saved, revision: acknowledged.revision };
+    records.refresh();
+    assert.match(list.innerHTML, /Action ทั้งหมด 2/);
+    assert.equal((list.innerHTML.match(/data-open-action=/g) ?? []).length, 2);
+    assert.ok(list.innerHTML.includes('งานที่บันทึกเสร็จ'));
+    assert.ok(list.innerHTML.includes('งานที่กำลังทำ'));
+    assert.ok(!list.innerHTML.includes('งานใหม่ในร่าง'));
+  });
 });
 
 test('Overview distribution denominator is all saved rows; status filter trims only the table', t => {
