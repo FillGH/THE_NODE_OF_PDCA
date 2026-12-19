@@ -1,10 +1,26 @@
 # THE NODE OF PDCA — Project Definition
 
-> **Project Starter Development Kit v0.3** · Engineering Source of Truth  
+> **Engineering Source of Truth** · Starter Kit v0.3 origin · v0.5 project-specific migration pending acceptance
 > **Lifecycle stage: BUILD 4 accepted · Prebuilt/Recovery improvements in Draft PR · Factory VERIFY pending** · **Requirements baseline: DEFINE v0.38 (Closure Patch; D-001–D-107)**  
-> Last updated: 2026-12-18 · NV-EC01 WP-01 engineering ACCEPTED / CLOSED · Pilot 002 engineering CLOSED · Integration on hold.
+> Last updated: 2026-12-19 · NV-EC01 WP-01 engineering ACCEPTED / CLOSED · Pilot 002 engineering CLOSED · Integration on hold.
 > **Status legend:** Confirmed = owner agreed; Proposed = pending owner confirmation; Unknown = needs resolution.  
 > **Historical decision (2026-11-05): DESIGN exploration was authorized before BUILD. BUILD 4 was subsequently accepted on 2026-11-10 for fictional data; Factory LAN, real data and deployment remain subject to distinct IT/Project Owner approvals.** Requirements D-001–D-107 and Closure-01–05 remain the approved product baseline.
+
+## Current engineering checkpoint — NV-EC01
+
+Use this checkpoint for development status. Earlier dated decisions describe their own baselines. The frozen `57c5486` product and reported IT installation retain their separate operational gates. NV-EC01 is a development identifier.
+
+| Record | Authority and scope |
+|---|---|
+| Product | This file governs requirements, approved changes and gates. [AGENTS.md](AGENTS.md) governs execution. The current Owner work contract defines authorized actions within applicable policy. |
+| Master Backlog V0.2 | `BACKLOG.md` on `backlog/next-version`, pinned at `753fabf3dbe189232955f2107ea6da1ca970d6dd`. Use that Git object for BL-001–003 and original AC. Remote freshness and sync were not checked for WP-M01. |
+| [WP-00 Revision 1.0](design/NEXT_VERSION_WP00.md) | Accepted at `f45969ab45d8df39fbb18d9ff429c098a1b92730`, including the interaction baseline and AC mapping. See the 17 December decision below for D-092 and implementation limits. All 33 AC remain mandatory; full acceptance pending. |
+| [WP-01 acceptance](design/NEXUS_PILOT_002_ACCEPTANCE.md) | Tested product `15f7568fde221c38b2e1ed10df06791978a9e47c`; Owner UAT 7/7 PASS. Automated: 76 PASS / 0 FAIL / 3 BLOCKED (DIRECT-06/07/12). [Closeout](design/NEXUS_PILOT_002_CLOSEOUT.md) indexes the measured performance baseline and local evidence. Preserve historical results. |
+| WP-M01 resume | `FillGH/THE_NODE_OF_PDCA` · local `docs/nv-ec01-kit-v05` from `pilot/nv-ec01-wp01` at `f6a9c85f3c50fa4fe6098f240a65956cbd0b563f`. Verify the migration tip against the Owner handover, its parent and the three-file diff before resuming. Next decision: Owner migration acceptance. |
+
+**Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
+
+**Runtime.** Stage A remains 19 PASS / 2 FAIL / 1 NOT TESTED. A02 PASS in Sandbox scope only; Q01-B PASS for tested clipboard cases only. Q01-A Protected Client FAIL with residual risk accepted **only for WP-01**. Future execution requires separate authority and an applicable risk decision. For reuse, check the pinned runner, dependencies, restrictions and evidence against the intended workload per AGENTS §3. Preserve synthetic-only inputs, read-only snapshots, loopback-only networking, disabled redirection, no repository mapping and an initially empty evidence-only output for that profile. Requalify affected controls or hold. Factory, real data and recovery gates remain separate.
 
 ## 1. Problem
 
@@ -1358,3 +1374,9 @@ Owner accepted WP-00 Revision 1.0 at f45969ab45d8df39fbb18d9ff429c098a1b92730, i
 Owner confirmed **UAT-01–07 PASS (7/7)** and **ACCEPTED / CLOSED WP-01** in engineering scope on `15f7568fde221c38b2e1ed10df06791978a9e47c`, branch `pilot/nv-ec01-wp01`. PROJECT NEXUS Pilot 002 engineering is closed. Owner accepted the [engineering report](design/NEXUS_PILOT_002_CLOSEOUT.md) and [lessons learned](design/NEXUS_PILOT_002_LESSONS.md) at `d44dbc693be67dd4d55f456df05a143bf897c739`. This decision supersedes the report's pending acceptance status. The proposed integration branch was not authorized. See the [final acceptance record, resume checkpoint and future GitHub plan](design/NEXUS_PILOT_002_ACCEPTANCE.md).
 
 B2: 76 PASS / 0 FAIL / 3 BLOCKED (DIRECT-06/07/12). Preserve the measured performance baseline. Q01-A Protected Client remains FAIL with accepted WP-01 residual risk. G-01, G-02 and G-03 remain OPEN. All 33 criteria and WP-00 allocations remain in force; full acceptance is pending. Integration, WP-02–05, optimization, push, merge, release, deployment and production data remain on hold. This documentation update leaves the tested product unchanged.
+
+## WP-M01 — Targeted governance migration (2026-12-19)
+
+Owner accepted WP-M00 and authorized project-specific integration of [Starter Kit v0.5](https://github.com/FillGH/project-starter-development-kit/tree/53a845ef8cc820cf5086f2238ec87184c201390e) from the project's v0.3 origin. The aim is to preserve context across handoffs and make provider, workspace and verification boundaries explicit. Retain DEFINE → DESIGN → BUILD → VERIFY → OPERATE → LEARN, the Ready to Build and Ready to Release gates, and project-specific C0–C3 impact controls.
+
+Scope: one authorized lead, local edits to README.md, PROJECT.md and AGENTS.md, M-AC01–12 static verification and one local documentation commit. No product version change, new runtime evidence, technical qualification or governance closure. The accepted parent is the rollback reference; any scoped revert requires Owner approval. WP-02 (BL-002 + BL-001) through WP-05, optimization, product remote access, integration, release and deployment remain on hold.

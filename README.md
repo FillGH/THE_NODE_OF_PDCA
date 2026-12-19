@@ -4,7 +4,9 @@
 
 ระบบจัดการ PDCA แบบ Node และความสัมพันธ์เชื่อมโยง (หลายต่อหลาย) แทนการเก็บข้อมูลหลายประเด็นในเซลล์ Excel เดียว รองรับการไล่เหตุผลจาก Result กลับไปยัง Action, Hypothesis, Fact และ Problem ตลอดจนการทำงานร่วมกันบนข้อมูลชุดเดียวกัน
 
-**สถานะ (7 ธันวาคม 2026):** Owner ปิดงานพัฒนาและ Freeze Candidate `57c5486` แล้ว; IT ติดตั้งและเปิดใช้งานได้ตามรายงาน Owner วันที่ 27 พฤศจิกายน. เข้าสู่ OPERATE & LEARN เพื่อเก็บ Feedback สำหรับ Patch/รุ่นถัดไป. **ไม่ใช่การรับรองว่า STOP/GO 1–2, Factory Security/Recovery หรือ Official Pilot ผ่านครบ**; Formal Release V1.0 / Merge ยัง HOLD ตาม [PROJECT.md](PROJECT.md). ไม่มีการ Rebuild หรือติดตั้งซ้ำเพียงเพื่อปิดงานพัฒนา.
+**สถานะรุ่นเดิม (7 ธันวาคม 2026):** Owner ปิดงานพัฒนาและ Freeze Candidate `57c5486` แล้ว; IT ติดตั้งและเปิดใช้งานได้ตามรายงาน Owner วันที่ 27 พฤศจิกายน. เข้าสู่ OPERATE & LEARN เพื่อเก็บ Feedback สำหรับ Patch/รุ่นถัดไป. **ไม่ใช่การรับรองว่า STOP/GO 1–2, Factory Security/Recovery หรือ Official Pilot ผ่านครบ**; Formal Release V1.0 / Merge ยัง HOLD ตามบันทึกใน Source Repository. ไม่มีการ Rebuild หรือติดตั้งซ้ำเพียงเพื่อปิดงานพัฒนา.
+
+**สถานะสายพัฒนา NV-EC01 (19 ธันวาคม 2026):** Owner รับรอง WP-00 และปิด WP-01 ด้านวิศวกรรมที่ `15f7568` แล้ว ส่วน WP-M01 ปรับเอกสารกำกับการพัฒนาและรอ Owner รับรอง ยังไม่เริ่ม WP-02–05 และยังไม่มีการอนุมัติให้นำ NV-EC01 ไปติดตั้ง
 
 ## ใช้งานอะไรได้บ้าง
 
@@ -22,15 +24,18 @@
 | --- | --- |
 | **IT ติดตั้ง Windows Server / รับ ZIP / Backup–Restore** | **[README4IT.html](README4IT.html)** — จุดเริ่มต้นหลัก |
 | Server Readiness / Official Pilot / หลักฐานตรวจรับที่ค้าง | [design/PILOT_VERIFY.md](design/PILOT_VERIFY.md) |
-| Feedback / Lessons for Starter Kit | [LESSONS_LEARNED.md](LESSONS_LEARNED.md) |
-| Engineering Baseline / Acceptance / Requirements | [PROJECT.md](https://github.com/FillGH/THE_NODE_OF_PDCA/blob/codex/direct-private-ip-implementation/PROJECT.md) — **Source of Truth** |
-| Developer / AI Working Rules | [AGENTS.md](https://github.com/FillGH/THE_NODE_OF_PDCA/blob/codex/direct-private-ip-implementation/AGENTS.md) |
 | รายละเอียดการสร้าง ZIP และ Recovery Safeguards | [deployment/PREBUILT_WINDOWS.md](deployment/PREBUILT_WINDOWS.md) |
 | Recovery Engine / Host Migration แบบเชิงลึก | [deployment/DIRECT_PRIVATE_IP_CANDIDATE.md](deployment/DIRECT_PRIVATE_IP_CANDIDATE.md) |
 
 **ผู้รับมอบระบบจาก IT:** เปิด **SETUP.cmd** จากชุดส่งมอบที่อนุมัติ เลือก Folder ติดตั้งแยก. เปิด START.cmd ใน Installed System สำหรับครั้งต่อไป; คู่มือใน Maintenance/README4IT.html. ไม่ต้อง npm
 
+### สำหรับนักพัฒนาใน Source Repository
+
+อ่าน [PROJECT.md](PROJECT.md) เพื่อยืนยัน Checkpoint ข้อกำหนดและสถานะการรับรองของ Branch ที่ใช้งาน แล้วตรวจ [AGENTS.md](AGENTS.md) สำหรับกฎการทำงาน ดู [บทเรียนจากรุ่นเดิม](LESSONS_LEARNED.md) และ [ผลรับรอง WP-01](design/NEXUS_PILOT_002_ACCEPTANCE.md) เมื่อต้องการประวัติ เอกสารกลุ่มนี้อาจไม่มีใน ZIP สำหรับ IT ให้ใช้ `README4IT.html` ในชุดส่งมอบสำหรับการติดตั้งและกู้คืน
+
 ## Developer Local Test (ไม่ใช่คำสั่งติดตั้งบน Factory Server)
+
+ใช้คำสั่งต่อไปนี้เมื่อได้รับอนุมัติให้รันในสภาพแวดล้อมนั้นและตรวจข้อจำกัดที่เกี่ยวข้องแล้วเท่านั้น หากกำหนดให้ใช้ Sandbox หรือการติดตั้งแบบ Offline ให้ทำตามวิธีที่อนุมัติสำหรับงานนั้น ห้ามใช้ชุดคำสั่งทั่วไปนี้แทน
 
 ต้องมี Node.js **24.x** ใช้ข้อมูลสมมติเท่านั้น:
 
@@ -52,4 +57,4 @@ npm.cmd run demo:start
 - Active DB Pointer ใช้เลือก **Workspace + Audit** คู่ที่ถูกต้อง; Witness ข้ามฐานตรวจป้องกันเปิด Workspace เก่าหลังมีการบันทึกที่ไม่ใช่ Deletion Event; ห้ามย้อนใช้ Source รุ่นก่อน Pointer โดยไม่ทำแผน Downgrade ตาม IT Runbook
 - ก่อน Official Pilot ต้องผ่าน Factory LAN V-01 ถึง V-08 และ IT Security/Recovery Acceptance
 
-_โครงการนี้เริ่มจาก [Project Starter Development Kit v0.3](https://github.com/FillGH/project-starter-development-kit) แต่ README นี้อธิบาย THE NODE OF PDCA โดยเฉพาะ ไม่ใช่คู่มือ Starter Kit_
+_โครงการเริ่มจาก Project Starter Development Kit v0.3 และปรับกฎการพัฒนาเฉพาะโครงการตาม [v0.5](https://github.com/FillGH/project-starter-development-kit/releases/tag/v0.5) ใน WP-M01 เลขรุ่นนี้ใช้กับ Starter Kit เท่านั้น_
