@@ -4,7 +4,7 @@ import {
   categoryNames, documentLink, edgeColors, statuses, widthsDefault,
 } from '../web/model.js';
 import { applyGraphOps, graphSnapshot, scope } from '../web/changes.js';
-import { actionSummary as summarizeActions, bangkokDate } from '../web/action-metrics.js';
+import { actionRows, actionSummary as summarizeActions, bangkokDate, summarizeRows } from '../web/action-metrics.js';
 import { advanceWorkspaceWitness, attachAudit, auditPath, stagedApplicationId, transaction as sqliteTransaction } from './audit.js';
 
 export class RequestError extends Error {
@@ -23,6 +23,34 @@ const isText = value => typeof value === 'string';
 const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const trashLifetime = 7 * 86_400_000;
+
+function centerFilters(params) {
+  const invalid = 'ตัวกรอง Action Center ไม่ถูกต้อง';
+  const single = new Set(['workspaceId', 'categoryId', 'pic', 'sort', 'limit', 'offset', 'overdue']);
+  for (const key of params.keys()) {
+    requireValue(key === 'status' || single.delete(key), invalid);
+  }
+  const workspaceId = params.get('workspaceId'), categoryId = params.get('categoryId');
+  const selected = params.getAll('status');
+  const sort = params.get('sort') ?? 'asc';
+  const overdue = params.get('overdue') ?? '0';
+  requireValue(workspaceId === null || isId(workspaceId), invalid);
+  requireValue(categoryId === null || categoryId === 'none' || isId(categoryId), invalid);
+  requireValue(selected.every(value => statuses.includes(value)), invalid);
+  requireValue(['asc', 'desc'].includes(sort) && ['0', '1'].includes(overdue), invalid);
+  function integer(key, fallback, min, max) {
+    const value = params.get(key);
+    if (value === null) return fallback;
+    requireValue(/^\d+$/.test(value) && inRange(Number(value), min, max), invalid);
+    return Number(value);
+  }
+  return {
+    workspaceId, categoryId, selected, sort, overdue: overdue === '1',
+    // Absence means any PIC; an explicit empty value selects unassigned rows.
+    pic: params.get('pic')?.trim(),
+    limit: integer('limit', 50, 1, 200), offset: integer('offset', 0, 0, Number.MAX_SAFE_INTEGER),
+  };
+}
 
 function requiredText(value, label) {
   requireValue(isText(value) && value.trim(), label);
@@ -575,6 +603,51 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
     return results;
   }
 
+  function actionCenter(params = new URLSearchParams()) {
+    const filter = centerFilters(params);
+    const time = now(), today = bangkokDate(time);
+    const rows = [], workspaces = [], pics = new Set(), categoryIds = new Set();
+    for (const { id, title, nodes, categoryId } of activeWorkspaces()) {
+      let actions;
+      try { actions = actionRows({ nodes }, today); }
+      catch { throw new RequestError(500, 'ข้อมูล Action ที่บันทึกไว้ไม่ถูกต้อง'); }
+      if (!actions.length) continue;
+      workspaces.push({ id, title });
+      categoryIds.add(categoryId);
+      for (const action of actions) {
+        const pic = action.pic.trim();
+        pics.add(pic);
+        if (filter.workspaceId && filter.workspaceId !== id) continue;
+        if (filter.categoryId && filter.categoryId !== (categoryId ?? 'none')) continue;
+        if (filter.pic !== undefined && filter.pic !== pic) continue;
+        if (filter.selected.length && !filter.selected.includes(action.status)) continue;
+        if (filter.overdue && !action.overdue) continue;
+        rows.push({
+          pdcaId: id, pdcaTitle: title, workspaceCategoryId: categoryId, nodeId: action.id, title: action.title,
+          pic: action.pic, status: action.status, due: action.due, overdue: action.overdue,
+        });
+      }
+    }
+    const direction = filter.sort === 'desc' ? -1 : 1;
+    rows.sort((a, b) => {
+      if (Boolean(a.due) !== Boolean(b.due)) return a.due ? -1 : 1;
+      if (a.due !== b.due) return (a.due < b.due ? -1 : 1) * direction;
+      return a.pdcaId.localeCompare(b.pdcaId) || a.nodeId.localeCompare(b.nodeId);
+    });
+    const { limit, offset } = filter;
+    const categories = listCategories().filter(group => categoryIds.has(group.id));
+    if (categoryIds.has(null)) categories.unshift({ id: 'none', name: 'ไม่มีหมวด' });
+    return {
+      asOf: new Date(time).toISOString(), today, totals: summarizeRows(rows),
+      rows: rows.slice(offset, offset + limit), page: { limit, offset, totalMatches: rows.length },
+      options: { workspaces, categories, pics: [...pics].sort((a, b) => a.localeCompare(b, 'th')) },
+    };
+  }
+
+  function listCategories() {
+    return db.prepare('SELECT id, name FROM workspace_categories ORDER BY name_key').all();
+  }
+
   function changeCategory(id, value, expectedName) {
     const name = requiredText(value, 'กรุณากรอกชื่อหมวด').normalize('NFC');
     const key = name.toLowerCase();
@@ -609,7 +682,7 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
       });
     },
     load, save, apply, search, history, restoreOperation, trash, setVisibility, purge,
-    listCategories: () => db.prepare('SELECT id, name FROM workspace_categories ORDER BY name_key').all(),
+    actionCenter, listCategories,
     changeCategory,
     removeCategory(id, expectedName) {
       return transaction(() => {

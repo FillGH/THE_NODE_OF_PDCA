@@ -4,6 +4,7 @@ import { categoryNames } from './model.js';
 import { applyGraphOps, diffGraph, graphSnapshot, scope } from './changes.js';
 import { browserSession } from './session.js';
 import { confirmAction } from './dialogs.js';
+import { installActionCenter, metricMarkup, sortCards } from './action-center.js';
 
 const $ = id => document.getElementById(id);
 const imageUrls = new Map();
@@ -32,6 +33,21 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   const identity = $('identityDialog'), reviewDialog = $('draftDialog'), nameDialog = $('pdcaDialog');
   const control = browserSession({ onEnter, onExit, onLogin, onMessage });
   const request = (...args) => control.request(...args);
+  const center = installActionCenter(request, (row, currentResult) => navigate(async () => {
+    let saved;
+    try {
+      saved = await request('/api/pdca/' + row.pdcaId);
+    } catch (error) {
+      if (!currentResult()) return;
+      if (![404, 409].includes(error.status)) throw error;
+    }
+    if (!currentResult()) return;
+    if (saved?.id !== row.pdcaId || !saved.nodes.some(node => node.id === row.nodeId && node.cat === 3)) {
+      center.refresh();
+      throw new Error('Action นี้ถูกย้าย ลบ หรือเปลี่ยนประเภทแล้ว · ตรวจรายการล่าสุด');
+    }
+    open(saved, row.nodeId);
+  }));
   const url = (suffix = '') => '/api/pdca/' + current.id + suffix;
   const credentials = () => ({ tabId: control.tabId, tabToken: tab?.token });
   const canWrite = () => !!(current && online && tab?.token && !blocked && !review && !stopping && !busy && !startingEdit && !reconciling);
@@ -64,20 +80,23 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   }
 
   async function refreshSearch() {
-    if (!control.active()) return;
+    if (!control.active() || !$('overlay').classList.contains('open')) return;
     const seq = ++searching;
     const results = $('workspaceCards');
+    $('workspaceNotice').textContent = '';
     results.textContent = 'กำลังค้นหา…';
     try {
       const query = $('search').value.trim();
-      const [records, groups] = await Promise.all([request('/api/pdca?q=' + encodeURIComponent(query)), request(categoryPath)]);
+      const [records, groups] = await Promise.all([request('/api/pdca?metrics=1&q=' + encodeURIComponent(query)), request(categoryPath)]);
       if (seq !== searching) return;
       categories = groups;
       const selected = categoryFilter.value;
       categoryFilter.innerHTML = '<option value="">ทุกหมวด</option>' + categoryOptions(null, 'none');
       categoryFilter.value = [...categoryFilter.options].some(option => option.value === selected) ? selected : '';
       const filter = categoryFilter.value;
-      const visible = records.filter(record => !filter || (record.categoryId ?? 'none') === filter);
+      if (filter !== selected) $('workspaceNotice').textContent = 'หมวดที่เลือกไม่มีแล้ว · แสดงทุกหมวด';
+      const visible = sortCards(records.filter(record => !filter || (record.categoryId ?? 'none') === filter),
+        $('workspaceSort').value);
       results.innerHTML = visible.map(record => `
         <article class="workspace-tile">
         <button type="button" class="workspace-card" data-pdca="${record.id}" data-node="${record.nodeId || ''}">
@@ -85,6 +104,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
           <strong>${escapeHTML(record.nodeId ? record.nodeTitle || 'Node ไม่มีชื่อ' : record.title)}</strong>
           <span class="workspace-count">${record.nodeId ? escapeHTML(record.title) + ' · ' + record.nodeId :
             record.nodeCount + ' Nodes · ' + record.edgeCount + ' เส้น'}</span>
+          ${record.nodeId ? '' : metricMarkup(record.actionSummary, true)}
           <span class="workspace-id">${record.id}</span><span class="workspace-open">เปิด Canvas ↗</span>
         </button>
         ${record.nodeId ? '' : `<label class="workspace-card-category">หมวด Workspace
@@ -169,6 +189,8 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     }
   });
   categoryFilter.addEventListener('change', refreshSearch);
+  $('workspaceSort').addEventListener('change', refreshSearch);
+  $('refreshCards').addEventListener('click', refreshSearch);
   $('workspaceCards').addEventListener('change', async event => {
     const input = event.target.closest('[data-assign-category]');
     if (!input) return;
@@ -183,10 +205,20 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     if (control.active()) $('navigationError').textContent = error.message;
   }
   function showHome() {
+    center.leave();
     show('idle');
     onHome();
     refreshControls();
     refreshSearch();
+  }
+
+  function showCenter() {
+    searching++;
+    clearTimeout(searchTimer);
+    show('idle');
+    onHome('center');
+    refreshControls();
+    center.refresh();
   }
 
   function makeDraft() {
@@ -325,7 +357,10 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       if (!id) {
         await request('/api/session', 'GET', undefined, { timeout: 2500 });
         if (seq !== checking || current) return;
-        if (!online) refreshSearch();
+        if (!online) {
+          if ($('actionCenter').classList.contains('open')) center.refresh();
+          else refreshSearch();
+        }
         online = true;
         refreshControls();
         return;
@@ -397,6 +432,9 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   }
 
   function open(saved, nodeId) {
+    center.leave();
+    searching++;
+    clearTimeout(searchTimer);
     checking++;
     current = { ...structuredClone(saved), camera: defaultCamera() };
     committed = saved;
@@ -420,7 +458,10 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     if (!current) return true;
     if (attachmentPending) await attachmentPending.catch(() => {});
     if (saver?.dirty() && !await saver.flush()) return false;
-    if (blocked) { showError(new Error('ตรวจหรือทิ้งฉบับร่างก่อนออกจากผัง')); return false; }
+    if (blocked || (!tab?.occupied && draftForCurrent())) {
+      showError(new Error('ตรวจหรือทิ้งฉบับร่างก่อนออกจากผัง'));
+      return false;
+    }
     if (tab?.token) {
       await request(url('/tab'), 'DELETE', credentials()).catch(error => {
         if (error.status !== 409) throw error;
@@ -840,6 +881,10 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   function onExit(reason) {
     checking++;
     searching++;
+    clearTimeout(searchTimer);
+    center.leave(true);
+    $('workspaceSort').value = '';
+    $('workspaceNotice').textContent = '';
     cancelEditIntent();
     startingEdit = undefined;
     graphAction = undefined;
@@ -927,12 +972,24 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   }
 
   $('home').addEventListener('click', () => navigate(showHome));
+  $('centerNav').addEventListener('click', () => navigate(showCenter));
   $('canvasNav').addEventListener('click', () => {
     if (!current && lastId) navigate(async () => open(await request('/api/pdca/' + lastId)));
   });
   $('workspaceCards').addEventListener('click', event => {
     const entry = event.target.closest('[data-pdca]');
-    if (entry) navigate(async () => open(await request('/api/pdca/' + entry.dataset.pdca), entry.dataset.node));
+    if (!entry) return;
+    const { pdca, node } = entry.dataset;
+    const seq = searching;
+    navigate(async () => {
+      const saved = await request('/api/pdca/' + pdca);
+      if (seq !== searching) return;
+      if (saved.id !== pdca || (node && !saved.nodes.some(item => item.id === node))) {
+        refreshSearch();
+        throw new Error('ไม่พบรายการที่เลือก · ตรวจผลค้นหาล่าสุด');
+      }
+      open(saved, node);
+    });
   });
   $('search').addEventListener('input', () => {
     $('clearSearch').disabled = !$('search').value;

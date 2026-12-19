@@ -25,6 +25,7 @@ const files = new Map([
   ['/workspaces.js', ['workspaces.js', 'text/javascript; charset=utf-8']],
   ['/build3.js', ['build3.js', 'text/javascript; charset=utf-8']],
   ['/action-metrics.js', ['action-metrics.js', 'text/javascript; charset=utf-8']],
+  ['/action-center.js', ['action-center.js', 'text/javascript; charset=utf-8']],
   ['/inspector.js', ['inspector.js', 'text/javascript; charset=utf-8']],
   ['/dialogs.js', ['dialogs.js', 'text/javascript; charset=utf-8']],
   ['/fonts/sarabun.ttf', ['../assets/fonts/Sarabun-Regular.ttf', 'font/ttf']],
@@ -144,6 +145,8 @@ export function makeServer(store, sessions = collaboration(), allowRequest = () 
           if (req.method === 'PUT') reply(200, store.changeCategory(id, name, expectedName));
           else { store.removeCategory(id, expectedName); reply(200, {}); }
         }
+      } else if (path === '/api/action-center' && req.method === 'GET') {
+        reply(200, store.actionCenter(url.searchParams));
       } else if (path === '/api/pdca' && req.method === 'GET') {
         const q = url.searchParams.get('q') || '';
         reply(200, url.searchParams.get('metrics') === '1' ? store.search(q, { metrics: true }) : store.search(q));

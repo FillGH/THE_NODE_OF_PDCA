@@ -43,7 +43,11 @@ export function actionRows(workspace, today = bangkokDate()) {
 }
 
 export function actionSummary(workspace, today = bangkokDate()) {
-  const rows = actionRows(workspace, today);
+  return summarizeRows(actionRows(workspace, today));
+}
+
+// Calculate over all validated matches, before paging or display-only filtering.
+export function summarizeRows(rows) {
   const byStatus = Object.fromEntries(statuses.map(status => [status, 0]));
   let overdue = 0;
   for (const row of rows) {

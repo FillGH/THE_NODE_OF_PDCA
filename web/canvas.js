@@ -636,8 +636,10 @@ function renderAll() {
   $('canvasFontControls').hidden = !onCanvas;
   $('canvasNav').disabled = !session.lastWorkspace();
   $('canvasNav').classList.toggle('active', onCanvas);
-  $('home').classList.toggle('active', !onCanvas);
-  $('overlay').classList.toggle('open', !onCanvas);
+  $('home').classList.toggle('active', page === 'workspace');
+  $('overlay').classList.toggle('open', page === 'workspace');
+  $('centerNav').classList.toggle('active', page === 'center');
+  $('actionCenter').classList.toggle('open', page === 'center');
   if (!onCanvas) { renderDrawer(); return; }
   $('canvasTitle').textContent = workspace.title;
   $('app').classList.toggle('mode-free', workspace.mode === 'free');
@@ -829,13 +831,13 @@ function openWorkspace(workspace, nodeId) {
   }
 }
 
-function openWorkspaces() {
+function openWorkspaces(destination = 'workspace') {
   if ($('figureDialog').open) $('figureDialog').close();
   endInlineTitle();
   lastCardClick = undefined;
   cameraMotion++;
   document.querySelector('.topbar').classList.remove('hidden');
-  page = 'workspace';
+  page = destination;
   current = null;
   drag = edgeDrag = resizeLane = layoutUndo = null;
   routeCache = {key: null, routes: []};

@@ -1,6 +1,6 @@
 # THE NODE OF PDCA — Project Definition
 
-> **Engineering Source of Truth** · Starter Kit v0.3 origin · v0.5 project-specific migration pending acceptance
+> **Engineering Source of Truth** · Starter Kit v0.3 origin · v0.5 project-specific governance accepted
 > **Lifecycle stage: BUILD 4 accepted · Prebuilt/Recovery improvements in Draft PR · Factory VERIFY pending** · **Requirements baseline: DEFINE v0.38 (Closure Patch; D-001–D-107)**  
 > Last updated: 2026-12-19 · NV-EC01 WP-01 engineering ACCEPTED / CLOSED · Pilot 002 engineering CLOSED · Integration on hold.
 > **Status legend:** Confirmed = owner agreed; Proposed = pending owner confirmation; Unknown = needs resolution.  
@@ -16,7 +16,8 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | Master Backlog V0.2 | `BACKLOG.md` on `backlog/next-version`, pinned at `753fabf3dbe189232955f2107ea6da1ca970d6dd`. Use that Git object for BL-001–003 and original AC. Remote freshness and sync were not checked for WP-M01. |
 | [WP-00 Revision 1.0](design/NEXT_VERSION_WP00.md) | Accepted at `f45969ab45d8df39fbb18d9ff429c098a1b92730`, including the interaction baseline and AC mapping. See the 17 December decision below for D-092 and implementation limits. All 33 AC remain mandatory; full acceptance pending. |
 | [WP-01 acceptance](design/NEXUS_PILOT_002_ACCEPTANCE.md) | Tested product `15f7568fde221c38b2e1ed10df06791978a9e47c`; Owner UAT 7/7 PASS. Automated: 76 PASS / 0 FAIL / 3 BLOCKED (DIRECT-06/07/12). [Closeout](design/NEXUS_PILOT_002_CLOSEOUT.md) indexes the measured performance baseline and local evidence. Preserve historical results. |
-| WP-M01 resume | `FillGH/THE_NODE_OF_PDCA` · local `docs/nv-ec01-kit-v05` from `pilot/nv-ec01-wp01` at `f6a9c85f3c50fa4fe6098f240a65956cbd0b563f`. Verify the migration tip against the Owner handover, its parent and the three-file diff before resuming. Next decision: Owner migration acceptance. |
+| WP-M01 acceptance | Owner accepted `aa0e0f93bce8b9bca708fce9ecac5c270e9f153d` on `docs/nv-ec01-kit-v05` from `pilot/nv-ec01-wp01` at `f6a9c85f3c50fa4fe6098f240a65956cbd0b563f`. Static migration 12/12 PASS, core coverage 8/8, AC preserved 33/33. |
+| WP-02A | `FillGH/THE_NODE_OF_PDCA` · local `dev/nv-ec01-wp02` from the accepted migration. Verify HEAD against the Lead handover on resume. Combined BL-002 + BL-001 implementation and static checks only. Next decision: WP-02B authorization. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1380,3 +1381,15 @@ B2: 76 PASS / 0 FAIL / 3 BLOCKED (DIRECT-06/07/12). Preserve the measured perfor
 Owner accepted WP-M00 and authorized project-specific integration of [Starter Kit v0.5](https://github.com/FillGH/project-starter-development-kit/tree/53a845ef8cc820cf5086f2238ec87184c201390e) from the project's v0.3 origin. The aim is to preserve context across handoffs and make provider, workspace and verification boundaries explicit. Retain DEFINE → DESIGN → BUILD → VERIFY → OPERATE → LEARN, the Ready to Build and Ready to Release gates, and project-specific C0–C3 impact controls.
 
 Scope: one authorized lead, local edits to README.md, PROJECT.md and AGENTS.md, M-AC01–12 static verification and one local documentation commit. No product version change, new runtime evidence, technical qualification or governance closure. The accepted parent is the rollback reference; any scoped revert requires Owner approval. WP-02 (BL-002 + BL-001) through WP-05, optimization, product remote access, integration, release and deployment remain on hold.
+
+## WP-M01 acceptance and WP-02A authority (2026-12-19)
+
+Owner accepted the project-specific v0.5 governance and authorized the combined Workspace Management Dashboard and Global Action Center under WP-00 Rev 1.0. This lifts the implementation hold for WP-02A only. One authorized OpenAI Astra Medium Lead may implement, author tests, review statically, correct within scope and commit locally. Preserve the existing Overview, Inspector editing, access, collaboration, draft and lifecycle contracts. Stop on material design, security, data integrity, dependency or schema deviation. No delegation, product remote operations, runtime, security experiments, WP-03–05, integration, release, deployment or production data. WP-02B requires separate authority and runner assessment. All new runtime checks are NOT TESTED.
+
+### WP-02 expected results before implementation
+
+Use the [WP-00 matrix](design/NEXT_VERSION_WP00.md) and original backlog. At Bangkok 2026-12-18, use two same-name workspaces: A (assigned category) has Blocked due 17 Dec, Completed due 18 Dec (both PIC Nok), and an undated Canceled action. B (no category) has an unassigned Not Started due 18 Dec and undated In Progress (PIC nok). Add a non-Action, a trashed child and a trashed parent. Expected Total/Open/Completed/Canceled/Overdue: A 3/1/1/1/1, B 2/2/0/0/0, combined 5/3/1/1/1. Completion A 50%, B 0%; empty or all canceled N/A. WP-01 reference stays 6/11 = 54.5%.
+
+- AC01-01–04, AC05-01–04, AC-S02: compare saved ID sets and totals before paging. PIC is trimmed and case-sensitive, blank means unassigned. Combine dimensions by AND, statuses by OR. Undated last both ways. On 19 Dec only B's due open action newly becomes overdue.
+- AC01-05–08, AC05-05–08, AC-S06/07: duplicate hits open by exact ID; a removed or reclassified Action cannot open a substitute. Preserve search hits and category actions, separate Action Completion from Overview distribution. Confirm refresh on entry, manual request and return, exclude drafts, preserve edits and locks, reject unauthorized access, clear on exit and reject stale replies. Failed reads must be distinguishable from empty success.
+- Preserve AC-S01/03/04/05/08 integrated verification in WP-04. Compare WP-01 workload and new read impact separately. No new performance threshold.
