@@ -6,7 +6,7 @@
 
 **สถานะรุ่นเดิม (7 ธันวาคม 2026):** Owner ปิดงานพัฒนาและ Freeze Candidate `57c5486` แล้ว; IT ติดตั้งและเปิดใช้งานได้ตามรายงาน Owner วันที่ 27 พฤศจิกายน. เข้าสู่ OPERATE & LEARN เพื่อเก็บ Feedback สำหรับ Patch/รุ่นถัดไป. **ไม่ใช่การรับรองว่า STOP/GO 1–2, Factory Security/Recovery หรือ Official Pilot ผ่านครบ**; Formal Release V1.0 / Merge ยัง HOLD ตามบันทึกใน Source Repository. ไม่มีการ Rebuild หรือติดตั้งซ้ำเพียงเพื่อปิดงานพัฒนา.
 
-**สถานะสายพัฒนา NV-EC01 (19 ธันวาคม 2026):** Owner รับรอง WP-00, WP-01 (`15f7568`), WP-M01 (`aa0e0f9`) และ WP-02 Workspaces + Action Center (`b7c508d`, UAT 16/16) แล้ว WP-03A พัฒนา Yokoten Library และตรวจแบบ Static ผลทดสอบขณะใช้งานรอ WP-03B ยังไม่ได้รับอนุมัติให้ติดตั้ง
+**สถานะสายพัฒนา NV-EC01 (19 ธันวาคม 2026):** Owner รับรอง WP-00, WP-01 (`15f7568`), WP-M01 (`aa0e0f9`) , WP-02 Workspaces + Action Center (`b7c508d`, UAT 16/16) และ WP-03 Yokoten Library (`310ed3b`, UAT 14/14) แล้ว งานถัดไปคือ WP-04 Integrated Verification ซึ่งต้องได้รับอนุมัติแยก ยังไม่ได้รับอนุมัติให้ติดตั้ง
 
 ## ใช้งานอะไรได้บ้าง
 

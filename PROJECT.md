@@ -19,7 +19,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-M01 acceptance | Owner accepted `aa0e0f93bce8b9bca708fce9ecac5c270e9f153d` on `docs/nv-ec01-kit-v05` from `pilot/nv-ec01-wp01` at `f6a9c85f3c50fa4fe6098f240a65956cbd0b563f`. Static migration 12/12 PASS, core coverage 8/8, AC preserved 33/33. |
 | WP-02A | `FillGH/THE_NODE_OF_PDCA` · local `dev/nv-ec01-wp02` from the accepted migration. Product `b7c508d5dbd31b598d0a7e6706d0a2004f1ed548`; tested `fc77c4286317b0a859c33f0289ed69affc88f75a` (test fix only). WP-02B engineering verification complete; Lead changed to Claude Opus by Owner approval. Owner UAT 16/16 PASS. **WP-02 ACCEPTED** (engineering scope) at HEAD `0b9e0f76017b1cc139c8d11f8f1d6c30e3db65f0`. |
 | WP-03A | Local `dev/nv-ec01-wp03` from accepted WP-02 HEAD `0b9e0f7`. Candidate `310ed3b445d411d8ab736423e3258a19625632a7` plus PROJECT-only handover. Static checks only. Next decision: WP-03B runtime authority and Q01-A. |
-| WP-03B | Owner-approved runtime. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`; test and oracle changes only). Engineering runtime PASS except a pre-existing intermittent WP-02 `extended` step, also seen on baseline. Owner UAT Sandbox `b551ceeb-25eb-416d-91b5-120c82548e42` is ready and open. Next decision: Owner UAT 14 items. |
+| WP-03B | **WP-03 ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`). Owner UAT 14/14 PASS. Pre-existing intermittent WP-02 `extended` step is OPEN (not a WP-03 regression). Next: WP-04 needs its own authority. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1504,3 +1504,11 @@ Performance, F7 (matched baseline `0b9e0f7` and candidate in the same guest, 3 i
 Corrections: `8fe1e43` (test 3 fixture: restore h1 before saving) and `0389e7a` (Owner-approved oracle amendment). Harness-only fixes in `D:\Nexus-WP03B` (recategorize helper, audit-file cleanup, duplicate identifiers). No product change after `310ed3b`.
 
 Owner UAT preparation: `D:\Nexus-WP03B\U1`, synthetic data only, candidate `0389e7a` (tar SHA-256 `ABE27F72…D532`). The startup oracle passed: Measures 60 (50 + 10), torque 5, Thai 1, excerpt, Link 1, All 64, Problem 0, Trash excluded. The checklist is in `OWNER-UAT-TH.md` (14 items, all NOT TESTED by Owner). The Sandbox is kept open for the Owner.
+
+### WP-03 acceptance and closeout · 2026-12-19
+
+The Owner executed all 14 UAT items and reported **PASS 14/14**, then accepted WP-03 (BL-003 Yokoten Library) in engineering scope. Accepted product `310ed3b`, tested `0389e7a`. Result: `D:\Nexus-WP03B\U1\OWNER-UAT-RESULT.md`. No per-item notes or UX issues were reported.
+
+UAT Sandbox `b551ceeb…` was already closed when closeout began. The Lead did not stop it; the closure actor and time are unknown. Startup evidence hash matches `startup-observed.json`; U1 inputs and runner hashes are verified. The archive index `D:\Nexus-WP03B\archive-index.csv` has 487 files, all verified.
+
+Unchanged: G-01 FAIL/OPEN; G-02 and G-03 UNCONFIRMED/OPEN; Q01-A FAIL (residual risk accepted only for WP-01, WP-02B and WP-03B); DIRECT-06/07/12 BLOCKED. Still open: the intermittent WP-02 `extended` step (F4 baseline 3/5, candidate 2/5), the WP-02B UX DEFER items 1–4, and the WP-03A known limitations. Backlog status stays PROPOSED; full 33-AC acceptance remains WP-04. No push, merge, release or deployment.
