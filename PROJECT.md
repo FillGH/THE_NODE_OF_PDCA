@@ -21,7 +21,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-03A | Local `dev/nv-ec01-wp03` from accepted WP-02 HEAD `0b9e0f7`. Candidate `310ed3b445d411d8ab736423e3258a19625632a7` plus PROJECT-only handover. Static checks only. Next decision: WP-03B runtime authority and Q01-A. |
 | WP-03B | **WP-03 ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`). Owner UAT 14/14 PASS. Pre-existing intermittent WP-02 `extended` step is OPEN (not a WP-03 regression). Next: WP-04 needs its own authority. |
 | WP-04 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). G2: all expected results PASS. U2: 27/27 PASS after Owner-approved amendment of the U-2 and U-9 literals; the original FAILs are kept. Navigation click dropped during edit-tab release: DEFER. AC-S05 performance accepted as measured. Next: WP-05 needs separate approval. |
-| WP-05 | Owner-approved (2026-12-19). Local `dev/nv-ec01-wp05` from `da6881c`. Release Candidate **NV-EC01-RC1**: update/rollback guide, CI tag trigger, local Sandbox delivery/launcher check, local tag. CI build needs a separately approved push. In progress. |
+| WP-05 | Owner-approved. Local `dev/nv-ec01-wp05`. **NV-EC01-RC1 source `c3ff60ce041e17e67e2886bbb959905a5cc71c0b`** (local annotated tag `nv-ec01-rc1`, object `277fa65`). Local W1 8/8 PASS and regression 87/3/0. **Next: Owner approval to push the RC tag and commit, and run CI** (official artifact and clean-target Direct evidence). No release, merge or deployment. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1758,3 +1758,42 @@ Owner decisions:
   - (c) RC launcher + RC Application: passes the candidate check, then stops at endpoint diagnosis;
   - (d) after the guide's rollback swap, same as (a).
 - Not testable in W1 (no private NIC): actual START, `RECOVERY.cmd` and the `ops.js backup`/`status` commands with the Direct `host.env`. These stay BLOCKED. Candidate evidence comes from the CI clean-target job after an approved push; the IT isolated-copy rehearsal remains required.
+
+### WP-05 local results · 2026-12-19
+
+Lead alone; no subagent. Runner `D:\Nexus-WP05\` is derived from the WP-04 runner (unchanged; its hashes are verified before the run) and uses the same WSB profile. Runner: 5 files; archive: 36 files, verified. The guest requalified as in WP-04. The Lead closed Sandbox W1 after verifying its evidence hashes.
+
+**W1 on the RC source `c3ff60c`** (tar `55C05C07…0E01`): **all expected results PASS**.
+
+| Check | Result |
+|---|---|
+| W1-1 | Regression 90 tests: 87 PASS / 3 skipped (DIRECT-06/07/12) / 0 FAIL; it-guide PASS |
+| W1-2 | Deliveries built the CI way. Baseline: 6,883 files, ZIP `e2ac660e…1547`. RC: 6,886 files, ZIP `fde7ef73…ff71`. `verify.mjs` PASS for stage and extraction; layout `PDCA.zip`, `README4IT.html`, `SETUP.cmd`, `_support`; external guide byte-equal; guide and launcher DELIVERY = own SHA; nothing excluded leaked |
+| W1-3 | Delta = WP-04 set + `README4IT.md` + `deployment/PREBUILT_WINDOWS.md`; `README4IT.html` differs only in DELIVERY; 6,832 dependency files unchanged; nothing removed |
+| W1-4 | (a) baseline launcher + baseline Application passes the candidate check and stops at "PDCA_BIND_HOST must be an assigned RFC1918 IPv4". (b) baseline launcher + RC Application gives **STOP: Wrong candidate.** (c) RC launcher + RC Application passes and stops at the endpoint. (d) After the guide's rollback swap, same as (a). Data untouched |
+
+These local ZIPs are **evidence only, not the delivery artifact**. Build time and embedded metadata differ by build; the official RC artifact must come from CI.
+
+**Candidate identity.** NV-EC01-RC1 = source commit `c3ff60ce041e17e67e2886bbb959905a5cc71c0b`. Its product files are identical to the accepted `310ed3b`/`97034fc`; it adds the guide, README4IT pointer, CI tag trigger and PROJECT record. Local annotated tag `nv-ec01-rc1` (object `277fa65f922109b2eb6e9b2b4b9727db0eade532`). Not a SemVer release; formal V1.0/V1.1 stays undecided.
+
+**Pending CI (needs separate Owner approval).** Push branch `dev/nv-ec01-wp05` and tag `nv-ec01-rc1` to `origin`. The tag triggers:
+- `direct-ip-regression.yml`: full regression on Windows Server 2022, Node 24.14.1, plus the F-07 representative.
+- `direct-prebuilt.yml`:
+  - build on Node 24.11.0;
+  - clean target on Node 24.11.0 and 24.14.1: archive and manifest, isolated Node, extracted Direct/Recovery tests, Setup/Seed/ADOPT/Diagnose/Start/Edge on an actual private NIC, CMD launchers.
+
+Then record the run IDs, archive SHA-256 and results, and download the artifact (14-day retention) for archive and IT handover.
+
+**IT handover checklist (to complete before any production update; none of this is evidenced by Engineering):**
+1. Verify the CI archive SHA-256 and the delivery layout. Keep the previous delivery (`57c5486`) and the RC delivery in the Software Archive.
+2. On an isolated, IT-approved copy of the installed system with a private IPv4, rehearse `deployment/PREBUILT_WINDOWS.md` §6 end to end, including the launcher swap, application rollback, Backup/Status and START.
+3. Confirm the actual installed source (`Application\DEPLOYMENT_MANIFEST.json`), the active pointer pair and backup health on the real Host before the change window.
+4. Run Factory acceptance as recorded in `design/PILOT_VERIFY.md` (V-01..V-08, IT-N, C-01..11, F-07) and an actual restore drill (RPO/RTO).
+5. Owner and IT decide on release, merge and deployment, and the formal version.
+
+**Residual gates (unchanged and open):**
+- G-01 FAIL/OPEN; G-02 and G-03 UNCONFIRMED/OPEN; Q01-A FAIL.
+- DIRECT-06/07/12 BLOCKED locally (CI clean-target may give non-Factory Direct evidence).
+- STOP/GO 1–2, IT-N/V gates, actual Factory F-07, recovery RPO/RTO, S14 artifact retention, Pilot and formal release/merge: HOLD or NOT EVIDENCED as recorded.
+- DEFER items: WP-02B 1–4 and the navigation click during edit-tab release.
+- Backlog stays PROPOSED.
