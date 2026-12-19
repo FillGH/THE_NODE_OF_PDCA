@@ -20,7 +20,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-02A | `FillGH/THE_NODE_OF_PDCA` · local `dev/nv-ec01-wp02` from the accepted migration. Product `b7c508d5dbd31b598d0a7e6706d0a2004f1ed548`; tested `fc77c4286317b0a859c33f0289ed69affc88f75a` (test fix only). WP-02B engineering verification complete; Lead changed to Claude Opus by Owner approval. Owner UAT 16/16 PASS. **WP-02 ACCEPTED** (engineering scope) at HEAD `0b9e0f76017b1cc139c8d11f8f1d6c30e3db65f0`. |
 | WP-03A | Local `dev/nv-ec01-wp03` from accepted WP-02 HEAD `0b9e0f7`. Candidate `310ed3b445d411d8ab736423e3258a19625632a7` plus PROJECT-only handover. Static checks only. Next decision: WP-03B runtime authority and Q01-A. |
 | WP-03B | **WP-03 ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`). Owner UAT 14/14 PASS. Pre-existing intermittent WP-02 `extended` step is OPEN (not a WP-03 regression). Next: WP-04 needs its own authority. |
-| WP-04 | Owner-approved. Local `dev/nv-ec01-wp04`. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). Integrated G2: all expected results PASS. Upgrade U2: 25/27 PASS; 2 FAIL against recorded literals (oracle errors with the actual control evidenced). **Waiting for Owner decisions**: oracle amendment for U-2 and U-9, the navigation-click product fix, and WP-04 acceptance. |
+| WP-04 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). G2: all expected results PASS. U2: 27/27 PASS after Owner-approved amendment of the U-2 and U-9 literals; the original FAILs are kept. Navigation click dropped during edit-tab release: DEFER. AC-S05 performance accepted as measured. Next: WP-05 needs separate approval. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1697,3 +1697,24 @@ Application rollback is the same swap in reverse, against the latest pair. Newer
 4. WP-04 acceptance.
 
 Unchanged: G-01, G-02, G-03 and Q01-A; DIRECT-06/07/12 BLOCKED; backlog PROPOSED. No push, merge, release or deployment.
+
+### WP-04 Owner decisions, oracle amendment and acceptance · 2026-12-19
+
+Owner decisions:
+1. **U-2 amended expected result.** The package delta is the 12 recorded files **plus `README4IT.html`**, which may differ only in the `const DELIVERY = …;` metadata line. Nothing is removed. `package-lock.json` and all `node_modules` files are unchanged.
+2. **U-9 amended expected result.** After a new write on live data, an ordinary `ACTIVATE` of a candidate from an older snapshot must be refused, and the newer write must remain.
+3. **Original results kept.** U-2 FAIL and the U-9 "prepare refused" FAIL against the original literals stay in the record. Evaluation reuses the existing U2 evidence only; nothing is rerun.
+4. **Navigation click dropped during edit-tab release:** DEFER. It is pre-existing since `57c5486`, the same class as WP-02B DEFER 1, and has no product change.
+5. **AC-S05:** the measured G2 performance is accepted.
+6. **WP-04:** accepted in engineering scope. No push, merge, release or deployment.
+
+Re-evaluation from the existing U2 evidence (`D:\Nexus-WP04\U2\evidence\upgrade.txt`; evidence hashes verified, 0 mismatch):
+- U-2: actual changed set = 12 files + `README4IT.html`, with the log line "README4IT.html identical after stripping DELIVERY metadata: true". Nothing removed; dependencies unchanged → **PASS (amended)**.
+- U-9: "ordinary ACTIVATE over newer write: 1 … Candidate differs from live data … use explicit ACTIVATE-RECOVERY", and "U-9 live data keeps the newer write" PASS → **PASS (amended)**.
+- U2 total: **27/27 PASS** against the amended expected results. The 33-AC table above stands; AC-S05 is now **PASS (Owner accepted measured performance)**.
+
+The same self-review limitation as earlier work packages applies: there was no independent reviewer.
+
+**Owner subagent permission.** Subagents may use OpenCode Go provider model "deepseek v4.1 flash 1214" (Owner wording). Before any delegation, the controls in the Owner's delegation clarification must still be verified: actual provider and model ID, Product Source authorization for the work package, effective permissions, file scope and the Free provider suspension. None was used in WP-04.
+
+Unchanged: G-01 FAIL/OPEN; G-02 and G-03 UNCONFIRMED/OPEN; Q01-A FAIL (residual risk accepted per work package only); DIRECT-06/07/12 BLOCKED. Direct setup/start on a private NIC, the CMD launchers, ACL and firewall remain untested. Backlog stays PROPOSED. WP-05 (release candidate and IT handover) requires separate approval.
