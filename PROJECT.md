@@ -20,6 +20,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-02A | `FillGH/THE_NODE_OF_PDCA` · local `dev/nv-ec01-wp02` from the accepted migration. Product `b7c508d5dbd31b598d0a7e6706d0a2004f1ed548`; tested `fc77c4286317b0a859c33f0289ed69affc88f75a` (test fix only). WP-02B engineering verification complete; Lead changed to Claude Opus by Owner approval. Owner UAT 16/16 PASS. **WP-02 ACCEPTED** (engineering scope) at HEAD `0b9e0f76017b1cc139c8d11f8f1d6c30e3db65f0`. |
 | WP-03A | Local `dev/nv-ec01-wp03` from accepted WP-02 HEAD `0b9e0f7`. Candidate `310ed3b445d411d8ab736423e3258a19625632a7` plus PROJECT-only handover. Static checks only. Next decision: WP-03B runtime authority and Q01-A. |
 | WP-03B | **WP-03 ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`). Owner UAT 14/14 PASS. Pre-existing intermittent WP-02 `extended` step is OPEN (not a WP-03 regression). Next: WP-04 needs its own authority. |
+| WP-04 | Owner-approved. Local `dev/nv-ec01-wp04` from `2c01338`. Integrated verification of all 33 AC, full regression, performance, and a rehearsal of offline package upgrade/rollback/recovery in a synthetic Sandbox. In progress. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1512,3 +1513,87 @@ The Owner executed all 14 UAT items and reported **PASS 14/14**, then accepted W
 UAT Sandbox `b551ceeb…` was already closed when closeout began. The Lead did not stop it; the closure actor and time are unknown. Startup evidence hash matches `startup-observed.json`; U1 inputs and runner hashes are verified. The archive index `D:\Nexus-WP03B\archive-index.csv` has 487 files, all verified.
 
 Unchanged: G-01 FAIL/OPEN; G-02 and G-03 UNCONFIRMED/OPEN; Q01-A FAIL (residual risk accepted only for WP-01, WP-02B and WP-03B); DIRECT-06/07/12 BLOCKED. Still open: the intermittent WP-02 `extended` step (F4 baseline 3/5, candidate 2/5), the WP-02B UX DEFER items 1–4, and the WP-03A known limitations. Backlog status stays PROPOSED; full 33-AC acceptance remains WP-04. No push, merge, release or deployment.
+
+## WP-04 Integrated Verification & Upgrade Readiness · authority and expected results
+
+**Authority (Owner, 2026-12-19).** WP-04 runs on local `dev/nv-ec01-wp04`, base `2c01338`. Lead: `anthropic/claude-opus-5-5`. Up to 3 subagents are allowed, but only after the delegation controls are verified; otherwise no protected context is sent and the Lead works alone. Product Source and Synthetic Evidence may be processed for WP-04 only. Q01-A residual risk is accepted for WP-04 only; Q01-A stays FAIL. DIRECT-06/07/12 stay BLOCKED until an approved private NIC exists. Approved:
+- record expected results before testing;
+- test and evidence all 33 AC;
+- full regression and performance;
+- build offline packages, and rehearse upgrade, rollback and recovery on an isolated installed copy in a Sandbox with synthetic data;
+- diagnose and fix the intermittent `extended` failure;
+- in-scope defect fixes and local commits.
+
+Prohibited: changing expected results, schema or dependencies; WP-05; any remote operation; push, merge, release or deployment.
+
+**Delegation decision.** The Lead works alone. The tool cannot independently show a child session's actual model or effective permissions, so the controls in the Owner's delegation clarification cannot be confirmed. No protected context is sent to any worker.
+
+**Comparator.** Baseline is the accepted production source `57c54860958b41479b4886883af3713370cfd909` (installed artifact identity). `c4bafbc` is product-identical. Performance and upgrade are compared against this baseline.
+
+**`extended` diagnosis (before WP-04 test runs).** Cause: `discardDraft` starts `releaseTab`, which sets `busy`, and `navigate()` returns silently while `busy` (`web/workspaces.js`; same code in `57c5486`). A menu click inside the release window is dropped. Evidence:
+- D1: candidate ×8 PASS with a state probe before the click. Half of the probes showed the release still in progress ("กำลังแก้ Node").
+- F4: baseline 3/5 and candidate 2/5 failures at that step.
+
+Pre-existing, not a regression, and the same class as WP-02B DEFER 1. Correction: the harness waits for the release to settle (`#connectionState` empty) before clicking. The oracle (Action Center 28 rows) is unchanged. A product fix would change accepted collaboration behavior; it is surfaced to the Owner, not made here.
+
+### Expected results — integrated run G (final candidate, isolated Sandbox, same profile)
+
+- G-1 Candidate full regression over every `test/*.test.js`: **87 PASS, 3 skipped** (DIRECT-06/07/12 BLOCKED), 0 FAIL.
+- G-1 Baseline `57c5486` own suite: recorded as comparator only; no new candidate failure relative to it.
+- G-2 compat (legacy DB opens, Trash counts, malformed 500 without repair): PASS.
+- G-2 Browser scripts all PASS with their existing oracles: browser, center (WP-02), extended (WP-02, with the harness wait above), yokoten (WP-03, amended order).
+- G-2 extra and store3: PASS.
+- G-3 HTTP, 10 concurrent editors with 0 or 4 readers, 3 interleaved rounds: every round has overlapping requests, contiguous revisions, an exact saved marker and receipt per editor, exactly one expected `NODE_LOCKED` conflict and no other error.
+  - Baseline modes: solo, plain.
+  - Candidate modes: solo, plain, metrics, center, yokoten.
+  - Latency, payload, memory and event-loop values are recorded. No numeric gate (WP-00 §6).
+
+### Expected results — upgrade rehearsal U (isolated Sandbox, synthetic only)
+
+Loopback configuration with the same managed pointer, Workspace/Audit pair, backup, restore and ops log layout as Direct. Direct `setup`/`start` need an assigned private IPv4 and stay BLOCKED with DIRECT-06/07/12.
+
+- U-1 Build `--direct` packages of the baseline and the candidate inside the guest from verified offline dependencies. ZIP, extract, then `verify.mjs`: PASS for both. Neither contains `test/`, `tools/qa/`, `PROJECT.md`, runtime databases or keys.
+- U-2 Package delta, baseline → candidate:
+  - Changed or added: exactly `README.md`, `design/PILOT_VERIFY.md`, `src/server.js`, `src/store.js`, and in `web/`: `action-center.js` (new), `action-metrics.js` (new), `build3.js`, `canvas.css`, `canvas.js`, `index.html`, `workspaces.js`, `yokoten.js` (new). Plus `DEPLOYMENT_MANIFEST.json`.
+  - Unchanged: `package-lock.json` and every `node_modules` file (path and SHA-256).
+  - Removed: nothing.
+- U-3 Install the baseline. Seed fixture **UF** with the baseline application, then IT `ADOPT`; `status` OK.
+  - Categories: `Line A`, `Line B`.
+  - **W1** "U Alpha" (Line A):
+    - A1 Not Started, due 2020-01-01, PIC Nok
+    - A2 In Progress, due 2030-01-01, PIC blank
+    - A3 Completed, due 2020-01-01, PIC Nok
+    - A4 Canceled, no due, PIC Team
+    - A5 Blocked, due 2020-01-01, PIC Team
+    - M1 Measures "Torque standard" with one PNG image
+    - R1 Status & Result "Result torque"
+    - P1 Problem "ปัญหาแรงบิด"
+    - Edges A1→A2 and M1→R1
+    - A6 Blocked, due 2020-01-01, in Trash
+    - A second save edits A1, so History exists
+  - **W2** "U Alpha" (duplicate title, no category): A7 Completed, no due, PIC Nok; A8 Not Started, no due, PIC blank.
+  - **W3** "U Empty": no nodes.
+  - **W4** "U Gone": A9; the whole workspace is in Trash.
+- U-4 With the baseline running, record logical inventory **L0**: rows and IDs of workspaces, revisions, graph JSON, last_save_id, categories, assignments, node_ids, image bytes (SHA-256), history, trash, scope_versions, save_receipts, the `sqlite_schema` SQL and the audit event sequence. Then take an IT backup and stop all writers.
+- U-5 Stage the candidate outside data and config, verify it, and keep the previous application. Swap the application folders while stopped, then start the candidate on the same pointer and config. Expected:
+  - Pointer and config bytes unchanged.
+  - `sqlite_schema` identical (no migration).
+  - L1 = L0, except audit events may only be appended.
+  - IT `status` OK.
+- U-6 Candidate smoke (independent oracle from UF):
+  - `/api/pdca?metrics=1`: 3 workspaces (W4 excluded)
+    - W1: 5/3/1/1/2, completion 25
+    - W2: 2/1/1/0/0, completion 50
+    - W3: 0/0/0/0/0, completion N/A
+  - Action Center: 7/4/2/1/2.
+  - Yokoten: `cat=5` gives 1 (Torque standard). `q=torque&cat=all` gives Torque standard, then Result torque. `q=แรงบิด` gives P1.
+  - Graph, edges and image bytes equal L0. JSON, XLSX and PDF export 200 and valid. History and Trash list (A6 and W4) available.
+  - Two editors save A1 and A2 concurrently: both saved, revision +2. A second lock on A1 gives 409 `NODE_LOCKED`.
+  - IT backup PASS.
+- U-7 Application rollback: stop, restore the previous application folder, start the baseline on the latest pair. The candidate-era A1/A2 markers are preserved. A baseline save of A8 succeeds. IT `status` OK.
+- U-8 Roll forward again: the candidate starts and all A1/A2/A8 markers are present.
+- U-9 Recovery rehearsal (candidate):
+  - IT backup S, then restore S, `prepare`, then `ACTIVATE`. Phil is refused and a wrong confirmation is refused.
+  - The candidate starts on the activated pair with S content.
+  - `ROLLBACK` returns to the previous pair with identical content.
+  - After a new write, `prepare` from the older snapshot is refused because the Audit has advanced. The database is never rolled back over newer writes.
