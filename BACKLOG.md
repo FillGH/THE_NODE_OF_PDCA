@@ -1,4 +1,4 @@
-# THE NODE OF PDCA — Master Backlog V0.2
+# THE NODE OF PDCA — Master Backlog V0.3
 
 > Status: OPEN — Operate & Learn / feedback intake
 > Initialized: 2026-12-16
@@ -31,8 +31,11 @@ Status: PROPOSED / APPROVED / IMPLEMENTED / VERIFIED / CLOSED / DEFERRED / REJEC
 | BL-001 | Global Action Center | Feature | P1 (proposed) | PROPOSED |
 | BL-002 | Workspace Management Dashboard | UX / Feature | P1 (proposed) | PROPOSED |
 | BL-003 | Yokoten Library | Feature | P2 (proposed) | PROPOSED |
+| BL-004 | Logical Thinking Canvas & Shared Node Pool | Feature / Analysis module | P1 (proposed) | PROPOSED |
+| BL-005 | Independent Why-Why Analysis (WWA) Module | Feature / Optional analysis module | P2 (proposed) | PROPOSED |
+| BL-006 | AI-Ready Analysis Export | Feature / Export & workflow | P1 (proposed) | PROPOSED |
 
-Total registered: 3.
+Total registered: 6.
 
 ## Item details
 
@@ -120,9 +123,62 @@ Shared acceptance criteria (proposed):
 - AC-S07: Read failure is explicit, never presented as no data.
 - AC-S08: Avoid new dependencies or schema migration where existing mechanisms suffice; surface any material deviation for review before implementation.
 
+### BL-004 — Logical Thinking Canvas & Shared Node Pool
+
+- Category: Feature / Analysis module | Proposed priority: P1 | Status: PROPOSED | Intake: 2026-12-19 | Refinement: Pending
+- Need: Analyze one PDCA from multiple perspectives without duplicating its facts or disturbing the original graph.
+- Owner concept: PDCA is the main record; its eligible nodes are available in the Node Pool of every Logical Canvas for that PDCA. Users selectively place cards into independent, saved logical trees/canvases. A logical-only node is not shown in PDCA unless the user explicitly selects it for publication. Users may mark or strike through content locally as part of analysis.
+- Proposed design: Reference shared nodes by stable identity instead of copying their content. Keep layout, edges and analysis-specific annotations local to each canvas. Support local node creation, multiple named canvases, reopen/review, and deliberate Add to PDCA with preview and category mapping. A published node should become available in the PDCA pool without creating duplicate action counts. Do not automatically publish logical edges or all local nodes.
+- Candidate thinking vocabulary for refinement: Problem, Fact/Correction, Hypothesis, Evidence, Possible/Confirmed Cause and Preventive/Corrective Action. Evaluate reusing existing types, Action purpose, hypothesis assessment and optional evidence-relationship labels rather than introducing redundant categories or mandatory workflows. A completed action, confirmed cause and verified effectiveness are distinct.
+- Impact/risk: Potentially high; shared-node ownership, graph persistence, concurrency, category change, history, Trash/Restore, export, action metrics, compatibility and backup/recovery. Reuse the existing Canvas Engine where feasible; no architectural choice or migration is authorized.
+- Refinement questions: exact shared edit vs local annotation behavior; live source changes vs historical review/snapshot needs; local strike-through meaning and granularity (proposed Used vs Excluded, without mutating source content); supported node/edge types; publish mapping, duplication, deletion/restore and access behavior; whether local Action nodes participate in metrics and at what point.
+
+Provisional acceptance seeds (not scope freeze):
+- AC-BL004-01: One PDCA supports multiple independently saved and reopenable Logical Canvases; each can access that PDCA's eligible Node Pool and select only the cards needed.
+- AC-BL004-02: A shared Fact references the same underlying identity/content across canvases; per-canvas layout, relationships and markings do not alter other canvases or PDCA. Source changes are traceable and do not silently overwrite local analysis.
+- AC-BL004-03: Logical-only nodes remain absent from PDCA until deliberate publication; preview and explicit selection prevent unintended changes, duplicate nodes/action metrics and automatic edge propagation.
+- AC-BL004-04: Preserve existing PDCA behavior, identities, source evidence, access/session controls, history, concurrency and recovery, including defined handling of missing/trashed/restored sources.
+- AC-BL004-05: Do not automatically designate an unverified hypothesis as a confirmed cause or an action's completion as evidence of effectiveness.
+
+### BL-005 — Independent Why-Why Analysis (WWA) Module
+
+- Category: Feature / Optional analysis module | Proposed priority: P2 | Status: PROPOSED | Intake: 2026-12-19 | Refinement: Pending
+- Owner concept: Offer Why-Why Analysis as a separate, voluntary node-based module for users who prefer it. WWA records are independent; do not source, synchronize or automatically exchange their analysis data with PDCA or Logical Thinking. Do not promote WWA as the mandatory/default problem-solving method.
+- Proposed design: Problem and branching Why nodes, evidence/notes, possible causes and measures; users may choose depth without a forced five-level sequence, save/reopen and export their own analysis. Existing canvas/persistence/history mechanisms are candidates for reuse without sharing analysis records.
+- Impact/risk: New module navigation and record type; persistence, evidence attachments, graph rules, history, export and recovery compatibility require review.
+- Refinement questions: minimum node types, allowed branching/relationships, evidence and cause assessment, lifecycle, navigation and export scope; determine which generic engine capabilities can be reused without integrating WWA data.
+
+Provisional acceptance seeds (not scope freeze):
+- AC-BL005-01: Users can voluntarily create a WWA record from scratch, branch Why paths and save/reopen it without forced five-level depth.
+- AC-BL005-02: WWA does not import, synchronize or automatically publish nodes from/to PDCA or Logical Thinking; WWA analyses remain independent.
+- AC-BL005-03: Users can record evidence and possible causes/measures; the final Why is not automatically designated a verified root cause.
+- AC-BL005-04: Preserve existing PDCA functionality and applicable access, persistence, history and recovery controls; WWA is not a required step for users of the other modules.
+
+### BL-006 — AI-Ready Analysis Export
+
+- Category: Feature / Export & workflow | Proposed priority: P1 | Status: PROPOSED | Intake: 2026-12-19 | Refinement: Pending
+- Need: Let users carry saved problem-solving context into an AI tool of their choice for additional reasoning without requiring a built-in AI service.
+- Owner concept: Copy Mermaid to the clipboard as a text-only representation of the graph; images cannot be included in this text export.
+- Proposed initial candidates: Copy Mermaid and Copy AI Context (human-readable structured text/Markdown). Include selected saved node content, stable references, graph relationships, relevant recorded statuses, analysis scope and evidence limitations. Optional prompt presets (critical thinking, root-cause challenge, evidence gap, countermeasure review, summary, Yokoten review) and Mermaid appendix. Consider a downloadable Markdown file and reuse of the existing JSON export later; explicitly selected evidence/image package is a future candidate, not initial scope.
+- Privacy/authority boundary: User-controlled preview and selection before clipboard/file export; clearly state that text-only export omits images and does not verify linked documents. No automatic upload, AI API integration, provider selection, API key or new AI service. Exclude confidential/identifying fields where appropriate and remind users to use only authorized external tools/data under applicable factory policy; never treat an export as permission to disclose data.
+- Impact/risk: Mainly export serialization, UI and data selection; preserve existing PDF/Excel/JSON behavior, access and record boundaries. Mermaid escaping, graph completeness, Thai/English Unicode, and correct handling of unverified/omitted evidence require testing. Applicability to Logical Thinking and WWA depends on their separate approved scope; PDCA export need not wait for either module.
+- Refinement questions: minimum fields and export format, selection/sanitization defaults, handling of local marks and unplaced cards, clipboard size and unsupported content, preset wording, optional image metadata, existing JSON reuse.
+
+Provisional acceptance seeds (not scope freeze):
+- AC-BL006-01: Copy Mermaid produces readable, syntactically valid text for the selected saved graph, preserving meaningful node identities and connections without including binary images.
+- AC-BL006-02: Copy AI Context contains the selected saved facts, hypotheses, relationships, actions, statuses and source limitations in a readable structured form, without inventing evidence or misrepresenting hypotheses as facts.
+- AC-BL006-03: Preview and selection make the exported scope and omissions visible; exclude unauthorized records, trashed data and unsaved drafts by default, with no silent cross-module data inclusion.
+- AC-BL006-04: Clipboard/file output is user-initiated only; do not upload to any external AI, embed credentials, or add a new service dependency. Clearly disclose omitted image evidence.
+- AC-BL006-05: Existing exports and PDCA data remain intact; verify Thai/English text, special characters and relationship fidelity for approved scope.
+
+## Shared scope — BL-004 / BL-005 / BL-006
+
+Owner approved backlog intake on 2026-12-19 for future refinement only. All three items remain PROPOSED. Proposed priorities, acceptance seeds, technical approaches, sequencing and any optional enhancements require concept refinement and separate implementation approval. Do not add them to the currently authorized development scope or infer a release target. The suggested module architecture and shared identity model have not been verified in code or runtime. No source code, approved requirements, package or deployment changes are authorized by this intake.
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
 | V0.1 | 2026-12-16 | Initialize standalone backlog register; owner selected separate backlog branch. No implementation authorized. |
 | V0.2 | 2026-12-16 | Owner-approved intake BL-001–003 as PROPOSED; exclude Canceled from Action Completion denominator and defer Last Updated. Record 25 item-specific and 8 shared proposed acceptance criteria. No implementation authorized. |
+| V0.3 | 2026-12-19 | Owner-approved intake BL-004–006 as PROPOSED for future refinement (Logical Thinking Canvas & Shared Node Pool, independent WWA, AI-ready export). Preserve prior entries and decisions. No implementation authorized. |
