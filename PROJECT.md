@@ -21,7 +21,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-03A | Local `dev/nv-ec01-wp03` from accepted WP-02 HEAD `0b9e0f7`. Candidate `310ed3b445d411d8ab736423e3258a19625632a7` plus PROJECT-only handover. Static checks only. Next decision: WP-03B runtime authority and Q01-A. |
 | WP-03B | **WP-03 ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`). Owner UAT 14/14 PASS. Pre-existing intermittent WP-02 `extended` step is OPEN (not a WP-03 regression). Next: WP-04 needs its own authority. |
 | WP-04 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). G2: all expected results PASS. U2: 27/27 PASS after Owner-approved amendment of the U-2 and U-9 literals; the original FAILs are kept. Navigation click dropped during edit-tab release: DEFER. AC-S05 performance accepted as measured. Next: WP-05 needs separate approval. |
-| WP-05 | Owner-approved. **NV-EC01-RC1 source `c3ff60ce041e17e67e2886bbb959905a5cc71c0b`** (tag `nv-ec01-rc1`, object `277fa65`). Local W1 8/8 PASS. Owner-approved push for CI only: CI runs `50499316576` and `50499316595` **success**. Official artifact `PDCA.zip` sha256 `153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58`, downloaded to `D:\Nexus-WP05\CI`. Waiting for Owner: WP-05 acceptance and IT handover. No merge, release or deployment. |
+| WP-05 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. **NV-EC01-RC1** = source `c3ff60ce041e17e67e2886bbb959905a5cc71c0b` (tag `nv-ec01-rc1`, object `277fa65`). CI runs `50499316576` and `50499316595` success. Official `PDCA.zip` sha256 `153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58`; evidence `D:\Nexus-WP05\CI`. Next: IT handover per the WP-05 checklist. Release, merge, deployment and the formal version need separate Owner/IT decisions. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1855,3 +1855,23 @@ Then record the run IDs, archive SHA-256 and results, and download the artifact 
 - DIRECT-06/07/12 now have CI-host evidence (PASS). On the local Sandbox they stay BLOCKED, and Factory NIC evidence stays outstanding.
 - Everything else in the WP-05 IT checklist and residual gates is unchanged.
 - The artifact expires on 2027-01-02. Keep the downloaded copy in the Software Archive (S14 retention unchanged).
+
+### WP-05 Owner acceptance · 2026-12-19
+
+**Owner decision.** WP-05 NV-EC01-RC1 is accepted in engineering scope. The Owner approved pushing the CI-record commit to `dev/nv-ec01-wp05`. Merge, release and deployment remain prohibited.
+
+**Push.**
+- `31c1ece..4fcf595` → `origin/dev/nv-ec01-wp05`, a fast-forward that changed only PROJECT.md.
+- Readback: the branch is `4fcf595`; `main` is `edd8d98`; the tag is unchanged.
+- No new workflow run was triggered.
+- This acceptance-record commit is local only and not pushed.
+
+**What engineering acceptance covers.** Engineering acceptance is not a release, IT approval, Factory acceptance or deployment. It leaves unchanged:
+- the IT handover checklist (WP-05 local results) and the residual gates;
+- G-01 FAIL/OPEN; G-02 and G-03 UNCONFIRMED/OPEN; Q01-A FAIL;
+- Factory NIC and F-07 evidence, the restore drill (RPO/RTO) and S14 retention;
+- the DEFER items; backlog PROPOSED; the formal version undecided.
+
+**Artifact retention.** The CI artifact expires on 2027-01-02. The Lead's verified copy is in `D:\Nexus-WP05\CI` and must be moved to the Software Archive by its owner.
+
+Self-review only; no independent reviewer.
