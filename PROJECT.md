@@ -20,7 +20,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-02A | `FillGH/THE_NODE_OF_PDCA` · local `dev/nv-ec01-wp02` from the accepted migration. Product `b7c508d5dbd31b598d0a7e6706d0a2004f1ed548`; tested `fc77c4286317b0a859c33f0289ed69affc88f75a` (test fix only). WP-02B engineering verification complete; Lead changed to Claude Opus by Owner approval. Owner UAT 16/16 PASS. **WP-02 ACCEPTED** (engineering scope) at HEAD `0b9e0f76017b1cc139c8d11f8f1d6c30e3db65f0`. |
 | WP-03A | Local `dev/nv-ec01-wp03` from accepted WP-02 HEAD `0b9e0f7`. Candidate `310ed3b445d411d8ab736423e3258a19625632a7` plus PROJECT-only handover. Static checks only. Next decision: WP-03B runtime authority and Q01-A. |
 | WP-03B | **WP-03 ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`). Owner UAT 14/14 PASS. Pre-existing intermittent WP-02 `extended` step is OPEN (not a WP-03 regression). Next: WP-04 needs its own authority. |
-| WP-04 | Owner-approved. Local `dev/nv-ec01-wp04` from `2c01338`. Integrated verification of all 33 AC, full regression, performance, and a rehearsal of offline package upgrade/rollback/recovery in a synthetic Sandbox. In progress. |
+| WP-04 | Owner-approved. Local `dev/nv-ec01-wp04`. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). Integrated G2: all expected results PASS. Upgrade U2: 25/27 PASS; 2 FAIL against recorded literals (oracle errors with the actual control evidenced). **Waiting for Owner decisions**: oracle amendment for U-2 and U-9, the navigation-click product fix, and WP-04 acceptance. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1597,3 +1597,103 @@ Loopback configuration with the same managed pointer, Workspace/Audit pair, back
   - The candidate starts on the activated pair with S content.
   - `ROLLBACK` returns to the previous pair with identical content.
   - After a new write, `prepare` from the older snapshot is refused because the Audit has advanced. The database is never rolled back over newer writes.
+
+### WP-04 results · 2026-12-19
+
+Lead `anthropic/claude-opus-5-5` alone; no subagent. All runs used `D:\Nexus-WP04\`, which is derived from the WP-03B runner (unchanged; its hashes are verified before every run) and the same WSB profile.
+
+Every guest requalified:
+- input denial, empty output, loopback only;
+- Edge 159.0.4402.55, Node v24.14.1, SQLite 3.51.2, npm 11.11.0;
+- the 211-package lockfile and the input manifest.
+
+The Lead closed every Sandbox after verifying its evidence hashes. Runner: `runner-hashes.csv` (11 files). Archive: `archive-index.csv` (220 files, verified).
+
+Tested identity: `97034fc` (G2 tar `D893385A…71F18D9`). Product is identical to accepted WP-03 `310ed3b`; only PROJECT.md and README.md changed since then. Baseline: `57c5486`.
+
+| Run | Result |
+|---|---|
+| D1 | `extended` diagnosis, candidate ×8 PASS with a state probe (see diagnosis above). Diagnostic only |
+| G1 | **Aborted**: harness defect (`test` undefined in `run.cjs`). Evidence hashed; Sandbox stopped by the Lead (`G1\aborted.txt`) |
+| **G2** | All G expected results **PASS** (details below) |
+| U1 | U-1 PASS; U-2 FAIL (literal). Stopped at UF seed: harness defect, because `store.load()` returns image objects and the seed re-saved them as is |
+| **U2** | **25/27 PASS**; U-2 and U-9 sub-check FAIL against the recorded literals (below). `session.json` was re-captured: at launch + 20 s no instance was listed yet, then exactly one (`U2\session-note.txt`) |
+
+**G2 details**
+- Candidate regression: 90 tests, **87 PASS / 3 skipped** (DIRECT-06/07/12) / 0 FAIL. Baseline `57c5486` own suite: 65 tests, 62 PASS / 3 skipped / 0 FAIL.
+- compat, browser, center, **extended** (with the harness wait) and yokoten all PASS; extra and store3 PASS.
+- HTTP, 10 editors with 0 or 4 readers, 3 interleaved rounds: every mode had overlapping requests, 300/300 receipts and markers, exactly 1 expected conflict per trial and 0 errors.
+
+**Performance, G2.** Values are P95 ms. No numeric gate exists (WP-00 §6); acceptance of the degradation is the Owner's judgement.
+
+| Measure | Baseline `57c5486` | Candidate |
+|---|---|---|
+| Save, solo | 115.1 | 118.5 |
+| Save, with plain-search readers | 141.1 | 140.6 |
+| Save, with metrics readers | – | 153.0 |
+| Save, with Action Center readers | – | 157.1 |
+| Save, with Yokoten readers | – | 154.0 |
+| Read, plain search | 25.5 | 26.2 |
+| Read, metrics | – | 42.1 |
+| Read, Action Center | – | 46.0 |
+| Read, Yokoten | – | 39.4 |
+| Bench search, 50 × 200 nodes | 15.8 | 15.0 |
+| Bench search with metrics | 13.3 (ignores metrics) | 26.0 |
+
+- Peak RSS ≤ 116 MiB.
+- Store-level Yokoten at 10,000 nodes: 22.7–43.4 ms.
+- Single Sandbox only; physical LAN and actual Factory volume untested.
+
+**Upgrade rehearsal, U2** (synthetic, loopback, managed pointer)
+
+| Check | Result |
+|---|---|
+| U-1 packages | **PASS**. Baseline: 6,883 files, ZIP `85704fce…4660`. Candidate: 6,886 files, ZIP `730c0788…031a`. Both stage and extracted `verify.mjs` PASS; no test, QA, PROJECT, runtime DB or key files |
+| U-2 package delta (recorded literal) | **FAIL**. Actual changes are the 12 recorded files **plus `README4IT.html`**, which is identical once the `const DELIVERY = …;` metadata line is removed (`package.mjs` embeds the source SHA in Direct packages). Nothing removed; `package-lock.json` and all 6,831 `node_modules` files unchanged. Oracle error: the literal missed the per-build delivery metadata |
+| U-3 | **PASS**: baseline install, UF seed, IT ADOPT, status |
+| U-4 | **PASS**: L0 inventory and IT backup |
+| U-5 | **PASS**: candidate staged and verified, application folders swapped while stopped, candidate started on the same pointer pair. Pointer and config bytes unchanged; `sqlite_schema` identical (no migration); L1 = L0, with 0 audit events appended |
+| U-6 | **PASS**: metrics W1 5/3/1/1/2 · 25, W2 2/1/1/0/0 · 50, W3 0 · N/A, W4 excluded; Action Center 7/4/2/1/2; Yokoten oracle; graph, edges and image bytes; JSON/XLSX/PDF; History and Trash; concurrent saves rev +1/+2 and `NODE_LOCKED`; IT backup |
+| U-7 | **PASS**: rollback to the preserved baseline application keeps the candidate-era writes; baseline save works; status OK |
+| U-8 | **PASS**: roll forward; all markers present |
+| U-9 | **PASS**: restore, prepare, Phil refused, wrong confirmation refused, ACTIVATE, candidate on the activated pair with snapshot content, ROLLBACK back to the previous pair with identical content, live data keeps the newer write, final status OK |
+| U-9 "prepare refused after new write" (recorded literal) | **FAIL**. `prepare` succeeded: restore reconciles the snapshot up to the Audit tip, and `prepare` only refuses Audit that advances after review. The actual control refused the ordinary `ACTIVATE` instead: "Candidate differs from live data … use explicit ACTIVATE-RECOVERY after IT recovery-point approval". Live data kept the newer write. Oracle error: the literal named the wrong step; the protection it describes holds |
+
+Not covered: Direct `setup`/`start` on a private IPv4 is BLOCKED (with DIRECT-06/07/12; loopback-only Sandbox). The Windows CMD launchers, ACL and firewall are untested.
+
+**Rehearsed application-only replacement (WP-04 deliverable; evidence from an isolated copy, not an approved IT instruction)**
+1. Run IT `status` on the current application and confirm the pointer pair.
+2. Settle saves and close access.
+3. Stop every writer.
+4. Take an IT `backup` and record its ID and a logical inventory.
+5. Extract the verified new package beside the application, outside data and config, and run `verify.mjs`.
+6. While stopped, rename the current application folder to `.prev` and the new one into its place, then run `verify.mjs` on both.
+7. Run IT `status`.
+8. Start with the same configuration and pointer.
+9. Smoke test: data, dashboard, Action Center, Yokoten, graph, image, export, History/Trash, concurrent save, backup.
+
+Application rollback is the same swap in reverse, against the latest pair. Newer writes are preserved and the database is never rolled back. Database recovery uses only the existing restore → prepare → ACTIVATE path. Ordinary activation is refused when live data differs; ACTIVATE-RECOVERY needs IT recovery-point approval.
+
+**33 AC traceability (final candidate; original AC unchanged; earlier evidence reused only where the product is identical)**
+
+| AC | Evidence | Status |
+|---|---|---|
+| AC01-01–08 | G2 regression (`wp01-*`, `wp02`), center and extended browser, U-6 Action Center on the upgraded DB; WP-02 Owner UAT 16/16 | PASS |
+| AC05-01–08 | G2 regression, browser, center and extended, U-6 metrics; WP-02 Owner UAT 16/16 | PASS |
+| AC07-01–09 | G2 `wp03` 6/6, yokoten browser, U-6 Yokoten; WP-03 Owner UAT 14/14 (same product `310ed3b`) | PASS |
+| AC-S01 | U-5 (baseline-created pair opens, no migration, inventory equal), G2 compat (legacy DB) | PASS |
+| AC-S02 | `wp01`/`wp02` reconciliation tests; U-6 card totals = Action Center totals | PASS |
+| AC-S03 | G2 regression 87/0 and browser scripts; U-6/U-7/U-8 graph, image, export, History/Trash, autosave and collaboration paths | PASS |
+| AC-S04 | G2 HTTP trials (exact markers and receipts, contiguous revisions); U-6 concurrent saves | PASS |
+| AC-S05 | G2 bench and HTTP versus baseline; store3 at 10,000 nodes | MEASURED (no numeric gate; Owner judgement) |
+| AC-S06 | `wp02`/`wp03` session, origin and no-store tests; `direct-lan` regression | PASS in application scope; Direct NIC subset (DIRECT-06/07/12) BLOCKED |
+| AC-S07 | browser failure, stale and empty checks (center, extended, yokoten) | PASS |
+| AC-S08 | U-2 dependencies unchanged; U-5 schema identical; no DDL or write SQL in the diff | PASS |
+
+**Open for the Owner**
+1. Amend the U-2 and U-9 literals; or treat them as FAIL.
+2. Navigation click dropped during an edit-tab release (pre-existing since `57c5486`; same class as WP-02B DEFER 1): fix in the product or keep it deferred.
+3. AC-S05 performance degradation acceptance.
+4. WP-04 acceptance.
+
+Unchanged: G-01, G-02, G-03 and Q01-A; DIRECT-06/07/12 BLOCKED; backlog PROPOSED. No push, merge, release or deployment.
