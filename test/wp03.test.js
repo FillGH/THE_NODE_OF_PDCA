@@ -94,12 +94,14 @@ test('AC07-04: restricted projection, bounded plain excerpts and paging before s
 });
 
 test('AC07-08/09: read is side-effect free; reclassified node leaves the category', t => {
-  const { store, P, n, query, ids } = fixture(t);
+  const { store, P, n, restore, query, ids } = fixture(t);
   const before = { revision: store.revision(P), history: store.history(P), audit: store.auditLog(), graph: store.load(P) };
   query('cat=all&q=torque');
   query('cat=5');
   assert.deepEqual({ revision: store.revision(P), history: store.history(P), audit: store.auditLog(), graph: store.load(P) }, before);
 
+  // A loaded graph omits trashed nodes; saving it would be a deletion, so restore h1 first.
+  restore();
   const saved = store.load(P);
   saved.nodes.find(node => node.id === n.m1.id).cat = 1;
   store.save(P, { graph: saved, revision: saved.revision, uploads: [], saveId: randomUUID(), displayName: 'Synthetic' });
