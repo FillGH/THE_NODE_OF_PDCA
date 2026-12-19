@@ -52,6 +52,51 @@ function centerFilters(params) {
   };
 }
 
+function yokotenFilters(params) {
+  const invalid = 'ตัวกรอง Yokoten ไม่ถูกต้อง';
+  const allowed = new Set(['q', 'cat', 'limit', 'offset']);
+  for (const key of params.keys()) requireValue(allowed.delete(key), invalid);
+  const raw = params.get('q') ?? '';
+  requireValue(raw.length <= 200, invalid);
+  const query = raw.trim().normalize('NFC').toLowerCase();
+  const cat = params.get('cat');
+  requireValue(cat === null || cat === 'all' || (/^\d$/.test(cat) && Number(cat) < categoryNames.length), invalid);
+  // A category (or an explicit "all") bounds an empty keyword to a paged browse.
+  requireValue(query || cat !== null, 'กรุณาพิมพ์คำค้นหรือเลือกประเภท Node');
+  function integer(key, fallback, min, max) {
+    const value = params.get(key);
+    if (value === null) return fallback;
+    requireValue(/^\d+$/.test(value) && inRange(Number(value), min, max), invalid);
+    return Number(value);
+  }
+  return {
+    query, cat: cat === null || cat === 'all' ? null : Number(cat),
+    limit: integer('limit', 50, 1, 200), offset: integer('offset', 0, 0, Number.MAX_SAFE_INTEGER),
+  };
+}
+
+// Plain-text window of at most 160 code points, centred on the first content match.
+function excerpt(content, query) {
+  const text = content.normalize('NFC').replace(/\s+/g, ' ').trim();
+  const points = Array.from(text);
+  if (points.length <= 160) return text;
+  let start = 0;
+  const lower = text.toLowerCase();
+  // Only map the match position when lowercasing preserved the length.
+  if (query && lower.length === text.length) {
+    const at = lower.indexOf(query);
+    if (at >= 0) {
+      const matchStart = Array.from(text.slice(0, at)).length;
+      const matchLength = Array.from(query).length;
+      start = Math.max(0, Math.min(points.length - 160, matchStart - Math.floor((160 - matchLength) / 2)));
+    }
+  }
+  const end = start + 160;
+  return (start ? '…' : '') + points.slice(start, end).join('') + (end < points.length ? '…' : '');
+}
+
+const yokotenRank = cat => cat === 5 ? 0 : cat === 4 ? 1 : 2;
+
 function requiredText(value, label) {
   requireValue(isText(value) && value.trim(), label);
   return value.trim();
@@ -644,6 +689,32 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
     };
   }
 
+  function yokoten(params = new URLSearchParams()) {
+    const { query, cat, limit, offset } = yokotenFilters(params);
+    const time = now();
+    const rows = [];
+    for (const { id, title, nodes } of activeWorkspaces()) {
+      for (const node of nodes) {
+        if (typeof node.title !== 'string' || typeof node.sideNote !== 'string' ||
+            !Number.isInteger(node.cat) || !categoryNames[node.cat]) {
+          throw new RequestError(500, 'ข้อมูล Node ที่บันทึกไว้ไม่ถูกต้อง');
+        }
+        if (cat !== null && node.cat !== cat) continue;
+        const content = node.sideNote.normalize('NFC').toLowerCase();
+        if (query && !node.title.normalize('NFC').toLowerCase().includes(query) && !content.includes(query)) continue;
+        rows.push({ pdcaId: id, pdcaTitle: title, nodeId: node.id, title: node.title, cat: node.cat,
+          excerpt: excerpt(node.sideNote, content.includes(query) ? query : '') });
+      }
+    }
+    rows.sort((a, b) => yokotenRank(a.cat) - yokotenRank(b.cat) ||
+      a.pdcaTitle.localeCompare(b.pdcaTitle, 'th') || a.title.localeCompare(b.title, 'th') ||
+      (a.pdcaId < b.pdcaId ? -1 : a.pdcaId > b.pdcaId ? 1 : 0) || (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0));
+    return {
+      asOf: new Date(time).toISOString(),
+      rows: rows.slice(offset, offset + limit), page: { limit, offset, totalMatches: rows.length },
+    };
+  }
+
   function listCategories() {
     return db.prepare('SELECT id, name FROM workspace_categories ORDER BY name_key').all();
   }
@@ -682,7 +753,7 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
       });
     },
     load, save, apply, search, history, restoreOperation, trash, setVisibility, purge,
-    actionCenter, listCategories,
+    actionCenter, yokoten, listCategories,
     changeCategory,
     removeCategory(id, expectedName) {
       return transaction(() => {

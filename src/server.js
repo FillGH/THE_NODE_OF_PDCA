@@ -26,6 +26,7 @@ const files = new Map([
   ['/build3.js', ['build3.js', 'text/javascript; charset=utf-8']],
   ['/action-metrics.js', ['action-metrics.js', 'text/javascript; charset=utf-8']],
   ['/action-center.js', ['action-center.js', 'text/javascript; charset=utf-8']],
+  ['/yokoten.js', ['yokoten.js', 'text/javascript; charset=utf-8']],
   ['/inspector.js', ['inspector.js', 'text/javascript; charset=utf-8']],
   ['/dialogs.js', ['dialogs.js', 'text/javascript; charset=utf-8']],
   ['/fonts/sarabun.ttf', ['../assets/fonts/Sarabun-Regular.ttf', 'font/ttf']],
@@ -145,6 +146,8 @@ export function makeServer(store, sessions = collaboration(), allowRequest = () 
           if (req.method === 'PUT') reply(200, store.changeCategory(id, name, expectedName));
           else { store.removeCategory(id, expectedName); reply(200, {}); }
         }
+      } else if (path === '/api/yokoten' && req.method === 'GET') {
+        reply(200, store.yokoten(url.searchParams));
       } else if (path === '/api/action-center' && req.method === 'GET') {
         reply(200, store.actionCenter(url.searchParams));
       } else if (path === '/api/pdca' && req.method === 'GET') {

@@ -640,6 +640,8 @@ function renderAll() {
   $('overlay').classList.toggle('open', page === 'workspace');
   $('centerNav').classList.toggle('active', page === 'center');
   $('actionCenter').classList.toggle('open', page === 'center');
+  $('yokotenNav').classList.toggle('active', page === 'yokoten');
+  $('yokoten').classList.toggle('open', page === 'yokoten');
   if (!onCanvas) { renderDrawer(); return; }
   $('canvasTitle').textContent = workspace.title;
   $('app').classList.toggle('mode-free', workspace.mode === 'free');

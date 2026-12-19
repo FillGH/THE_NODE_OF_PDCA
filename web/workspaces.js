@@ -5,6 +5,7 @@ import { applyGraphOps, diffGraph, graphSnapshot, scope } from './changes.js';
 import { browserSession } from './session.js';
 import { confirmAction } from './dialogs.js';
 import { installActionCenter, metricMarkup, sortCards } from './action-center.js';
+import { installYokoten } from './yokoten.js';
 
 const $ = id => document.getElementById(id);
 const imageUrls = new Map();
@@ -47,6 +48,27 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       throw new Error('Action นี้ถูกย้าย ลบ หรือเปลี่ยนประเภทแล้ว · ตรวจรายการล่าสุด');
     }
     open(saved, row.nodeId);
+  }));
+  const yokoten = installYokoten(request, (row, currentResult) => navigate(async () => {
+    let saved;
+    try {
+      saved = await request('/api/pdca/' + row.pdcaId);
+    } catch (error) {
+      if (!currentResult()) return;
+      if (![404, 409].includes(error.status)) throw error;
+    }
+    if (!currentResult()) return;
+    const node = saved?.id === row.pdcaId && saved.nodes.find(item => item.id === row.nodeId);
+    if (!node) {
+      yokoten.refresh();
+      throw new Error('Node นี้ถูกย้ายหรือลบแล้ว · ตรวจรายการล่าสุด');
+    }
+    open(saved, row.nodeId);
+    // Open the same stable node even when its category changed since the list was read.
+    if (node.cat !== row.cat) {
+      $('navigationError').textContent = 'ประเภท Node เปลี่ยนจาก ' + categoryNames[row.cat] + ' เป็น ' +
+        categoryNames[node.cat] + ' แล้ว · รีเฟรช Yokoten เพื่อดูรายการล่าสุด';
+    }
   }));
   const url = (suffix = '') => '/api/pdca/' + current.id + suffix;
   const credentials = () => ({ tabId: control.tabId, tabToken: tab?.token });
@@ -206,6 +228,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   }
   function showHome() {
     center.leave();
+    yokoten.leave();
     show('idle');
     onHome();
     refreshControls();
@@ -213,6 +236,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   }
 
   function showCenter() {
+    yokoten.leave();
     searching++;
     clearTimeout(searchTimer);
     show('idle');
@@ -220,6 +244,17 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     refreshControls();
     center.refresh();
   }
+
+  function showYokoten() {
+    center.leave();
+    searching++;
+    clearTimeout(searchTimer);
+    show('idle');
+    onHome('yokoten');
+    refreshControls();
+    yokoten.refresh();
+  }
+
 
   function makeDraft() {
     if (!current || !saver?.dirty()) return null;
@@ -359,6 +394,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
         if (seq !== checking || current) return;
         if (!online) {
           if ($('actionCenter').classList.contains('open')) center.refresh();
+          else if ($('yokoten').classList.contains('open')) yokoten.refresh();
           else refreshSearch();
         }
         online = true;
@@ -433,6 +469,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
 
   function open(saved, nodeId) {
     center.leave();
+    yokoten.leave();
     searching++;
     clearTimeout(searchTimer);
     checking++;
@@ -883,6 +920,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     searching++;
     clearTimeout(searchTimer);
     center.leave(true);
+    yokoten.leave(true);
     $('workspaceSort').value = '';
     $('workspaceNotice').textContent = '';
     cancelEditIntent();
@@ -973,6 +1011,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
 
   $('home').addEventListener('click', () => navigate(showHome));
   $('centerNav').addEventListener('click', () => navigate(showCenter));
+  $('yokotenNav').addEventListener('click', () => navigate(showYokoten));
   $('canvasNav').addEventListener('click', () => {
     if (!current && lastId) navigate(async () => open(await request('/api/pdca/' + lastId)));
   });

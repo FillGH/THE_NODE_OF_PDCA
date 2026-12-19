@@ -15,6 +15,7 @@
     <nav class="header-nav" aria-label="Navigation">
       <button class="navbtn active" id="home">Workspaces</button>
       <button class="navbtn" id="centerNav">Action Center</button>
+      <button class="navbtn" id="yokotenNav">Yokoten Library</button>
       <button class="navbtn" id="canvasNav" disabled>Canvas</button>
     </nav>
     <div id="canvasActions" class="canvas-actions" aria-label="คำสั่งผัง PDCA" hidden>
@@ -153,6 +154,41 @@
               <button class="btn" id="centerNext">ถัดไป</button>
             </div>
           </div>
+        </div>
+      </section>
+      <section class="overlay" id="yokoten" aria-labelledby="yokotenTitle">
+        <div class="center-content">
+          <div class="overview-title">
+            <h1 id="yokotenTitle">Yokoten Library</h1>
+            <button class="btn primary" id="refreshYokoten">รีเฟรช</button>
+          </div>
+          <p>ค้นหาแนวทางจาก Node ที่บันทึกแล้วในทุกผัง PDCA · เลือกรายการเพื่อเปิดดูหลักฐานที่ต้นทาง</p>
+          <form id="yokotenForm" class="workspace-tools" role="search">
+            <label for="yokotenQuery" class="sr-only">คำค้น Yokoten</label>
+            <input id="yokotenQuery" class="header-search" type="search" maxlength="200" placeholder="คำค้น (ไม่บังคับเมื่อเลือกประเภท)">
+            <button class="btn" type="submit">ค้นหา</button>
+          </form>
+          <fieldset class="status-filter" id="yokotenCats">
+            <legend>ประเภท Node</legend>
+          </fieldset>
+          <div class="overview-title">
+            <h2>ผลลัพธ์</h2>
+            <span id="yokotenTime"></span>
+          </div>
+          <p id="yokotenMessage" role="status"></p>
+          <div id="yokotenResults" hidden>
+            <table aria-label="ผล Yokoten">
+              <thead><tr><th scope="col">Node</th><th scope="col">ประเภท</th><th scope="col">ผัง PDCA ต้นทาง</th>
+                <th scope="col">เนื้อหาโดยย่อ</th></tr></thead>
+              <tbody id="yokotenRows"></tbody>
+            </table>
+            <div class="center-pages">
+              <button class="btn" id="yokotenPrev">ก่อนหน้า</button>
+              <span id="yokotenRange" aria-live="polite"></span>
+              <button class="btn" id="yokotenNext">ถัดไป</button>
+            </div>
+          </div>
+          <p class="yokoten-notice" id="yokotenNotice">ใช้เป็นข้อมูลอ้างอิงเท่านั้น — ตรวจหลักฐานและความเหมาะสมที่ต้นทางก่อนนำไปใช้ · ไม่ใช่มาตรฐานที่ได้รับอนุมัติ (Reference only — review source evidence and applicability; not approved standard)</p>
         </div>
       </section>
     </div>

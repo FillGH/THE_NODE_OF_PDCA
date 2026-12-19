@@ -367,3 +367,24 @@ dialog .draft-panel { width: min(93vw, 760px); max-width: none; }
 @media (max-width: 760px) {
   #centerMetrics .metric-strip { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
 }
+
+/* Yokoten Library: read-only reference search, same layout tokens as the Action Center. */
+#yokoten :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#yokotenForm { align-items: center; }
+#yokotenQuery { width: min(520px, 100%); }
+#yokotenCats { margin-bottom: 24px; }
+#yokotenCats input { accent-color: var(--accent); }
+#yokotenMessage:empty { display: none; }
+#yokotenTime, #yokotenRange { color: var(--muted); font-size: 12px; }
+#yokotenResults { overflow: auto; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; }
+#yokotenResults table { width: 100%; min-width: 800px; table-layout: fixed; border-collapse: collapse; text-align: left; }
+#yokotenResults th, #yokotenResults td { padding: 12px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; vertical-align: top; }
+#yokotenResults th { background: var(--input); }
+#yokotenResults th:first-child { width: 24%; }
+#yokotenResults th:nth-child(2) { width: 14%; }
+#yokotenResults th:nth-child(3) { width: 20%; }
+#yokotenRows tr:hover { background: var(--bg); }
+#yokotenRows button { font-size: inherit; text-align: left; white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+#yokotenRows small { display: block; margin-top: 4px; color: var(--muted); }
+#yokotenRows td:last-child { white-space: pre-wrap; color: var(--muted); }
+.overlay p.yokoten-notice { margin-top: 18px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--panel); color: var(--ink); font-size: 12px; }
