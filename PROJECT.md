@@ -19,6 +19,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-M01 acceptance | Owner accepted `aa0e0f93bce8b9bca708fce9ecac5c270e9f153d` on `docs/nv-ec01-kit-v05` from `pilot/nv-ec01-wp01` at `f6a9c85f3c50fa4fe6098f240a65956cbd0b563f`. Static migration 12/12 PASS, core coverage 8/8, AC preserved 33/33. |
 | WP-02A | `FillGH/THE_NODE_OF_PDCA` · local `dev/nv-ec01-wp02` from the accepted migration. Product `b7c508d5dbd31b598d0a7e6706d0a2004f1ed548`; tested `fc77c4286317b0a859c33f0289ed69affc88f75a` (test fix only). WP-02B engineering verification complete; Lead changed to Claude Opus by Owner approval. Owner UAT 16/16 PASS. **WP-02 ACCEPTED** (engineering scope) at HEAD `0b9e0f76017b1cc139c8d11f8f1d6c30e3db65f0`. |
 | WP-03A | Local `dev/nv-ec01-wp03` from accepted WP-02 HEAD `0b9e0f7`. Candidate `310ed3b445d411d8ab736423e3258a19625632a7` plus PROJECT-only handover. Static checks only. Next decision: WP-03B runtime authority and Q01-A. |
+| WP-03B | Owner-approved runtime. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`; test and oracle changes only). Engineering runtime PASS except a pre-existing intermittent WP-02 `extended` step, also seen on baseline. Owner UAT Sandbox `b551ceeb-25eb-416d-91b5-120c82548e42` is ready and open. Next decision: Owner UAT 14 items. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1483,3 +1484,23 @@ Known limitations: each page is a fresh snapshot; the full matching set is sorte
 ### WP-03B oracle amendment · Owner decision 2026-12-19
 
 Original expected result (line above, kept): `cat=5` returns dup1, dup2, m1, m2. Runtime F1 (`310ed3b`) and F2 (`8fe1e43`): **FAIL**. Actual order m2 ("ผู้ดูแล"), dup1, dup2, m1, because the recorded rule `localeCompare(…, 'th')` (ICU Thai collation) sorts Thai script before Latin. The oracle literal assumed Latin before Thai and contradicted the rule chosen in the same record. Owner chose to keep the Thai collation, which matches the PIC ordering in the Action Center, and approved amending only this literal. **Amended expected result:** `cat=5` returns m2, dup1, dup2, m1. Same-name rows still tie-break by PDCA ID. No other expected result changed.
+
+### WP-03B runtime verification · 2026-12-19
+
+Authority: Owner approval of WP-03B (runtime, adaptive correction, UAT preparation). Lead `anthropic/claude-opus-5-5` alone; no subagent or other provider. Q01-A residual risk is accepted for WP-03B only; Q01-A stays FAIL. G-01 FAIL/OPEN; G-02 and G-03 UNCONFIRMED/OPEN. DIRECT-06/07/12 BLOCKED. Runner `D:\Nexus-WP03B\` is derived from the WP-02B runner and uses the same WSB profile. Before each run it checks the WP-01 and WP-02B evidence hashes (runner 10, archive 214), and the existing runner is unchanged. Each guest requalified input denial, empty output, loopback-only network, Edge 159.0.4402.55, Node v24.14.1, SQLite 3.51.2, npm 11.11.0, the 211-package lockfile and the input manifest. Each engineering Sandbox was closed by the Lead after evidence export and hash verification. Runner hashes: `D:\Nexus-WP03B\runner-hashes.csv`.
+
+| Run | Identity | Result |
+|---|---|---|
+| F1 | `310ed3b` | wp03 4/6: test 1 **FAIL** (oracle order, see amendment), test 3 **FAIL** (test defect: saving a loaded graph while h1 is in Trash is a deletion). Yokoten browser FAIL, same harness defect. Everything else PASS |
+| F2 | `8fe1e43` (test 3 corrected) | wp03 5/6 (test 1 FAIL, oracle). Yokoten browser PASS. `extended` (WP-02) FAIL at the Action Center return after draft discard |
+| F3 | `8fe1e43`, extended ×5 per side | Invalid: the harness left `extended.sqlite.audit.sqlite`. Round 1 PASS on both sides |
+| F4 | `8fe1e43`, extended ×5 per side, alternating | Same-step timeout on baseline `0b9e0f7` 3/5 and candidate 2/5. Classified as **pre-existing intermittent**, not a WP-03 regression. Not corrected (outside WP-03 scope; probably related to WP-02B DEFER 1). Tracked as open |
+| F5 | `0389e7a` (Owner-approved oracle amendment) | wp03 6/6. Yokoten browser not run: harness syntax error (duplicate identifier). `extended` FAIL (intermittent) |
+| F6 | `0389e7a` | wp03 6/6; `extended` PASS. Yokoten browser not run: second duplicate in the harness |
+| **F7** | `0389e7a`, final | wp03 **6/6**, WP-01 targeted **14/14**, regression **67 PASS / 3 skipped** (DIRECT-06/07/12 BLOCKED), compat, browser, center PASS. **Yokoten browser PASS**: layout 1920×1080 light and dark, amended Measures order, Thai NFC and reordered input, excerpt and labels, stale reply ignored, changed category opens the same node with a label, read-only state, `verifyWp03Browser` (order, empty, navigation and return, trashed source refused, failure and retry, session exit). `extended` FAIL (intermittent, see F4) |
+
+Performance, F7 (matched baseline `0b9e0f7` and candidate in the same guest, 3 interleaved rounds). Save P95 ms: solo 109.1 → 108.9, plain 130.9 → 130.0, metrics 145.2 → 143.9, center 150.5 → 151.9. New Yokoten reader mode: save P95 144.8, Yokoten read P95 39.5. Workspace search P95 14.2 → 14.2. Store-level Yokoten at 10,000 nodes, P95 ms: keyword all 40.2, single hit 28.8, Measures browse 18.7, browse all 33.2; existing search is unchanged by Yokoten reads. Single Sandbox only; physical LAN untested. No optimization performed.
+
+Corrections: `8fe1e43` (test 3 fixture: restore h1 before saving) and `0389e7a` (Owner-approved oracle amendment). Harness-only fixes in `D:\Nexus-WP03B` (recategorize helper, audit-file cleanup, duplicate identifiers). No product change after `310ed3b`.
+
+Owner UAT preparation: `D:\Nexus-WP03B\U1`, synthetic data only, candidate `0389e7a` (tar SHA-256 `ABE27F72…D532`). The startup oracle passed: Measures 60 (50 + 10), torque 5, Thai 1, excerpt, Link 1, All 64, Problem 0, Trash excluded. The checklist is in `OWNER-UAT-TH.md` (14 items, all NOT TESTED by Owner). The Sandbox is kept open for the Owner.
