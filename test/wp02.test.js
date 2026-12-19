@@ -38,7 +38,13 @@ function fixture(t, disk = false) {
   const C = seed([node('Blocked', '', 'Hidden')]);
   const category = store.changeCategory(null, 'Quality').id;
   store.assignCategory(A, category, null);
-  const trash = (id, subject, restore = false) => store.setVisibility(id, subject, store.revision(id), restore, actor);
+  const trash = (id, subject, restore = false) => {
+    // The active workspace revision endpoint intentionally rejects trashed parents.
+    const revision = restore
+      ? store.trash().find(item => item.id === id && item.subject === subject).revision
+      : store.revision(id);
+    return store.setVisibility(id, subject, revision, restore, actor);
+  };
   trash(A, hidden.id);
   trash(C, C);
   return { store, file, A, B, C, category, a, b, c, d, e, hidden, trash, midnight: () => time++ };
