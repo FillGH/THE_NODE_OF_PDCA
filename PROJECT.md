@@ -18,7 +18,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | [WP-01 acceptance](design/NEXUS_PILOT_002_ACCEPTANCE.md) | Tested product `15f7568fde221c38b2e1ed10df06791978a9e47c`; Owner UAT 7/7 PASS. Automated: 76 PASS / 0 FAIL / 3 BLOCKED (DIRECT-06/07/12). [Closeout](design/NEXUS_PILOT_002_CLOSEOUT.md) indexes the measured performance baseline and local evidence. Preserve historical results. |
 | WP-M01 acceptance | Owner accepted `aa0e0f93bce8b9bca708fce9ecac5c270e9f153d` on `docs/nv-ec01-kit-v05` from `pilot/nv-ec01-wp01` at `f6a9c85f3c50fa4fe6098f240a65956cbd0b563f`. Static migration 12/12 PASS, core coverage 8/8, AC preserved 33/33. |
 | WP-02A | `FillGH/THE_NODE_OF_PDCA` · local `dev/nv-ec01-wp02` from the accepted migration. Product `b7c508d5dbd31b598d0a7e6706d0a2004f1ed548`; tested `fc77c4286317b0a859c33f0289ed69affc88f75a` (test fix only). WP-02B engineering verification complete; Lead changed to Claude Opus by Owner approval. Owner UAT 16/16 PASS. **WP-02 ACCEPTED** (engineering scope) at HEAD `0b9e0f76017b1cc139c8d11f8f1d6c30e3db65f0`. |
-| WP-03A | Local `dev/nv-ec01-wp03` from accepted WP-02 HEAD `0b9e0f7`. BL-003 Yokoten implementation and static checks only. Next decision: WP-03B runtime authority. |
+| WP-03A | Local `dev/nv-ec01-wp03` from accepted WP-02 HEAD `0b9e0f7`. Candidate `310ed3b445d411d8ab736423e3258a19625632a7` plus PROJECT-only handover. Static checks only. Next decision: WP-03B runtime authority and Q01-A. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1460,3 +1460,22 @@ Fixture (synthetic, Bangkok time irrelevant). Workspace P "Twin": `m1` Measures 
 - AC07-05: the UI opens the exact PDCA and node by stable ID. A node whose category changed still opens and is labelled changed. A missing or trashed node shows an explicit error and refreshes; it never falls back by name.
 - AC07-08/09: the page states that results are reference only and not approved standards. The read leaves revision, history, audit and raw graph unchanged and creates nothing.
 - Shared: session required (403), `no-store`, invalid parameters 400, malformed persisted node text gives an explicit 500 without repair, failure is distinguishable from an empty result, stale replies are ignored, session exit clears results.
+
+### WP-03A engineering handover · 2026-12-19
+
+Lead `anthropic/claude-opus-5-5` alone (OpenCode metadata `claude-agent` / `opus`, alias resolution unverified). No subagent or other provider. Static self-review only. Candidate `310ed3b`, parent `0b9e0f7`, tree `2fd07450352a2934b5470fcc6ee109c34672dbaa`; 11 files. PASS (static): ancestry, staged whitespace check, no package, lockfile, fixture, schema or SQL write changes, 12/12 Yokoten DOM references resolve, no duplicate HTML IDs, read path uses the existing active iterator (Trash-aware) and returns no images, links or history. Expected results were recorded before implementation; `test/wp03.test.js` encodes them as literals. Executable checks: NOT TESTED.
+
+Implementation: `GET /api/yokoten?q=&cat=&limit=&offset=` (session-protected route, `no-store` by the existing server header), validation (unknown or repeated keys, `cat` 0–6 or `all`, `q` ≤ 200, limit 1–200, require keyword or category), NFC case-insensitive title/content match, excerpt ≤ 160 code points around the content match, order Measures → Status & Result → others, then PDCA title, node title, PDCA ID, node ID. `web/yokoten.js`: category choices (Measures default), keyword with 250 ms debounce or submit, explicit refresh, as-of time, paging, generation guard, explicit failure, reference-only notice, clear on session exit. Source navigation uses the existing `navigate` → re-read → `open(saved, nodeId)` path; missing nodes refresh with an error; changed category opens and is labelled.
+
+| Original AC | Static path | WP-03B evidence required (NOT TESTED) |
+|---|---|---|
+| AC07-01/02/03/06/07 | `src/store.js` `yokoten`, `yokotenFilters` | `test/wp03.test.js` tests 1, 4; existing search regression; Thai input in browser |
+| AC07-04 | `excerpt`, projection | test 2; long-text layout 1920×1080 light/dark |
+| AC07-05 | `web/workspaces.js` Yokoten `openSource` | `tools/qa/wp03-browser.mjs`; changed-category label; draft/lock guard on navigation |
+| AC07-08/09 | notice in `web/index.html`; read-only store method | test 3; Owner wording review |
+| AC-S06/07 | server route, error paths | test 6; stale reply and failure in browser |
+| AC-S03/04/05 | no write path | WP-01/02 regression, concurrent save comparison with a Yokoten reader mode |
+
+Known limitations: each page is a fresh snapshot; the full matching set is sorted in memory per request (same model as the Action Center); the excerpt falls back to the start when lowercasing changes the text length; no prototype review of the Yokoten interaction beyond the WP-00 textual baseline.
+
+**Proposed WP-03B only after approval.** Reuse the WP-02B runner (`D:\Nexus-WP02B\` scripts, same WSB profile) in a new run folder, requalifying input denial, empty output, loopback-only network, versions and manifests in every guest. Run `test/wp03.test.js`, WP-02 and WP-01 targeted tests, applicable regression (DIRECT-06/07/12 stay BLOCKED), legacy compat, the WP-02 browser scripts, and a new browser runner that seeds the WP-03 fixture and calls `verifyWp03Browser`, plus 1920×1080 light/dark layout checks. Add a Yokoten reader mode to the HTTP comparison against matched editors-only and existing reader modes. Prepare a Thai Owner UAT in a synthetic Sandbox. Requires a provider decision for WP-03B and a Q01-A residual-risk decision.
