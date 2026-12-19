@@ -63,8 +63,8 @@ test('AC07-01/02/03/06/07: keyword, category priority, browse, Thai NFC, Trash e
   assert.equal(browse.page.totalMatches, 4);
   const [first, second] = [P, Q].sort();
   const dups = { [P]: n.dup1.id, [Q]: n.dup2.id };
-  assert.deepEqual(browse.rows.slice(0, 3).map(row => row.nodeId), [dups[first], dups[second], n.m1.id]);
-  assert.equal(browse.rows[3].nodeId, n.m2.id);
+  // Owner-approved oracle amendment (PROJECT.md): Thai collation puts the Thai title first.
+  assert.deepEqual(browse.rows.map(row => row.nodeId), [n.m2.id, dups[first], dups[second], n.m1.id]);
   assert(!browse.rows.some(row => row.title.includes('Hidden') || row.title.includes('Gone')));
 
   restore();
