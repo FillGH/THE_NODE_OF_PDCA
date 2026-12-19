@@ -21,6 +21,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-03A | Local `dev/nv-ec01-wp03` from accepted WP-02 HEAD `0b9e0f7`. Candidate `310ed3b445d411d8ab736423e3258a19625632a7` plus PROJECT-only handover. Static checks only. Next decision: WP-03B runtime authority and Q01-A. |
 | WP-03B | **WP-03 ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`). Owner UAT 14/14 PASS. Pre-existing intermittent WP-02 `extended` step is OPEN (not a WP-03 regression). Next: WP-04 needs its own authority. |
 | WP-04 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). G2: all expected results PASS. U2: 27/27 PASS after Owner-approved amendment of the U-2 and U-9 literals; the original FAILs are kept. Navigation click dropped during edit-tab release: DEFER. AC-S05 performance accepted as measured. Next: WP-05 needs separate approval. |
+| WP-05 | Owner-approved (2026-12-19). Local `dev/nv-ec01-wp05` from `da6881c`. Release Candidate **NV-EC01-RC1**: update/rollback guide, CI tag trigger, local Sandbox delivery/launcher check, local tag. CI build needs a separately approved push. In progress. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1718,3 +1719,42 @@ The same self-review limitation as earlier work packages applies: there was no i
 **Owner subagent permission.** Subagents may use OpenCode Go provider model "deepseek v4.1 flash 1214" (Owner wording). Before any delegation, the controls in the Owner's delegation clarification must still be verified: actual provider and model ID, Product Source authorization for the work package, effective permissions, file scope and the Free provider suspension. None was used in WP-04.
 
 Unchanged: G-01 FAIL/OPEN; G-02 and G-03 UNCONFIRMED/OPEN; Q01-A FAIL (residual risk accepted per work package only); DIRECT-06/07/12 BLOCKED. Direct setup/start on a private NIC, the CMD launchers, ACL and firewall remain untested. Backlog stays PROPOSED. WP-05 (release candidate and IT handover) requires separate approval.
+
+## WP-05 Release Candidate & IT Handover · authority and expected results
+
+**Authority (Owner, 2026-12-19).** Owner approved "ดำเนินการ WP-05" and confirmed the proposed scope:
+- Lead `anthropic/claude-opus-5-5`; Product Source may be processed for WP-05 only.
+- Q01-A residual risk accepted for WP-05 only; Q01-A stays FAIL.
+- Allowed: local tag and candidate identity, offline package build and validation, Thai IT update/rollback guide, IT verification checklist and residual gates, local commits.
+- Prohibited: push, merge, release, deployment, schema or dependency change, product change.
+
+Owner decisions:
+- Candidate name: **NV-EC01-RC1**. It is not SemVer, and the V1.0/V1.1 decision stays open.
+- Package provenance: **GitHub Actions**, matching the delivered artifact.
+
+**Conflict surfaced.** A CI build needs a push of the RC tag and commit, and push is prohibited. Everything up to the push is prepared locally; the push and CI run need explicit Owner approval. Remote state has not been inspected.
+
+**Delegation.** Lead alone so far. The Owner-allowed subagent model was not used, because no delegation was needed.
+
+**Finding (static, before the build).** The installed `START.cmd` runs `Maintenance\launcher.mjs`. Its `DELIVERY.source` is pinned to the installed build, and it refuses an Application whose `sourceCommit` differs ("Wrong candidate"). An application-only update must therefore swap `Maintenance\launcher.mjs` together with `Application`. WP-04 (loopback) did not cover this. `tools/onboarding`, `tools/recovery` and `tools/direct` are unchanged since `57c5486`.
+
+**RC source changes (no product change):**
+- `deployment/PREBUILT_WINDOWS.md` §6: Thai application-only update, application rollback and DB-recovery separation, with STOP conditions.
+- `README4IT.md`: pointer to §6.
+- `.github/workflows/direct-prebuilt.yml` and `direct-ip-regression.yml`: add a push trigger for tags `nv-ec01-rc*`. Existing triggers and jobs are unchanged.
+
+### Expected results — local check W1 (Sandbox, same profile, synthetic, RC source commit)
+
+- W1-1 Full regression on the RC source: **87 PASS, 3 skipped** (DIRECT-06/07/12), 0 FAIL. `it-guide` tests PASS.
+- W1-2 Build a delivery as CI does (stage `--direct`, ZIP, `_support\launcher.mjs` with `DELIVERY={source,zip}`, external `README4IT.html`) for baseline `57c5486` and the RC:
+  - `verify.mjs` PASS for stage and extraction;
+  - no `test/`, `tools/qa/`, `PROJECT.md`, runtime DB or keys;
+  - the external guide is byte-equal to the packaged guide;
+  - guide and launcher DELIVERY source = their own build SHA.
+- W1-3 RC package delta against baseline (WP-04 amended rule plus this RC's documentation): the WP-04 set plus `README4IT.md` and `deployment/PREBUILT_WINDOWS.md`. `README4IT.html` may differ only in the DELIVERY line. Dependencies unchanged; nothing removed.
+- W1-4 Installed Direct layout with a synthetic `host.env` (unassigned private IPv4, because the Sandbox has no NIC), `START.cmd` path via `Maintenance\launcher.mjs start --no-browser`:
+  - (a) baseline launcher + baseline Application: passes the candidate check, then stops at endpoint diagnosis (not "Wrong candidate");
+  - (b) baseline launcher + RC Application (Application swapped only): STOP "Wrong candidate";
+  - (c) RC launcher + RC Application: passes the candidate check, then stops at endpoint diagnosis;
+  - (d) after the guide's rollback swap, same as (a).
+- Not testable in W1 (no private NIC): actual START, `RECOVERY.cmd` and the `ops.js backup`/`status` commands with the Direct `host.env`. These stay BLOCKED. Candidate evidence comes from the CI clean-target job after an approved push; the IT isolated-copy rehearsal remains required.

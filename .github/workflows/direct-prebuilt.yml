@@ -2,6 +2,8 @@ name: PDCA Direct-IP verified Windows candidate (not release)
 on:
   push:
     branches: [codex/direct-private-ip-implementation]
+    # NV-EC01 release-candidate tags (path filters are not evaluated for tag pushes).
+    tags: ['nv-ec01-rc*']
     paths:
       - '.github/workflows/direct-prebuilt.yml'
       - 'tools/prebuilt/package.mjs'
