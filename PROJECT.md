@@ -22,7 +22,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-03B | **WP-03 ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`). Owner UAT 14/14 PASS. Pre-existing intermittent WP-02 `extended` step is OPEN (not a WP-03 regression). Next: WP-04 needs its own authority. |
 | WP-04 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). G2: all expected results PASS. U2: 27/27 PASS after Owner-approved amendment of the U-2 and U-9 literals; the original FAILs are kept. Navigation click dropped during edit-tab release: DEFER. AC-S05 performance accepted as measured. Next: WP-05 needs separate approval. |
 | WP-05 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. **NV-EC01-RC1** = source `c3ff60ce041e17e67e2886bbb959905a5cc71c0b` (tag `nv-ec01-rc1`, object `277fa65`). CI runs `50499316576` and `50499316595` success. Official `PDCA.zip` sha256 `153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58`; evidence `D:\Nexus-WP05\CI`. Next: IT handover per the WP-05 checklist. Release, merge, deployment and the formal version need separate Owner/IT decisions. |
-| DOC-01 | Owner-approved (2026-12-20). Local `dev/nv-ec01-doc01`. Candidate `62150419` (product `e106a80` + docs). Sandbox R1/P1 PASS (94 PASS, 3 skipped, 0 FAIL; package D-12 PASS). **Subagent review BLOCKED**: the write-denial probe was not refused. Waiting for Owner decision. Not pushed. |
+| DOC-01 | Owner-approved (2026-12-20). Branch `dev/nv-ec01-doc01`. Tested `975339b` (Sandbox P3: 95 PASS, 3 skipped, 0 FAIL; D-12 PASS). Subagent review done in an isolated worktree: findings 1-3 and 5 FIX, 4 DEFER (plus the cross-process part of 3). Branch push approved. No RC, CI, merge, release or deployment. Next: RC2 (separate approval) to ship to IT. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -2005,3 +2005,16 @@ Self-review only; no independent reviewer.
 | 5 | A5 attributed `Not a safe local directory` to a missing parent folder; the actual message is `ENOENT … lstat` | LOW | **FIX**: doc row added and corrected |
 
 Spec note: the D-6 wording "main schedule stays at 2 h" is unchanged. After fix 2, the mirror retry is scheduled after the main timer, so MIRROR-02 now asserts the order `[2 h, 5 min]`. That is a test update to match the fix; the expected result itself is not changed.
+
+### DOC-01 verification after the review fixes · 2026-12-20
+
+| Run | Identity | Result |
+|---|---|---|
+| P2 | `7e1fc0e` (tar `1BBAB9E4…E885`) | **FAIL**: 97 PASS / 1 FAIL / 3 skipped. MIRROR-04 asserted a 2 h delay with the real `Date.now`, which gave 7,199,981 ms. Test defect, not product. D-12 PASS |
+| **P3** | `975339b` (tar `FD2D0AE8…AE75`) | **PASS**: 98 tests, **95 PASS / 3 skipped** (DIRECT-06/07/12) / 0 FAIL, including MIRROR-01..04, SETUP-TEMP and DOC-01 3/3. **D-12 PASS**: stage `verify.mjs`, 6,893 files, `docs/it` 7 files, `docs/maintainer` 0 |
+
+- D-1..D-13: PASS on `975339b`. D-14: done, with findings classified above.
+- NOT TESTED: a real network share, and CI clean-target with the Temp guard (finding 4 DEFER).
+- Product change since RC1 (`c3ff60c`): `src/recovery.js`, `src/ops.js`, `src/server.js`, `tools/direct/host.mjs`, `tools/onboarding/launcher.mjs`, `tools/prebuilt/package.mjs` and `verify.mjs`, `README4IT.html`. No schema or dependency change.
+- RC1 stays the delivered candidate; these changes reach IT only through a separately approved RC2 and CI run.
+- Review worktree removed after a final hash check (0 changed). Evidence: `D:\Nexus-DOC01\review\` (`wt-before.csv`, probe copy).
