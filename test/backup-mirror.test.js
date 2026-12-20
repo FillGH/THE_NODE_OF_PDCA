@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -84,6 +84,7 @@ test('MIRROR-02 scheduler: verified copies newest first, failure retries mirror 
     notify: e => events.push(e), setTimer: (run, ms) => { const h = { run, ms }; timers.push(h); return h; }, clearTimer() {} });
   t.after(() => scheduler.stop());
   await scheduler.first;
+  await scheduler.mirrored();
   assert.deepEqual(events.map(e => e.event), ['backup-verified', 'backup-mirror-verified']);
   const first = events[0].id;
   assert.deepEqual(events[1].copied, [first, ...older.slice().reverse()]);
@@ -100,14 +101,15 @@ test('MIRROR-02 scheduler: verified copies newest first, failure retries mirror 
   renameSync(mirror, mirror + '.offline');
   time += 2 * hour;
   await timers.at(-1).run();
+  await scheduler.mirrored();
   assert.deepEqual(events.slice(-2).map(e => e.event), ['backup-verified', 'backup-mirror-failed']);
   assert.match(events.at(-1).reason, /not found/);
   const second = events.at(-2).id;
-  assert.deepEqual(timers.slice(-2).map(x => x.ms), [300_000, 2 * hour]);
+  assert.deepEqual(timers.slice(-2).map(x => x.ms), [2 * hour, 300_000]);
   const localCount = snapshotDirs(root).length;
   renameSync(mirror + '.offline', mirror);
   time += 300_000;
-  await timers.at(-2).run();
+  await timers.at(-1).run();
   assert.equal(events.at(-1).event, 'backup-mirror-verified');
   assert.deepEqual(events.at(-1).copied, [second]);
   assert.equal(snapshotDirs(root).length, localCount, 'mirror retry must not create local snapshots');
@@ -165,4 +167,40 @@ test('MIRROR-03 Host startup, IT backup and status report the mirror; mirrored c
   cpSync(join(mirror, backup.id), join(f.root, backup.id), { recursive: true });
   const report = await restoreSnapshot({ ...f, id: backup.id, role: 'IT' });
   assert.equal(report.status, 'awaiting-it-review', report.reason);
+});
+
+test('MIRROR-04 review fixes: junction/alias into Data refused; hung mirror blocks neither local schedule nor stop; single-flight', async t => {
+  const f = managed(t);
+  const paths = { file: f.file, root: f.root, recoveryRoot: f.recoveryRoot };
+  // Finding 1: an alias that resolves into Data must be refused although its text is outside.
+  if (process.platform === 'win32') {
+    const aliasBase = temp(t, 'pdca-mirror-alias');
+    const junction = join(aliasBase, 'Mirror');
+    symlinkSync(f.root, junction, 'junction');
+    assert.throws(() => backupMirrorConfig({ PDCA_DATA_ROOT: f.dir, PDCA_BACKUP_MIRROR_DIR: junction }, paths), /outside the Data, Backup and Restore/);
+    assert.throws(() => backupMirrorConfig({ PDCA_DATA_ROOT: f.dir, PDCA_BACKUP_MIRROR_DIR: join(junction, 'sub') }, paths), /outside the Data, Backup and Restore/);
+    await assert.rejects(mirrorSnapshots({ root: f.root, mirror: junction, guarded: [f.dir] }), /outside the Data, Backup and Restore/);
+  }
+  // Finding 2: a mirror that never settles must not delay the next local timer or stop().
+  const events = [], timers = [];
+  let calls = 0, release;
+  const hung = new Promise(done => { release = done; });
+  t.after(() => release());
+  const scheduler = startBackups({ file: f.file, auditFile: f.auditFile, root: f.root, mirror: 'X:\\never', now: Date.now,
+    freeSpace: async () => 2 ** 40, notify: e => events.push(e), mirrorStopWaitMs: 50,
+    setTimer: (run, ms) => { const h = { run, ms }; timers.push(h); return h; }, clearTimer() {},
+    mirrorCopy: async () => { calls++; await hung; return { copied: [] }; } });
+  await scheduler.first;
+  assert.deepEqual(events.map(e => e.event), ['backup-verified']);
+  assert.deepEqual(timers.map(x => x.ms), [2 * hour], 'local timer scheduled while mirror is still running');
+  // Finding 3: a second local run while the mirror is in flight does not start a parallel copy.
+  await timers.at(-1).run();
+  assert.equal(calls, 1);
+  const started = Date.now();
+  await scheduler.stop();
+  assert.ok(Date.now() - started < 5000, 'stop() is bounded while the mirror hangs');
+  release();
+  await scheduler.mirrored();
+  assert.ok(calls <= 2, 'at most one coalesced rerun');
+  assert.equal(timers.filter(x => x.ms === 300_000).length, 0);
 });

@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openStore, RequestError } from './store.js';
 import { collaboration } from './collaboration.js';
-import { operationsConfig, secretMatches } from './ops.js';
+import { mirrorGuarded, operationsConfig, secretMatches } from './ops.js';
 import { runRecovery, startBackups } from './recovery.js';
 import { inspectActivePair } from './active-db.js';
 import { normalizeEnv } from './network-config.js';
@@ -299,6 +299,7 @@ export async function startHost(env = process.env, { demoEvidence = false } = {}
     });
   });
   const backups = startBackups({ file, auditFile, root, notify, lowSpaceBytes, mirror,
+    guarded: mirror ? mirrorGuarded(env, { file, root, recoveryRoot }) : [],
     snapshot: () => runRecovery('backup', { file, auditFile, root }),
   });
   let stopping;

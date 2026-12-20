@@ -31,7 +31,8 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><td><code>Install folder is inside a Windows Temp folder …</code> <span class="tag next">รุ่นถัดไป</span></td><td>Folder ติดตั้งอยู่ใน Temp ซึ่ง Windows อาจล้าง</td><td>เลือก Folder ถาวร เช่น <code>D:\Apps\THE NODE OF PDCA</code></td></tr>
 <tr><td><code>Install outside the delivery folder.</code></td><td>Folder ติดตั้งอยู่ใน/ครอบ Folder ชุดส่งมอบ</td><td>เลือก Folder ที่แยกกัน</td></tr>
 <tr><td><code>Use an absolute local Windows folder without CMD metacharacters.</code> / <code>Use a normal local folder path.</code></td><td>Path ไม่เต็ม มีเครื่องหมายคำพูด หรือมีอักขระพิเศษ</td><td>พิมพ์ Path เต็มแบบ <code>D:\Apps\THE NODE OF PDCA</code> ไม่ใส่ <code>"</code></td></tr>
-<tr><td><code>Not a safe local directory</code></td><td>Folder แม่ไม่มีอยู่ หรือเป็น Junction/Symlink/Share</td><td>สร้าง Folder แม่บนดิสก์ในเครื่องก่อน</td></tr>
+<tr><td><code>ENOENT: no such file or directory, lstat '…'</code></td><td>Folder แม่ของ Install folder ไม่มีอยู่ (เช่น ยังไม่ได้สร้าง <code>D:\Apps</code>)</td><td>สร้าง Folder แม่บนดิสก์ในเครื่องก่อน แล้วรัน SETUP.cmd ใหม่</td></tr>
+<tr><td><code>Not a safe local directory</code></td><td>Folder เป็น Junction/Symlink/Share หรือไม่ใช่ Folder จริง</td><td>เลือก Folder จริงบนดิสก์ NTFS ในเครื่อง</td></tr>
 <tr><td><code>Existing installation or unrelated files; select a separate fresh folder.</code></td><td>Folder ติดตั้งมีไฟล์อยู่แล้ว</td><td>เลือก Folder ใหม่ ห้ามลบไฟล์เดิมเพื่อให้ผ่าน</td></tr>
 <tr><td><code>Existing config/data; never overwrite or seed again</code></td><td><code>Configuration\</code> หรือ <code>Data\</code> ไม่ว่าง</td><td>อาจเป็นระบบที่ติดตั้งแล้ว ห้ามใช้ Setup ซ้ำ</td></tr>
 <tr><td><code>Program ZIP missing or ambiguous …</code></td><td>ไม่มี PDCA.zip หรือมี ZIP มากกว่า 1 ไฟล์ในชุดส่งมอบ</td><td>Extract ชุดส่งมอบใหม่ให้มี ZIP เดียว</td></tr>

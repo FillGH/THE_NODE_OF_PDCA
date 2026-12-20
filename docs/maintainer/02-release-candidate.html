@@ -63,7 +63,7 @@ _support\START.cmd, RECOVERY.cmd</pre>
 
 <h2>5. ข้อควรระวังสำหรับ RC ถัดไป</h2>
 <ul>
-<li>รุ่นถัดไปมี Setup Temp guard ตรวจ <code>TEMP</code>/<code>TMP</code>/<code>%LOCALAPPDATA%\Temp</code>/<code>%SystemRoot%\Temp</code> CI clean-target ใช้ <code>RUNNER_TEMP</code> ซึ่งปกติไม่อยู่ใต้ <code>TEMP</code> ของ Runner แต่ยังไม่ได้รันยืนยันใน CI ถ้า Double-click/Guided setup ล้มด้วยข้อความ Temp ให้ตรวจ Path ใน Log ก่อนแก้</li>
+<li>รุ่นถัดไปมี Setup Temp guard ตรวจ <code>TEMP</code>/<code>TMP</code>/<code>os.tmpdir()</code>/<code>%LOCALAPPDATA%\Temp</code>/<code>%SystemRoot%\Temp</code> แต่ <code>direct-prebuilt.yml</code> ขั้น clean-target วางชุดส่งมอบทดสอบไว้ที่ <code>$env:RUNNER_TEMP\PDCA Layout Test (Offline)\Delivery</code> แล้วรัน <code>tools/qa/double-click.mjs</code> บน Hosted runner ปกติ <code>RUNNER_TEMP</code> (<code>D:\a\_temp</code>) แยกจาก <code>TEMP</code> ของผู้ใช้ จึงน่าจะผ่าน แต่<b>ยังไม่ได้ยืนยันใน CI</b> (DOC-01 review finding 4, DEFER) ถ้า Double-click ล้มด้วย <code>SETUP.cmd is running from a Temp folder</code> ให้ย้าย Layout ไปไว้นอก Temp เช่น ใต้ <code>$env:RUNNER_WORKSPACE</code> (ต้องได้รับอนุมัติแก้ CI)</li>
 <li>Package ของรุ่นถัดไปรวม <code>docs/it/</code> และ <code>verify.mjs</code> ต้องการ <code>docs/it/index.html</code></li>
 </ul>
 </body>

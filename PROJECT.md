@@ -1982,3 +1982,26 @@ Self-review only; no independent reviewer.
 - Disclosure: Product Source for DOC-01 was available to the reviewer under the Owner's subagent authorization; nothing outside the repository and probe path was requested.
 - The actual serving model cannot be verified beyond the requested ID.
 - The push stays on hold. The Owner's condition (subagent review before push) is unmet, and the confinement control failed, so an Owner decision is needed.
+
+### DOC-01 subagent review (D-14) in an isolated worktree · 2026-12-20
+
+**Owner decision.** Review in a separate worktree with compensating controls, using the same model. The risk that the subagent can write is accepted for this review only.
+
+**Controls.**
+- Detached worktree `D:\Nexus-DOC01\review\wt-6238c69`, pinned at `6238c69`, outside the main repository.
+- Hash baseline of all 132 files (`review\wt-before.csv`) before the review.
+- After the review: 0 files changed and 132 files present. The worktree and the main repository were clean at `6238c69`, and no new file appeared in the opencode temp folder (only the earlier probe).
+- The reviewer reported `opencode-go` / `deepseek-v4.1-flash` from session metadata (session `ses_d6ea1d1c9ffeVMwSFxoI8fJA6B`) and declared no writes. The hash comparison independently supports that declaration.
+- Limitation: model identity cannot be verified beyond the session metadata.
+
+**Findings and classification:**
+
+| # | Finding | Severity | Decision |
+|---|---|---|---|
+| 1 | The mirror "outside Data" check was lexical; a junction, symlink or 8.3 alias could redirect mirror writes and prunes into Data/Backup | MEDIUM | **FIX**: `canonicalPath`/`assertMirrorOutside` (realpath of the nearest existing ancestor) in config and again in `mirrorSnapshots` before writing; same-drive warning uses canonical paths. Test MIRROR-04 (junction into Backup refused) |
+| 2 | `run()` awaited the mirror before scheduling the next local backup, and `stop()` awaited it without bound, so a hung share blocked backups and shutdown | MEDIUM | **FIX**: local timer scheduled first; mirror runs in the background; `stop()` waits at most 5 s (`mirrorStopWaitMs`). MIRROR-04 asserts both |
+| 3 | Mirror runs were not single-flight, so a retry timer could leak past `stop()` | LOW | **FIX** in-process: single-flight with one coalesced rerun, no start after stop, prune `rm` with `force`. **DEFER** for cross-process overlap (manual `ops.js backup` while the Host mirrors): the worst case is a failed copy reported as `backup-mirror-failed` and retried; the local snapshot and live data are never touched |
+| 4 | CI clean-target stages the delivery in `RUNNER_TEMP`, now coupled to the Temp guard | MEDIUM/LOW | **DEFER**: a CI change is outside the approved scope, and CI is not authorized this round. Verify at the next RC CI run. A failure would show as a visible CI failure, not data loss. Recorded in M2 with the remedy |
+| 5 | A5 attributed `Not a safe local directory` to a missing parent folder; the actual message is `ENOENT … lstat` | LOW | **FIX**: doc row added and corrected |
+
+Spec note: the D-6 wording "main schedule stays at 2 h" is unchanged. After fix 2, the mirror retry is scheduled after the main timer, so MIRROR-02 now asserts the order `[2 h, 5 min]`. That is a test update to match the fix; the expected result itself is not changed.

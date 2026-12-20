@@ -61,7 +61,7 @@ Remove-Item Env:PDCA_OPERATOR_KEY</pre>
 <table>
 <tr><th>กฎของค่า PDCA_BACKUP_MIRROR_DIR</th></tr>
 <tr><td>ต้องเป็น Path เต็มแบบ Drive (<code>E:\…</code>) หรือ UNC (<code>\\server\share\…</code>)</td></tr>
-<tr><td>ต้องอยู่นอก <code>Data\</code>, <code>Data\backups</code>, <code>Data\restore</code> และต้องไม่เป็น Folder แม่ของสิ่งเหล่านี้ ถ้าผิด ระบบจะไม่ยอมเปิด</td></tr>
+<tr><td>ต้องอยู่นอก <code>Data\</code>, <code>Data\backups</code>, <code>Data\restore</code> และต้องไม่เป็น Folder แม่ของสิ่งเหล่านี้ ระบบตรวจ Path จริงหลังตาม Junction/Symlink/ชื่อย่อ 8.3 ด้วย ถ้าผิด ระบบจะไม่ยอมเปิด</td></tr>
 <tr><td>ถ้าอยู่ Drive letter เดียวกับ Data, Status จะแจ้ง <code>sameDriveWarning</code> เพราะไม่ช่วยกรณีดิสก์เสีย</td></tr>
 </table>
 <h3>การทำงาน</h3>
@@ -69,6 +69,7 @@ Remove-Item Env:PDCA_OPERATOR_KEY</pre>
 <li>หลัง Backup ทุกรอบ ระบบคัดลอก Snapshot ที่ยังไม่มีที่ปลายทาง (อายุไม่เกิน 30 วัน) ใหม่สุดก่อน</li>
 <li>คัดลอกลง <code>.pending-&lt;ID&gt;</code> ตรวจ SHA-256 ให้ตรงกับ <code>snapshot.json</code> แล้วจึงเปลี่ยนชื่อเป็น <code>&lt;ID&gt;</code></li>
 <li>ที่ปลายทาง ระบบลบเฉพาะ Folder ที่ตั้งชื่อแบบ Snapshot ID และเก่ากว่า 30 วัน ไฟล์อื่นของ IT ไม่ถูกแตะ</li>
+<li>การคัดลอกทำงานเบื้องหลังทีละรอบ ไม่หน่วงรอบ Backup ในเครื่อง ถ้า Share ค้าง การปิดระบบ (Ctrl+C) จะรอไม่เกินประมาณ 5 วินาที แล้วปิดต่อ ชุดที่คัดลอกค้างจะถูกคัดลอกใหม่รอบถัดไป</li>
 <li>ถ้าปลายทางใช้ไม่ได้ (Drive ถูกถอด, Share ล่ม) Backup ในเครื่องยังทำต่อ ระบบบันทึก <code>backup-mirror-failed</code> และลองคัดลอกใหม่ทุก 5 นาที เมื่อกลับมาใช้ได้จะคัดลอกชุดที่ค้างให้ครบ</li>
 </ul>
 

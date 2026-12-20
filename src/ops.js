@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { auditPath, auditSuffix } from './audit.js';
-import { createSnapshot, inspectWorkspaceFile, mirrorSnapshots, prepareRestore, restoreSnapshot } from './recovery.js';
+import { assertMirrorOutside, canonicalPath, createSnapshot, inspectWorkspaceFile, mirrorSnapshots, prepareRestore, restoreSnapshot } from './recovery.js';
 import { selectedFiles, adoptActive, prepareLegacyAdoption, activeStatus, activatePrepared, rollbackActive, inspectActivePair, readDeletionAudit } from './active-db.js';
 
 export function secretMatches(value, secret) {
@@ -30,12 +30,17 @@ export function backupMirrorConfig(env, { file, root, recoveryRoot }) {
     throw new Error('PDCA_BACKUP_MIRROR_DIR must be an absolute drive folder (E:\\PDCA-Backup) or network share (\\\\server\\share\\PDCA)');
   }
   const mirror = resolve(raw);
-  for (const guarded of [root, recoveryRoot, env.PDCA_DATA_ROOT || dirname(file)].map(p => resolve(p))) {
+  for (const guarded of mirrorGuarded(env, { file, root, recoveryRoot }).map(p => resolve(p))) {
     if (contains(guarded, mirror) || contains(mirror, guarded)) {
       throw new Error('PDCA_BACKUP_MIRROR_DIR must be outside the Data, Backup and Restore folders');
     }
   }
+  // Also compare canonical paths so junctions, symlinks and 8.3 names cannot alias Data (review finding 1).
+  assertMirrorOutside(mirror, mirrorGuarded(env, { file, root, recoveryRoot }));
   return mirror;
+}
+export function mirrorGuarded(env, { file, root, recoveryRoot }) {
+  return [root, recoveryRoot, env.PDCA_DATA_ROOT || dirname(file)];
 }
 
 async function latestSnapshot(dir) {
@@ -55,8 +60,8 @@ export async function backupMirrorStatus(env, config) {
     status.upToDate = !!latestLocal && status.latestMirrored === latestLocal;
   } catch (error) { status.warning = 'Backup mirror unreachable: ' + error.message; }
   const drive = p => /^[A-Za-z]:/.test(p) ? p[0].toUpperCase() : null;
-  const data = drive(resolve(env.PDCA_DATA_ROOT || dirname(config.file)));
-  if (data && drive(config.mirror) === data) {
+  const data = drive(canonicalPath(env.PDCA_DATA_ROOT || dirname(config.file)));
+  if (data && drive(canonicalPath(config.mirror)) === data) {
     status.sameDriveWarning = 'Backup mirror is on the same drive as Data (' + data + ':); it does not protect against disk loss';
   }
   return status;
@@ -134,7 +139,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
       await mkdir(config.root, { recursive: true });
       result = await createSnapshot(config);
       if (config.mirror) {
-        try { result = { ...result, mirror: await mirrorSnapshots({ root: config.root, mirror: config.mirror }) }; }
+        try { result = { ...result, mirror: await mirrorSnapshots({ root: config.root, mirror: config.mirror, guarded: mirrorGuarded(env, config) }) }; }
         catch (error) { result = { ...result, mirror: { failed: true, reason: error.message } }; }
       }
     } else throw new Error('Use status, deletion-audit (stopped Host; IT only), backups, migrate-legacy MIGRATE-LEGACY, adopt ADOPT, restore <snapshot ID>, prepare <stage ID>, activate <stage ID> ACTIVATE|ACTIVATE-RECOVERY, rollback ROLLBACK, inspect, or backup with the required role');

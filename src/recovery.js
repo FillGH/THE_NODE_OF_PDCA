@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { constants, createReadStream } from 'node:fs';
+import { constants, createReadStream, existsSync, realpathSync } from 'node:fs';
 import { copyFile, mkdir, open, readFile, readdir, rename, rm, stat, statfs, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { auditSuffix, enrollLegacyPreviewWitness, resealWitness, stagedApplicationId, workspacePoint } from './audit.js';
@@ -239,18 +239,48 @@ async function prune(root, now) {
   for (const entry of await readdir(root, { withFileTypes: true })) {
     const match = snapshotId.exec(entry.name.replace(/^\.pending-/, ''));
     if (entry.isDirectory() && match && Number(match[1]) <= now - retention) {
-      await rm(join(root, entry.name), { recursive: true });
+      await rm(join(root, entry.name), { recursive: true, force: true });
     }
   }
+}
+
+// Canonical form of a possibly missing path: resolve junctions, symlinks and 8.3 short names
+// on the nearest existing ancestor, then append the missing tail.
+export function canonicalPath(path) {
+  let head = resolve(path);
+  const tail = [];
+  while (!existsSync(head)) {
+    const parent = dirname(head);
+    if (parent === head) break;
+    tail.unshift(basename(head));
+    head = parent;
+  }
+  let real = head;
+  try { real = realpathSync.native(head); } catch {}
+  return join(real, ...tail);
+}
+function within(parent, child) {
+  const rel = relative(parent.toLowerCase(), child.toLowerCase());
+  return rel === '' || (rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel));
+}
+// The mirror must not alias the Data, Backup or Restore tree in either direction (DOC-01 review finding 1).
+export function assertMirrorOutside(mirror, guarded) {
+  const target = canonicalPath(mirror);
+  for (const root of guarded.filter(Boolean).map(canonicalPath)) {
+    check(!within(root, target) && !within(target, root), 'PDCA_BACKUP_MIRROR_DIR must be outside the Data, Backup and Restore folders');
+  }
+  return target;
 }
 
 // Off-machine copy of verified snapshots (DOC-01). The mirror root must already exist so an
 // unplugged drive or missing share fails visibly instead of writing somewhere unexpected.
 // Only snapshot-ID-named entries are ever created, replaced or pruned at the mirror.
-export async function mirrorSnapshots({ root, mirror, now = Date.now }) {
+export async function mirrorSnapshots({ root, mirror, guarded = [], now = Date.now }) {
   check(typeof mirror === 'string' && mirror, 'Backup mirror is not configured');
   const info = await stat(mirror).catch(() => null);
   check(info?.isDirectory(), 'Backup mirror folder not found or not a folder: ' + mirror);
+  // Re-check after the folder exists: a junction created later must not redirect writes into Data.
+  assertMirrorOutside(mirror, [root, ...guarded]);
   const cutoff = now() - retention;
   const present = new Set((await readdir(mirror, { withFileTypes: true }))
     .filter(entry => entry.isDirectory() && snapshotId.test(entry.name)).map(entry => entry.name));
@@ -304,25 +334,34 @@ export function startBackups({ file, auditFile, root, notify, lowSpaceBytes = 10
     const { bsize, bavail } = await statfs(root);
     return bsize * bavail;
   }, snapshot = createSnapshot, setTimer = setTimeout, clearTimer = clearTimeout,
-  mirror = null, mirrorCopy = mirrorSnapshots }) {
+  mirror = null, guarded = [], mirrorCopy = mirrorSnapshots, mirrorStopWaitMs = 5000 }) {
   const interval = 2 * hour;
   const retry = 5 * 60_000;
-  let timer, active, stopped = false, mirrorTimer, mirrorActive;
+  let timer, active, stopped = false, mirrorTimer, mirrorActive = null, mirrorAgain = false;
   const emit = (event, detail = {}) => notify({ event, at: now(), ...detail });
 
-  // Mirror failures retry on their own timer so an unavailable share never multiplies local snapshots.
+  // Mirror runs off the local backup path, one at a time (DOC-01 review findings 2 and 3).
+  // Failures retry on their own timer so an unavailable share never multiplies local snapshots.
   async function syncMirror() {
-    clearTimer(mirrorTimer);
-    mirrorTimer = undefined;
-    try {
-      const result = await mirrorCopy({ root, mirror, now });
-      emit('backup-mirror-verified', result);
-    } catch (error) {
-      emit('backup-mirror-failed', { mirror, reason: error.message, retryInMs: retry });
-      if (!stopped) mirrorTimer = setTimer(launchMirror, retry);
-    }
+    do {
+      mirrorAgain = false;
+      clearTimer(mirrorTimer);
+      mirrorTimer = undefined;
+      try {
+        const result = await mirrorCopy({ root, mirror, guarded, now });
+        emit('backup-mirror-verified', result);
+      } catch (error) {
+        emit('backup-mirror-failed', { mirror, reason: error.message, retryInMs: retry });
+        if (!stopped && !mirrorAgain) mirrorTimer = setTimer(launchMirror, retry);
+      }
+    } while (mirrorAgain && !stopped);
   }
-  function launchMirror() { mirrorActive = syncMirror(); return mirrorActive; }
+  function launchMirror() {
+    if (stopped) return Promise.resolve();
+    if (mirrorActive) { mirrorAgain = true; return mirrorActive; }
+    mirrorActive = syncMirror().finally(() => { mirrorActive = null; });
+    return mirrorActive;
+  }
 
   async function run() {
     const started = now();
@@ -347,14 +386,20 @@ export function startBackups({ file, auditFile, root, notify, lowSpaceBytes = 10
       emit('backup-retention-failed', { reason: error.message, retryInMs: retry });
       delay = retry;
     }
-    if (mirror && !stopped) await launchMirror();
     if (!stopped) timer = setTimer(launch, Math.max(0, started + delay - now()));
+    if (mirror && !stopped) launchMirror();
   }
 
   function launch() { active = run(); return active; }
   const first = launch();
-  return { first, async stop() {
+  return { first, mirrored: () => mirrorActive || Promise.resolve(), async stop() {
     stopped = true; clearTimer(timer); clearTimer(mirrorTimer);
-    await active; await mirrorActive;
+    await active;
+    // A hung share must not block Host shutdown; a stale .pending copy is replaced on the next run.
+    if (mirrorActive) {
+      let wait;
+      await Promise.race([mirrorActive, new Promise(done => { wait = setTimeout(done, mirrorStopWaitMs); })]);
+      clearTimeout(wait);
+    }
   } };
 }
