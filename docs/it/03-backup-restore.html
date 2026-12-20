@@ -44,9 +44,9 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 $env:PDCA_OPERATOR_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($k))
 node --env-file="R\Configuration\host.env" "R\Application\src\ops.js" backup
 Remove-Item Env:PDCA_OPERATOR_KEY</pre>
-<p>ผลลัพธ์แสดง <code>id</code> ของ Snapshot ให้จดไว้ ถ้าตั้ง Mirror ไว้ ผลจะมี <code>mirror</code> ด้วย <span class="tag next">รุ่นถัดไป</span></p>
+<p>ผลลัพธ์แสดง <code>id</code> ของ Snapshot ให้จดไว้ ถ้าตั้ง Mirror ไว้ ผลจะมี <code>mirror</code> ด้วย <span class="tag next">RC2 ขึ้นไป</span></p>
 
-<h2 id="mirror">3. Backup mirror ไปนอกเครื่อง <span class="tag next">รุ่นถัดไป</span></h2>
+<h2 id="mirror">3. Backup mirror ไปนอกเครื่อง <span class="tag next">RC2 ขึ้นไป</span></h2>
 <div class="box warn">ถ้าไม่ตั้ง Mirror Backup ทั้งหมดอยู่บนดิสก์เดียวกับข้อมูลจริง ถ้าดิสก์เสียหรือเครื่องหาย Backup จะหายไปด้วย</div>
 <h3>ตั้งค่า</h3>
 <ol>

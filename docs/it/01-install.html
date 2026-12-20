@@ -36,21 +36,23 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <h2>2. ตรวจ Package ก่อนใช้</h2>
 <p>ไฟล์ที่ได้จาก Engineering มี 2 ชั้น: Artifact ZIP จาก CI และ <code>PDCA.zip</code> ข้างใน ตรวจ SHA-256 ทั้งสองชั้นใน PowerShell:</p>
 <pre>Get-FileHash "D:\Incoming\Direct-Candidate-NOT-RELEASE.zip"
-Get-FileHash "D:\Delivery\NV-EC01-RC1\PDCA.zip"</pre>
+Get-FileHash "D:\Delivery\NV-EC01-RC2\PDCA.zip"</pre>
 <table>
 <tr><th>รุ่น</th><th>ไฟล์</th><th>SHA-256 ที่ถูกต้อง</th></tr>
-<tr><td rowspan="2">NV-EC01-RC1</td><td>Artifact ZIP</td><td><code>F1789FDF97EE853545230D58A7115458F03E49D5696C068B85C7A8885188279D</code></td></tr>
+<tr><td rowspan="2"><b>NV-EC01-RC2</b> (ใช้ตัวนี้)</td><td>Artifact ZIP</td><td><code>74226ADC62C4861CA73F37020F1108376BF08BDBE0391CD90371438AD0252DC7</code></td></tr>
+<tr><td>PDCA.zip</td><td><code>A64E11C4F2C483624C0AC7F46143BB3B0C35CA525D228D6566F72801D406E93E</code></td></tr>
+<tr><td rowspan="2">NV-EC01-RC1 (รุ่นก่อน)</td><td>Artifact ZIP</td><td><code>F1789FDF97EE853545230D58A7115458F03E49D5696C068B85C7A8885188279D</code></td></tr>
 <tr><td>PDCA.zip</td><td><code>153426BE8D236D45F59D903156F502A3CE0A813B0FE0A92079AF559601907F58</code></td></tr>
 </table>
 <p>ชื่อไฟล์อาจถูก Browser เติมต่อท้าย เช่น <code>(2026-12)</code> ให้ยึด Hash เป็นหลัก ถ้า Hash ไม่ตรง <b>หยุด</b>และแจ้ง Engineering</p>
 
 <h2>3. Extract All</h2>
 <ol>
-<li>คลิกขวาที่ Artifact ZIP → <b>Extract All</b> ไปยัง Folder ถาวร เช่น <code>D:\Delivery\NV-EC01-RC1</code></li>
+<li>คลิกขวาที่ Artifact ZIP → <b>Extract All</b> ไปยัง Folder ถาวร เช่น <code>D:\Delivery\NV-EC01-RC2</code></li>
 <li>ตรวจว่ามีครบ 4 รายการ: <code>PDCA.zip</code>, <code>README4IT.html</code>, <code>SETUP.cmd</code>, <code>_support\</code></li>
 </ol>
 <div class="box stop"><b>ห้ามดับเบิลคลิก SETUP.cmd จากในไฟล์ ZIP</b> Windows จะแตกไฟล์ไปไว้ใน Temp ชั่วคราว และ Recommended folder จะชี้ไปที่ <code>AppData\Local\Temp</code> ซึ่ง Windows อาจล้างทิ้งพร้อมข้อมูล<br>
-รุ่นถัดไปจะหยุดให้อัตโนมัติด้วยข้อความ <code>SETUP.cmd is running from a Temp folder</code> <span class="tag next">รุ่นถัดไป</span> สำหรับ RC1 ต้องระวังเอง</div>
+RC2 ขึ้นไปจะหยุดให้อัตโนมัติด้วยข้อความ <code>SETUP.cmd is running from a Temp folder</code> <span class="tag next">RC2 ขึ้นไป</span> สำหรับ RC1 ต้องระวังเอง</div>
 
 <h2>4. รัน SETUP.cmd</h2>
 <p>ดับเบิลคลิก <code>SETUP.cmd</code> ใน Folder ที่ Extract แล้ว ใช้หน้าต่าง CMD ที่ไม่มีตัวแปร <code>PDCA_*</code></p>
@@ -68,7 +70,7 @@ Get-FileHash "D:\Delivery\NV-EC01-RC1\PDCA.zip"</pre>
 <li><b>บันทึก</b>: Install folder, IP, Port, <code>sourceCommit</code> จาก <code>Application\DEPLOYMENT_MANIFEST.json</code>, วันที่และผู้ติดตั้ง</li>
 <li><b>เปิดจากเครื่องอื่น</b> ในเครือข่ายที่อนุมัติด้วย URL ที่แสดง</li>
 <li><b>ตรวจ Status</b>: เปิด <code>Maintenance\RECOVERY.cmd</code> → ใส่ IT key (จาก <code>Configuration\host.env</code> ค่า <code>PDCA_IT_KEY</code>) → <code>1</code> Status ต้องไม่มี Error แล้ว <code>2</code> List Backup IDs ต้องเห็น Backup อย่างน้อย 1 ชุด</li>
-<li><b>ตั้ง Backup mirror</b> ไปยังดิสก์อื่นหรือ Network share ตาม <a href="03-backup-restore.html#mirror">A3</a> <span class="tag next">รุ่นถัดไป</span> สำหรับ RC1 ให้คัดลอกเองตาม <a href="03-backup-restore.html#manual">A3 คัดลอกด้วยตนเอง</a></li>
+<li><b>ตั้ง Backup mirror</b> ไปยังดิสก์อื่นหรือ Network share ตาม <a href="03-backup-restore.html#mirror">A3</a> <span class="tag next">RC2 ขึ้นไป</span> สำหรับ RC1 ให้คัดลอกเองตาม <a href="03-backup-restore.html#manual">A3 คัดลอกด้วยตนเอง</a></li>
 <li><b>กำหนดสิทธิ์ Folder</b> ตาม <a href="06-security.html">A6</a></li>
 <li><b>เก็บชุดส่งมอบ</b>ไว้ใน Software Archive ตาม IT policy (ไม่ต้องใช้ในการเปิดระบบประจำวัน)</li>
 </ol>

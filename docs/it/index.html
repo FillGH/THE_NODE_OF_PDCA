@@ -24,8 +24,8 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <h2>ใช้กับรุ่นไหน</h2>
 <table>
 <tr><th>รุ่น</th><th>สถานะ</th><th>ใช้ส่วนใดของคู่มือ</th></tr>
-<tr><td><b>NV-EC01-RC1</b><br>source <code>c3ff60c</code></td><td>Release Candidate ที่ส่งมอบแล้ว (Engineering accepted; ยังไม่ใช่ Release)</td><td>ใช้ได้ทุกหัวข้อ ยกเว้นส่วนที่ติดป้าย <span class="tag next">รุ่นถัดไป</span></td></tr>
-<tr><td><b>รุ่นถัดไป</b><br>branch <code>dev/nv-ec01-doc01</code></td><td>ยังไม่มี Package; ต้องอนุมัติสร้าง RC ใหม่และรัน CI ก่อน</td><td>ทุกหัวข้อ รวม Setup Temp guard และ Backup mirror</td></tr>
+<tr><td><b>NV-EC01-RC2</b><br>source <code>8d0b4ba</code></td><td><b>Release Candidate สำหรับส่งมอบ IT</b> (Engineering accepted 2026-12-20; ยังไม่ใช่ Release)</td><td>ทุกหัวข้อ</td></tr>
+<tr><td>NV-EC01-RC1<br>source <code>c3ff60c</code></td><td>รุ่นก่อนหน้า ถูกแทนด้วย RC2 เก็บใน Archive สำหรับอ้างอิงและถอยกลับ</td><td>ทุกหัวข้อ ยกเว้นส่วนที่ติดป้าย <span class="tag next">RC2 ขึ้นไป</span></td></tr>
 </table>
 <p>ตรวจรุ่นที่ติดตั้งอยู่ได้จาก <code>Application\DEPLOYMENT_MANIFEST.json</code> ค่า <code>sourceCommit</code></p>
 
@@ -41,7 +41,7 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><td>—</td><td><a href="../../deployment/PREBUILT_WINDOWS.md">อัปเดตเฉพาะ Application และถอยกลับ</a> (หัวข้อ 6)</td><td>เปลี่ยนรุ่นแอปโดยไม่แตะข้อมูล</td></tr>
 <tr><td>—</td><td><a href="../../README4IT.html">README4IT</a> (สำเนาอยู่ที่ <code>Maintenance\README4IT.html</code>)</td><td>สรุปการติดตั้งแบบย่อ</td></tr>
 </table>
-<p>เมื่อติดตั้งแล้ว เอกสารชุดนี้อยู่ที่ <code>Application\docs\it\index.html</code> <span class="tag next">รุ่นถัดไป</span> ส่วน RC1 ให้เปิดจาก Repository หรือสำเนาที่ Engineering ส่งให้</p>
+<p>เมื่อติดตั้งแล้ว เอกสารชุดนี้อยู่ที่ <code>Application\docs\it\index.html</code> <span class="tag next">RC2 ขึ้นไป</span> ส่วน RC1 ไม่มีชุดนี้ใน Package ฉบับล่าสุดอยู่ใน Repository (<code>docs/it/</code>) สำเนาที่อยู่ใน Package RC2 เขียนก่อนการรับรอง จึงยังเรียก RC2 ว่า "รุ่นถัดไป" ซึ่งหมายถึงรุ่นเดียวกัน</p>
 
 <h2>ข้อห้ามหลัก</h2>
 <div class="box stop">

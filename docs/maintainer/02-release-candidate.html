@@ -61,10 +61,21 @@ _support\START.cmd, RECOVERY.cmd</pre>
 <tr><td>PDCA.zip</td><td><code>153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58</code> (6,898 ไฟล์)</td></tr>
 </table>
 
-<h2>5. ข้อควรระวังสำหรับ RC ถัดไป</h2>
+<h2>5. ตัวอย่างจริง: NV-EC01-RC2</h2>
+<table>
+<tr><th>รายการ</th><th>ค่า</th></tr>
+<tr><td>Tag / commit</td><td><code>nv-ec01-rc2</code> (object <code>71c3086</code>) → <code>8d0b4ba640c790ffdc0b1fbf60114e56a2929a45</code></td></tr>
+<tr><td>CI</td><td>Regression <code>50575241824</code> success · Prebuilt <code>50575241844</code>: attempt 1 ล้ม (Edge lease timeout บน Node 24.14.1) รันซ้ำเฉพาะ job ที่ล้มตามที่ Owner อนุมัติ attempt 2 success ด้วย Artifact เดิม</td></tr>
+<tr><td>Artifact</td><td><code>17344504315</code> digest <code>74226adc…2dc7</code> หมดอายุ 2027-01-03</td></tr>
+<tr><td>PDCA.zip</td><td><code>a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e</code> (6,905 ไฟล์)</td></tr>
+<tr><td>สถานะ</td><td>Engineering accepted 2026-12-20 ใช้แทน RC1 ในการส่งมอบ IT</td></tr>
+</table>
+<p>บทเรียน: ขั้นทดสอบ Edge ใน clean-target ล้มเป็นครั้งคราวได้ ถ้าล้มให้เก็บ Log แล้วขออนุมัติรันซ้ำเฉพาะ job ที่ล้ม (<code>gh run rerun &lt;id&gt; --failed</code> ใช้ Artifact เดิม) ห้ามสร้าง Tag ใหม่หรือย้าย Tag เพื่อให้ผ่าน</p>
+
+<h2>6. ข้อควรระวังสำหรับ RC ถัดไป</h2>
 <ul>
-<li>รุ่นถัดไปมี Setup Temp guard ตรวจ <code>TEMP</code>/<code>TMP</code>/<code>os.tmpdir()</code>/<code>%LOCALAPPDATA%\Temp</code>/<code>%SystemRoot%\Temp</code> แต่ <code>direct-prebuilt.yml</code> ขั้น clean-target วางชุดส่งมอบทดสอบไว้ที่ <code>$env:RUNNER_TEMP\PDCA Layout Test (Offline)\Delivery</code> แล้วรัน <code>tools/qa/double-click.mjs</code> บน Hosted runner ปกติ <code>RUNNER_TEMP</code> (<code>D:\a\_temp</code>) แยกจาก <code>TEMP</code> ของผู้ใช้ จึงน่าจะผ่าน แต่<b>ยังไม่ได้ยืนยันใน CI</b> (DOC-01 review finding 4, DEFER) ถ้า Double-click ล้มด้วย <code>SETUP.cmd is running from a Temp folder</code> ให้ย้าย Layout ไปไว้นอก Temp เช่น ใต้ <code>$env:RUNNER_WORKSPACE</code> (ต้องได้รับอนุมัติแก้ CI)</li>
-<li>Package ของรุ่นถัดไปรวม <code>docs/it/</code> และ <code>verify.mjs</code> ต้องการ <code>docs/it/index.html</code></li>
+<li>ตั้งแต่ RC2 มี Setup Temp guard ตรวจ <code>TEMP</code>/<code>TMP</code>/<code>os.tmpdir()</code>/<code>%LOCALAPPDATA%\Temp</code>/<code>%SystemRoot%\Temp</code> แต่ <code>direct-prebuilt.yml</code> ขั้น clean-target วางชุดส่งมอบทดสอบไว้ที่ <code>$env:RUNNER_TEMP\PDCA Layout Test (Offline)\Delivery</code> แล้วรัน <code>tools/qa/double-click.mjs</code> บน Hosted runner ปกติ <code>RUNNER_TEMP</code> (<code>D:\a\_temp</code>) แยกจาก <code>TEMP</code> ของผู้ใช้ จึงน่าจะผ่าน RC2 ยืนยันแล้วว่าผ่านบน Hosted runner (DOUBLE CLICK และ GUIDED SETUP PASS ทั้งสอง Node) ถ้าในอนาคต Double-click ล้มด้วย <code>SETUP.cmd is running from a Temp folder</code> ให้ย้าย Layout ไปไว้นอก Temp เช่น ใต้ <code>$env:RUNNER_WORKSPACE</code> (ต้องได้รับอนุมัติแก้ CI)</li>
+<li>ตั้งแต่ RC2 Package รวม <code>docs/it/</code> และ <code>verify.mjs</code> ต้องการ <code>docs/it/index.html</code></li>
 </ul>
 </body>
 </html>

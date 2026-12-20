@@ -49,7 +49,7 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><td><code>previous</code></td><td>คู่ก่อนหน้า (มีหลัง ACTIVATE) ใช้สำหรับ ROLLBACK</td></tr>
 <tr><td><code>currentCut</code></td><td>จุดล่าสุดของ Audit ที่ Workspace ตรงกัน</td></tr>
 <tr><td><code>projects</code></td><td>จำนวน Workspace</td></tr>
-<tr><td><code>backupMirror</code> <span class="tag next">รุ่นถัดไป</span></td><td><code>configured</code>, <code>reachable</code>, <code>latestLocal</code>, <code>latestMirrored</code>, <code>upToDate</code>, <code>warning</code>, <code>sameDriveWarning</code> (ดู <a href="03-backup-restore.html#mirror">A3</a>)</td></tr>
+<tr><td><code>backupMirror</code> <span class="tag next">RC2 ขึ้นไป</span></td><td><code>configured</code>, <code>reachable</code>, <code>latestLocal</code>, <code>latestMirrored</code>, <code>upToDate</code>, <code>warning</code>, <code>sameDriveWarning</code> (ดู <a href="03-backup-restore.html#mirror">A3</a>)</td></tr>
 </table>
 <p>เมนู <code>2</code> List Backup IDs แสดง Snapshot ทั้งหมด (ใหม่สุดก่อน) ID ขึ้นต้นด้วยเวลาเป็นมิลลิวินาที</p>
 
@@ -62,8 +62,8 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><td><code>backup-low-space</code></td><td>พื้นที่ว่างน้อยกว่าขนาด Workspace หรือน้อยกว่า 1 GB</td><td>เพิ่มพื้นที่ดิสก์</td></tr>
 <tr><td><code>backup-failed</code></td><td>Backup ไม่สำเร็จ ลองใหม่ใน 5 นาที (<code>reason</code> บอกสาเหตุ)</td><td>ดู <a href="05-troubleshooting.html">A5</a> ถ้าเกิดซ้ำ</td></tr>
 <tr><td><code>backup-retention-failed</code></td><td>ลบ Backup เก่ากว่า 30 วันไม่สำเร็จ</td><td>ตรวจสิทธิ์และไฟล์ที่ถูกล็อกใน <code>Data\backups</code></td></tr>
-<tr><td><code>backup-mirror-verified</code> <span class="tag next">รุ่นถัดไป</span></td><td>คัดลอกไป Mirror สำเร็จ (<code>copied</code>, <code>latest</code>)</td><td>ปกติ</td></tr>
-<tr><td><code>backup-mirror-failed</code> <span class="tag next">รุ่นถัดไป</span></td><td>คัดลอกไป Mirror ไม่สำเร็จ ลองใหม่ใน 5 นาที Backup ในเครื่องยังทำงาน</td><td>ตรวจ Drive/Share ปลายทาง</td></tr>
+<tr><td><code>backup-mirror-verified</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>คัดลอกไป Mirror สำเร็จ (<code>copied</code>, <code>latest</code>)</td><td>ปกติ</td></tr>
+<tr><td><code>backup-mirror-failed</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>คัดลอกไป Mirror ไม่สำเร็จ ลองใหม่ใน 5 นาที Backup ในเครื่องยังทำงาน</td><td>ตรวจ Drive/Share ปลายทาง</td></tr>
 <tr><td><code>restore-awaiting-it-review</code> / <code>restore-held</code></td><td>มีการเริ่ม Restore จากหน้าเว็บ (ใช้ได้เฉพาะโหมดที่ไม่ใช่ Direct)</td><td>ตรวจว่าใครเริ่ม</td></tr>
 </table>
 
@@ -71,7 +71,7 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <table>
 <tr><th>รอบ</th><th>งาน</th></tr>
 <tr><td>รายวัน</td><td>ระบบเปิดอยู่ · หน้าต่าง START.cmd ไม่มีข้อความ STOP หรือ <code>backup-failed</code> / <code>backup-mirror-failed</code></td></tr>
-<tr><td>รายสัปดาห์</td><td>RECOVERY.cmd → 1 Status ไม่มี Error · 2 List Backup IDs มี Backup ล่าสุดไม่เกิน 2 ชั่วโมง (ขณะระบบเปิด) · ตรวจพื้นที่ดิสก์ · Mirror <code>upToDate=true</code> <span class="tag next">รุ่นถัดไป</span> หรือคัดลอก Backup ออกนอกเครื่องเอง (RC1)</td></tr>
+<tr><td>รายสัปดาห์</td><td>RECOVERY.cmd → 1 Status ไม่มี Error · 2 List Backup IDs มี Backup ล่าสุดไม่เกิน 2 ชั่วโมง (ขณะระบบเปิด) · ตรวจพื้นที่ดิสก์ · Mirror <code>upToDate=true</code> <span class="tag next">RC2 ขึ้นไป</span> หรือคัดลอก Backup ออกนอกเครื่องเอง (RC1)</td></tr>
 <tr><td>รายเดือน</td><td>ทบทวนสิทธิ์ Folder ตาม <a href="06-security.html">A6</a> · ตรวจ Node.js/Windows patch ตาม IT policy · ทบทวนผู้ที่ถือ Key</td></tr>
 <tr><td>ตามรอบที่ IT กำหนด (แนะนำทุกไตรมาส)</td><td>ซ้อม Restore ตาม <a href="04-restore-drill.html">A4</a> บนเครื่องทดสอบ</td></tr>
 </table>

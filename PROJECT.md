@@ -23,7 +23,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-04 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). G2: all expected results PASS. U2: 27/27 PASS after Owner-approved amendment of the U-2 and U-9 literals; the original FAILs are kept. Navigation click dropped during edit-tab release: DEFER. AC-S05 performance accepted as measured. Next: WP-05 needs separate approval. |
 | WP-05 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. **NV-EC01-RC1** = source `c3ff60ce041e17e67e2886bbb959905a5cc71c0b` (tag `nv-ec01-rc1`, object `277fa65`). CI runs `50499316576` and `50499316595` success. Official `PDCA.zip` sha256 `153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58`; evidence `D:\Nexus-WP05\CI`. Next: IT handover per the WP-05 checklist. Release, merge, deployment and the formal version need separate Owner/IT decisions. |
 | DOC-01 | Owner-approved (2026-12-20). Branch `dev/nv-ec01-doc01`. Tested `975339b` (Sandbox P3: 95 PASS, 3 skipped, 0 FAIL; D-12 PASS). Subagent review done in an isolated worktree: findings 1-3 and 5 FIX, 4 DEFER (plus the cross-process part of 3). Branch push approved. No RC, CI, merge, release or deployment. Next: RC2 (separate approval) to ship to IT. |
-| RC2 | NV-EC01-RC2 = tag `nv-ec01-rc2` (object `71c3086`) → `8d0b4ba`. CI: regression `50575241824` success. Prebuilt `50575241844`: attempt 1 failed (24.14.1 Edge lease timeout); Owner-approved rerun of the failed job, **attempt 2 success**, same artifact. `PDCA.zip` `a64e11c4…e93e`. RC2-1/2/3 PASS. **Waiting for Owner acceptance** of RC2. No merge, release or deployment. |
+| RC2 | **ACCEPTED by Owner (2026-12-20)** in engineering scope; **replaces RC1 for the IT handover**. NV-EC01-RC2 = tag `nv-ec01-rc2` (object `71c3086`) → `8d0b4ba`. CI regression `50575241824` and prebuilt `50575241844` (attempt 2) success. `PDCA.zip` `a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e`. Next: IT operational acceptance. No merge, release or deployment. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -2113,3 +2113,41 @@ Evidence is in `D:\Nexus-RC2\`: raw artifacts, extracted delivery and harness, f
 - Owner acceptance of RC2;
 - the IT checklist (as for RC1, plus Backup mirror to a real drive or share, and the RC1 → RC2 application-only update rehearsal);
 - G-01/G-02/G-03, Q01-A, the Factory evidence gates and the DEFER items, all unchanged.
+
+### NV-EC01-RC2 Owner acceptance · 2026-12-20
+
+**Owner decision.** NV-EC01-RC2 is accepted in engineering scope and replaces RC1 for the IT handover. Pushing the acceptance record to `dev/nv-ec01-doc01` is approved. Merge, release and deployment are prohibited.
+
+**Rationale given to the Owner:**
+- RC2 contains everything in RC1, plus the Setup Temp guard (from the incident observed on 2026-12-19), the verified backup mirror and the offline IT guides.
+- No schema or dependency change.
+- CI passed on all jobs (one job passed on an approved rerun).
+- Shipping RC1 would require a second update to RC2 later.
+
+**RC1 status.** Superseded for the handover; kept in the Software Archive for reference and application rollback. Its records and evidence (`D:\Nexus-WP05\CI`) are unchanged.
+
+**Documentation update (repository copy only; the RC2 artifact is frozen and not rebuilt):**
+- `docs/it` and `docs/maintainer` now name RC2 as the handover candidate, with RC2 SHA-256 values in A1. The RC1 values are kept as "previous".
+- The feature label "รุ่นถัดไป" (next version) is renamed "RC2 ขึ้นไป" (RC2 and later).
+- M2 has an RC2 worked example and the rerun lesson; M4 has updated refs and open items.
+- `docs.test.js` also asserts the RC2 `PDCA.zip` hash.
+- Known limitation: the copy inside the RC2 package was written before acceptance, so it calls these features "รุ่นถัดไป". It refers to the same version; the repository `docs/it` copy is authoritative.
+
+**IT handover package (RC2):**
+1. Artifact `Direct-Candidate-NOT-RELEASE`: SHA-256 `74226adc62c4861ca73f37020f1108376bf08bdbe0391cd90371438ad0252dc7`. Verified copy in `D:\Nexus-RC2\raw\`. The GitHub copy expires 2027-01-03; move it to the Software Archive.
+2. Inner `PDCA.zip`: SHA-256 `a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e`.
+3. Guides: `docs/it/index.html`, inside the package at `Application\docs\it\` and in the repository.
+
+**IT operational checklist (RC2):** the WP-05 checklist items, plus:
+- (a) use `Extract All`; never run SETUP from the ZIP;
+- (b) configure and verify `PDCA_BACKUP_MIRROR_DIR` on a real second drive or share (not tested by Engineering);
+- (c) if RC1 was installed with data to keep, rehearse the RC1 → RC2 application-only update (`deployment/PREBUILT_WINDOWS.md` §6, including the launcher swap) on an isolated copy first; a trial install with synthetic data may instead be reinstalled fresh in a new folder;
+- (d) the restore drill (A4) for RPO/RTO.
+
+**Unchanged:**
+- G-01 FAIL/OPEN; G-02 and G-03 UNCONFIRMED/OPEN; Q01-A FAIL.
+- DIRECT-06/07/12: CI-host PASS only; Factory NIC evidence is outstanding.
+- Factory F-07 and the RPO/RTO measurements.
+- DEFER items: WP-02B 1–4, the navigation click during edit-tab release, DOC-01 finding 3 (cross-process), and the intermittent Edge clean-target step.
+- Backlog PROPOSED; formal version undecided.
+- Self-review for acceptance records.

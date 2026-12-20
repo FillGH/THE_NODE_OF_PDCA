@@ -27,8 +27,8 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><td><code>listen EADDRNOTAVAIL: address not available &lt;IP&gt;:&lt;Port&gt;</code></td><td>IP ที่ป้อนไม่ใช่ IP ของเครื่องนี้ (เช่น ใช้ IP ตัวอย่าง)</td><td>ดู IP จริงด้วย <code>Get-NetIPAddress -AddressFamily IPv4</code> แล้วรันใหม่ด้วย IP ที่ IT อนุมัติ</td></tr>
 <tr><td><code>listen EADDRINUSE</code></td><td>Port ถูกโปรแกรมอื่นหรือระบบที่เปิดอยู่ใช้แล้ว</td><td>ใช้ Port อื่นที่ IT อนุมัติ หรือปิดโปรแกรมที่ใช้ Port</td></tr>
 <tr><td><code>Invalid endpoint.</code></td><td>IP ไม่ใช่ Private IPv4 หรือ Port ไม่อยู่ในช่วง 1024–65535</td><td>ป้อนใหม่ให้ถูกต้อง</td></tr>
-<tr><td><code>SETUP.cmd is running from a Temp folder …</code> <span class="tag next">รุ่นถัดไป</span></td><td>รัน SETUP.cmd จากในไฟล์ ZIP หรือจาก Folder ใน Temp</td><td>ปิดหน้าต่าง คลิกขวา ZIP → Extract All ไปที่ Folder ถาวร แล้วรันจากที่นั่น</td></tr>
-<tr><td><code>Install folder is inside a Windows Temp folder …</code> <span class="tag next">รุ่นถัดไป</span></td><td>Folder ติดตั้งอยู่ใน Temp ซึ่ง Windows อาจล้าง</td><td>เลือก Folder ถาวร เช่น <code>D:\Apps\THE NODE OF PDCA</code></td></tr>
+<tr><td><code>SETUP.cmd is running from a Temp folder …</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>รัน SETUP.cmd จากในไฟล์ ZIP หรือจาก Folder ใน Temp</td><td>ปิดหน้าต่าง คลิกขวา ZIP → Extract All ไปที่ Folder ถาวร แล้วรันจากที่นั่น</td></tr>
+<tr><td><code>Install folder is inside a Windows Temp folder …</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>Folder ติดตั้งอยู่ใน Temp ซึ่ง Windows อาจล้าง</td><td>เลือก Folder ถาวร เช่น <code>D:\Apps\THE NODE OF PDCA</code></td></tr>
 <tr><td><code>Install outside the delivery folder.</code></td><td>Folder ติดตั้งอยู่ใน/ครอบ Folder ชุดส่งมอบ</td><td>เลือก Folder ที่แยกกัน</td></tr>
 <tr><td><code>Use an absolute local Windows folder without CMD metacharacters.</code> / <code>Use a normal local folder path.</code></td><td>Path ไม่เต็ม มีเครื่องหมายคำพูด หรือมีอักขระพิเศษ</td><td>พิมพ์ Path เต็มแบบ <code>D:\Apps\THE NODE OF PDCA</code> ไม่ใส่ <code>"</code></td></tr>
 <tr><td><code>ENOENT: no such file or directory, lstat '…'</code></td><td>Folder แม่ของ Install folder ไม่มีอยู่ (เช่น ยังไม่ได้สร้าง <code>D:\Apps</code>)</td><td>สร้าง Folder แม่บนดิสก์ในเครื่องก่อน แล้วรัน SETUP.cmd ใหม่</td></tr>
@@ -50,7 +50,7 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><td><code>Active DB pointer missing; service startup blocked until IT ADOPT</code></td><td>ไม่มี <code>Data\active-db.json</code></td><td><b>หยุด</b> ห้าม ADOPT เองบนระบบที่มีข้อมูล ติดต่อ Engineering</td></tr>
 <tr><td><code>Unexpected data directory; use IT migration procedure.</code></td><td>host.env ชี้ Data ที่อื่น หรือ Folder ถูกย้าย</td><td>คืน Folder ไปที่เดิม ห้ามแก้ Path เอง</td></tr>
 <tr><td><code>Unsupported or duplicate host.env entry</code></td><td>host.env มีบรรทัดที่ไม่ขึ้นต้นด้วย <code>PDCA_</code> หรือซ้ำ</td><td>แก้ให้มีแต่บรรทัด <code>PDCA_…=</code> หรือบรรทัดว่าง/ <code>#</code> comment</td></tr>
-<tr><td><code>PDCA_BACKUP_MIRROR_DIR must be …</code> <span class="tag next">รุ่นถัดไป</span></td><td>ค่า Mirror ไม่ใช่ Path เต็ม หรืออยู่ใน/ครอบ Data</td><td>แก้ตาม <a href="03-backup-restore.html#mirror">A3</a> หรือลบบรรทัดนั้น</td></tr>
+<tr><td><code>PDCA_BACKUP_MIRROR_DIR must be …</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>ค่า Mirror ไม่ใช่ Path เต็ม หรืออยู่ใน/ครอบ Data</td><td>แก้ตาม <a href="03-backup-restore.html#mirror">A3</a> หรือลบบรรทัดนั้น</td></tr>
 <tr><td>Browser เปิดไม่ได้จากเครื่องอื่น</td><td>Firewall, เครือข่ายคนละวง หรือพิมพ์ URL ผิด</td><td>ทดสอบบนเครื่อง Host ก่อน แล้วให้ IT ตรวจ Firewall rule ของ Port</td></tr>
 </table>
 
@@ -60,9 +60,9 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><td><code>backup-low-space</code></td><td>พื้นที่ว่างน้อย</td><td>เพิ่มพื้นที่ ดู <a href="02-operations.html#disk">A2</a></td></tr>
 <tr><td><code>backup-failed</code> + <code>Insufficient space for a Workspace snapshot</code></td><td>พื้นที่ไม่พอแม้แต่ 1 ชุด</td><td>เพิ่มพื้นที่ทันที ระบบลองใหม่ทุก 5 นาที</td></tr>
 <tr><td><code>backup-failed</code> (สาเหตุอื่น)</td><td>ไฟล์ถูกล็อก, สิทธิ์ หรือดิสก์มีปัญหา</td><td>เก็บ <code>reason</code> แล้วติดต่อ Engineering ถ้าเกิดซ้ำ</td></tr>
-<tr><td><code>backup-mirror-failed</code> + <code>Backup mirror folder not found</code> <span class="tag next">รุ่นถัดไป</span></td><td>Drive ถูกถอด, Share ล่ม หรือ Folder ปลายทางไม่มี</td><td>ต่อ Drive/Share กลับ ระบบคัดลอกชุดที่ค้างให้เอง</td></tr>
-<tr><td><code>backup-mirror-failed</code> + <code>EPERM</code>/<code>EACCES</code> <span class="tag next">รุ่นถัดไป</span></td><td>User ที่รัน START.cmd ไม่มีสิทธิ์เขียนปลายทาง</td><td>ให้สิทธิ์เขียนที่ปลายทาง</td></tr>
-<tr><td><code>Mirrored snapshot checksum does not match</code> <span class="tag next">รุ่นถัดไป</span></td><td>คัดลอกแล้วไฟล์ไม่ตรง (ดิสก์/เครือข่ายมีปัญหา)</td><td>ตรวจปลายทาง ระบบลองใหม่ใน 5 นาที</td></tr>
+<tr><td><code>backup-mirror-failed</code> + <code>Backup mirror folder not found</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>Drive ถูกถอด, Share ล่ม หรือ Folder ปลายทางไม่มี</td><td>ต่อ Drive/Share กลับ ระบบคัดลอกชุดที่ค้างให้เอง</td></tr>
+<tr><td><code>backup-mirror-failed</code> + <code>EPERM</code>/<code>EACCES</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>User ที่รัน START.cmd ไม่มีสิทธิ์เขียนปลายทาง</td><td>ให้สิทธิ์เขียนที่ปลายทาง</td></tr>
+<tr><td><code>Mirrored snapshot checksum does not match</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>คัดลอกแล้วไฟล์ไม่ตรง (ดิสก์/เครือข่ายมีปัญหา)</td><td>ตรวจปลายทาง ระบบลองใหม่ใน 5 นาที</td></tr>
 </table>
 
 <h2>4. Recovery (RECOVERY.cmd)</h2>

@@ -33,9 +33,10 @@ git fetch --tags</pre>
 <table>
 <tr><th>Ref</th><th>ความหมาย</th></tr>
 <tr><td><code>main</code> (<code>edd8d98</code>)</td><td>ยังไม่ได้ Merge งาน NV-EC01 ห้าม Merge โดยไม่ได้รับอนุมัติ</td></tr>
-<tr><td><code>nv-ec01-rc1</code> → <code>c3ff60c</code></td><td>Release Candidate ที่ส่งมอบ IT (Engineering accepted, ยังไม่ใช่ Release)</td></tr>
+<tr><td><code>nv-ec01-rc2</code> → <code>8d0b4ba</code></td><td><b>Release Candidate สำหรับส่งมอบ IT</b> (Engineering accepted 2026-12-20, ยังไม่ใช่ Release)</td></tr>
+<tr><td><code>nv-ec01-rc1</code> → <code>c3ff60c</code></td><td>RC ก่อนหน้า ถูกแทนด้วย RC2 (เก็บไว้อ้างอิงและถอยกลับ)</td></tr>
 <tr><td><code>dev/nv-ec01-wp05</code></td><td>บันทึก WP-05 และการรับรอง RC1</td></tr>
-<tr><td><code>dev/nv-ec01-doc01</code></td><td>คู่มือนี้ + Setup Temp guard + Backup mirror (ยังไม่มี Package)</td></tr>
+<tr><td><code>dev/nv-ec01-doc01</code></td><td>คู่มือนี้ + Setup Temp guard + Backup mirror + บันทึก RC2</td></tr>
 <tr><td><code>57c5486</code></td><td>รุ่นที่ติดตั้งก่อน NV-EC01 (Baseline สำหรับเทียบและการอัปเดต)</td></tr>
 </table>
 <p>Ref ที่ต้องป้องกัน (ห้ามแก้หรือ Force push) บันทึกไว้ใน PROJECT.md</p>
@@ -43,7 +44,7 @@ git fetch --tags</pre>
 <h2>3. หลักฐาน</h2>
 <ul>
 <li>หลักฐาน Runtime ของแต่ละ WP อยู่นอก Repository บนเครื่องของ Lead (<code>D:\Nexus-*</code>) <b>Clone จะไม่ได้ไฟล์เหล่านี้</b> ต้องขอสำเนาจาก Software Archive</li>
-<li>Artifact ของ CI อยู่บน GitHub ชั่วคราว (14 วัน) สำเนาที่ตรวจแล้วของ RC1 อยู่ที่ <code>D:\Nexus-WP05\CI</code></li>
+<li>Artifact ของ CI อยู่บน GitHub ชั่วคราว (14 วัน) สำเนาที่ตรวจแล้วของ RC2 อยู่ที่ <code>D:\Nexus-RC2</code> และของ RC1 อยู่ที่ <code>D:\Nexus-WP05\CI</code></li>
 <li>PROJECT.md บันทึก Path, Hash และผลของทุกรอบ</li>
 </ul>
 
@@ -53,7 +54,7 @@ git fetch --tags</pre>
 <li>หลักฐานบนเครื่องโรงงาน: Private NIC, F-07, Restore drill (RPO/RTO) และการซ้อมอัปเดตตาม PREBUILT_WINDOWS.md หัวข้อ 6</li>
 <li>DEFER: WP-02B 1–4 และคลิก Navigation ถูกทิ้งระหว่างคืนสิทธิ์แก้ไข</li>
 <li>Backlog ยังเป็น PROPOSED และยังไม่ได้ตัดสินเลขรุ่นอย่างเป็นทางการ</li>
-<li>DOC-01: ต้องอนุมัติสร้าง RC ใหม่ถ้าต้องการส่ง Setup Temp guard และ Backup mirror ให้ IT</li>
+<li>IT: ทดสอบ Backup mirror กับดิสก์หรือ Share จริง และซ้อมอัปเดต RC1 → RC2 ถ้าเคยติดตั้ง RC1 ไว้</li>
 </ul>
 
 <h2>5. สิ่งที่ห้ามทำ</h2>
