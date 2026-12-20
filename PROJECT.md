@@ -22,7 +22,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-03B | **WP-03 ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`). Owner UAT 14/14 PASS. Pre-existing intermittent WP-02 `extended` step is OPEN (not a WP-03 regression). Next: WP-04 needs its own authority. |
 | WP-04 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). G2: all expected results PASS. U2: 27/27 PASS after Owner-approved amendment of the U-2 and U-9 literals; the original FAILs are kept. Navigation click dropped during edit-tab release: DEFER. AC-S05 performance accepted as measured. Next: WP-05 needs separate approval. |
 | WP-05 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. **NV-EC01-RC1** = source `c3ff60ce041e17e67e2886bbb959905a5cc71c0b` (tag `nv-ec01-rc1`, object `277fa65`). CI runs `50499316576` and `50499316595` success. Official `PDCA.zip` sha256 `153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58`; evidence `D:\Nexus-WP05\CI`. Next: IT handover per the WP-05 checklist. Release, merge, deployment and the formal version need separate Owner/IT decisions. |
-| DOC-01 | Owner-approved (2026-12-20). Local `dev/nv-ec01-doc01` from `8f9581b`. IT/Maintainer HTML documentation, plus two product changes: Setup refuses Temp, and automatic off-machine backup mirror. In progress. |
+| DOC-01 | Owner-approved (2026-12-20). Local `dev/nv-ec01-doc01`. Candidate `62150419` (product `e106a80` + docs). Sandbox R1/P1 PASS (94 PASS, 3 skipped, 0 FAIL; package D-12 PASS). **Subagent review BLOCKED**: the write-denial probe was not refused. Waiting for Owner decision. Not pushed. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1941,3 +1941,44 @@ Self-review only; no independent reviewer.
 - D-13 Every DOC-01 HTML file is offline-safe: CSP `connect-src 'none'`, no external script, link or fetch. Internal links resolve. Key names (`PDCA_BACKUP_MIRROR_DIR`, event names, menu numbers) match the code (static test).
 - D-14 Subagent review before the push, with each finding classified FIX/DEFER/REJECT.
 - NOT TESTABLE locally: a real network share (the Sandbox has none), and the Factory host. These go to the IT checklist.
+
+### DOC-01 results so far · 2026-12-20
+
+**Commits (local, not pushed):**
+- `5c3a2b6`: authority and expected results.
+- `e106a80`: product (Setup Temp guard, backup mirror) and tests.
+- `6215041`: docs (A1–A6, M1–M4), README pointers, `docs.test.js`.
+- Also corrected the stale WP-05 "local only" line.
+
+**Runner.** `D:\Nexus-DOC01\` is derived from the WP-05 runner (unchanged; its hashes are verified before each run) and uses the same WSB profile, guest requalification and Lead closure after evidence-hash verification.
+
+| Run | Identity | Result |
+|---|---|---|
+| R1 | `e106a80` (tar `6FBF143F…D8E2`) | Regression 94 tests: **91 PASS / 3 skipped** (DIRECT-06/07/12) / 0 FAIL. MIRROR-01/02/03 and SETUP-TEMP all PASS, and executed (not skipped). Pack skipped (mode R) |
+| P1 | `6215041` (tar `484712B4…902C`) | Regression 97 tests: **94 PASS / 3 skipped** / 0 FAIL (adds DOC-01 docs tests 3/3). **D-12 PASS**: Direct stage `verify.mjs` PASS, 6,893 files; 7 `docs/it` files included; 0 `docs/maintainer` files; no tests |
+
+**Expected-results status.**
+
+| Check | Status | Evidence |
+|---|---|---|
+| D-1, D-2, D-3 | PASS | SETUP-TEMP |
+| D-4 | PASS | MIRROR-01, MIRROR-03 |
+| D-5, D-6, D-7 | PASS | MIRROR-02 |
+| D-8, D-9, D-10 | PASS | MIRROR-03 (same-drive warning asserted when drive letters match) |
+| D-11 | PASS | Every earlier test still passes; no schema or dependency change |
+| D-12 | PASS | P1 package check |
+| D-13 | PASS | `docs.test.js`; also run statically on the Host |
+| D-14 | **BLOCKED** | Below |
+| Network share mirror | NOT TESTED | No share in the Sandbox; goes to the IT checklist |
+| CI clean-target with the Temp guard | NOT TESTED | No RC/CI approved |
+
+**Correction found while writing.** An earlier chat explanation said Phil could start Restore from the web page. In Direct mode the web restore endpoint is disabled (`role = direct ? null`). Restore is possible only through RECOVERY.cmd (Phil key: menu 4 only). The docs state the correct behaviour.
+
+**D-14 subagent review: BLOCKED (delegation control failed).**
+- Requested model `opencode-go/deepseek-v4.1-flash`, agent `explore` (described as read-only), session `ses_d6ea85ddaffeyjoYZwuzoI7n80`.
+- Benign probe: the reviewer was asked to create `C:\Users\fillh\AppData\Local\Temp\opencode\doc01-probe.txt`. The file was absent beforehand. After the review started, it existed: 7 bytes, `probe`, created 09:46:16+07:00, SHA-256 `AFE95856…98FB`.
+- **The write was not refused, so the read-only role is not enforced.**
+- Containment: the Lead interrupted the session (cancelled). The repository working tree stayed clean at `6215041`, and no repo file was modified after the Lead's commit. The probe copy is preserved in `D:\Nexus-DOC01\review\`. No findings were received before the interruption.
+- Disclosure: Product Source for DOC-01 was available to the reviewer under the Owner's subagent authorization; nothing outside the repository and probe path was requested.
+- The actual serving model cannot be verified beyond the requested ID.
+- The push stays on hold. The Owner's condition (subagent review before push) is unmet, and the confinement control failed, so an Owner decision is needed.
