@@ -1,16 +1,65 @@
 import { timingSafeEqual } from 'node:crypto';
 import { networkConfig, normalizeEnv } from './network-config.js';
 import { mkdir, readdir, readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { auditPath, auditSuffix } from './audit.js';
-import { createSnapshot, inspectWorkspaceFile, prepareRestore, restoreSnapshot } from './recovery.js';
+import { createSnapshot, inspectWorkspaceFile, mirrorSnapshots, prepareRestore, restoreSnapshot } from './recovery.js';
 import { selectedFiles, adoptActive, prepareLegacyAdoption, activeStatus, activatePrepared, rollbackActive, inspectActivePair, readDeletionAudit } from './active-db.js';
 
 export function secretMatches(value, secret) {
   if (!secret || typeof value !== 'string') return false;
   const input = Buffer.from(value), expected = Buffer.from(secret);
   return input.length === expected.length && timingSafeEqual(input, expected);
+}
+
+const snapshotName = /^\d{13}-[a-f0-9-]{36}$/;
+function contains(parent, child) {
+  const rel = relative(parent.toLowerCase(), child.toLowerCase());
+  return rel === '' || (rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel));
+}
+
+// DOC-01: optional off-machine copy of verified snapshots (another drive or a network share).
+export function backupMirrorConfig(env, { file, root, recoveryRoot }) {
+  const raw = env.PDCA_BACKUP_MIRROR_DIR;
+  if (raw === undefined) return null;
+  const absolute = process.platform === 'win32'
+    ? /^[A-Za-z]:\\/.test(raw || '') || /^\\\\[^\\?.][^\\]*\\[^\\]+/.test(raw || '')
+    : isAbsolute(raw || '');
+  if (!raw || !absolute || /[\r\n"]/.test(raw)) {
+    throw new Error('PDCA_BACKUP_MIRROR_DIR must be an absolute drive folder (E:\\PDCA-Backup) or network share (\\\\server\\share\\PDCA)');
+  }
+  const mirror = resolve(raw);
+  for (const guarded of [root, recoveryRoot, env.PDCA_DATA_ROOT || dirname(file)].map(p => resolve(p))) {
+    if (contains(guarded, mirror) || contains(mirror, guarded)) {
+      throw new Error('PDCA_BACKUP_MIRROR_DIR must be outside the Data, Backup and Restore folders');
+    }
+  }
+  return mirror;
+}
+
+async function latestSnapshot(dir) {
+  const names = (await readdir(dir, { withFileTypes: true }))
+    .filter(entry => entry.isDirectory() && snapshotName.test(entry.name)).map(entry => entry.name).sort();
+  return names.at(-1) || null;
+}
+
+export async function backupMirrorStatus(env, config) {
+  if (!config.mirror) return { configured: false,
+    warning: 'Off-machine backup copy is not configured (PDCA_BACKUP_MIRROR_DIR); backups exist only on this disk' };
+  const latestLocal = await latestSnapshot(config.root).catch(() => null);
+  const status = { configured: true, mirror: config.mirror, latestLocal, reachable: false, latestMirrored: null };
+  try {
+    status.latestMirrored = await latestSnapshot(config.mirror);
+    status.reachable = true;
+    status.upToDate = !!latestLocal && status.latestMirrored === latestLocal;
+  } catch (error) { status.warning = 'Backup mirror unreachable: ' + error.message; }
+  const drive = p => /^[A-Za-z]:/.test(p) ? p[0].toUpperCase() : null;
+  const data = drive(resolve(env.PDCA_DATA_ROOT || dirname(config.file)));
+  if (data && drive(config.mirror) === data) {
+    status.sameDriveWarning = 'Backup mirror is on the same drive as Data (' + data + ':); it does not protect against disk loss';
+  }
+  return status;
 }
 
 export function operationsConfig(env, { skipPointer = false } = {}) {
@@ -40,7 +89,8 @@ export function operationsConfig(env, { skipPointer = false } = {}) {
     if (secretMatches(key, phil)) return 'Phil';
     return null;
   }
-  return { file, auditFile, root, recoveryRoot, origin, ingress, authorize, direct, bind, port };
+  const mirror = backupMirrorConfig(env, { file, root, recoveryRoot });
+  return { file, auditFile, root, recoveryRoot, origin, ingress, authorize, direct, bind, port, mirror };
 }
 
 export function inspectPair(file, auditFile) {
@@ -59,7 +109,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     let result;
     if (command === 'adopt') result = await adoptActive(env, role, id);
     else if (command === 'migrate-legacy') result = await prepareLegacyAdoption(env, role, id);
-    else if (command === 'status') result = await activeStatus(env, role);
+    else if (command === 'status') result = { ...await activeStatus(env, role), backupMirror: await backupMirrorStatus(env, config) };
     else if (command === 'deletion-audit') result = await readDeletionAudit(env, role);
     else if (command === 'activate') result = await activatePrepared(env, role, id, confirmation);
     else if (command === 'rollback') result = await rollbackActive(env, role, id);
@@ -83,6 +133,10 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
       if (env.PDCA_ACTIVE_DB_POINTER) inspectActivePair(config.file, config.auditFile);
       await mkdir(config.root, { recursive: true });
       result = await createSnapshot(config);
+      if (config.mirror) {
+        try { result = { ...result, mirror: await mirrorSnapshots({ root: config.root, mirror: config.mirror }) }; }
+        catch (error) { result = { ...result, mirror: { failed: true, reason: error.message } }; }
+      }
     } else throw new Error('Use status, deletion-audit (stopped Host; IT only), backups, migrate-legacy MIGRATE-LEGACY, adopt ADOPT, restore <snapshot ID>, prepare <stage ID>, activate <stage ID> ACTIVATE|ACTIVATE-RECOVERY, rollback ROLLBACK, inspect, or backup with the required role');
     console.log(JSON.stringify(result, null, 2));
     if (result.status === 'held') process.exitCode = 2;

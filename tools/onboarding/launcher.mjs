@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {parseEnv} from 'node:util';
 import {createInterface} from 'node:readline';
 import {createServer,isIPv4} from 'node:net';
+import {tmpdir} from 'node:os';
 const DELIVERY = null;
 const base=dirname(fileURLToPath(import.meta.url)),deliveryRoot=dirname(base);
 let root,app,cfg,data,config,maintenance;
@@ -32,6 +33,15 @@ function localPath(path){
 function within(parent,child){
   const rel=relative(parent.toLowerCase(),child.toLowerCase());
   return !rel||(!isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..\\'));
+}
+// DOC-01: Windows may clean Temp, and Explorer runs SETUP.cmd from a ZIP inside Temp.
+function canonical(path){
+  try{return realpathSync.native(path);}catch{}
+  try{return join(realpathSync.native(dirname(path)),basename(path));}catch{return resolve(path);}
+}
+function inTemp(path){
+  const e=process.env,roots=[e.TEMP,e.TMP,tmpdir(),e.LOCALAPPDATA&&join(e.LOCALAPPDATA,'Temp'),e.SystemRoot&&join(e.SystemRoot,'Temp')];
+  return roots.filter(r=>typeof r==='string'&&isAbsolute(r)).some(r=>within(canonical(r),canonical(path))||within(resolve(r),resolve(path)));
 }
 function freshRoot(){
   directory(root);
@@ -90,6 +100,7 @@ async function setup(){
   async function ask(prompt){process.stdout.write(prompt);const a=await iterator.next();if(a.done)fail('Input cancelled.');return a.value.trim();}
   let ip,port;
   try{
+    if(inTemp(deliveryRoot))fail('SETUP.cmd is running from a Temp folder (for example directly from inside the ZIP). Close this window, right-click the ZIP, choose Extract All to a permanent folder such as D:\\Delivery, then run SETUP.cmd from there.');
     const suggested=join(dirname(deliveryRoot),'THE NODE OF PDCA');
     console.log('\n========================================');
     console.log(' THE NODE OF PDCA - First-time Setup');
@@ -106,6 +117,7 @@ async function setup(){
     console.log('  Use a new or empty folder outside the delivery folder. Do not add quotes.');
     const destination=localPath((await ask('Install folder (Enter = recommended): '))||suggested);
     if(within(deliveryRoot,destination)||within(destination,deliveryRoot))fail('Install outside the delivery folder.');
+    if(inTemp(destination))fail('Install folder is inside a Windows Temp folder, which Windows may clean. Choose a permanent folder such as D:\\Apps\\THE NODE OF PDCA.');
     directory(dirname(destination));
     paths(destination);
     if(present(root))freshRoot();

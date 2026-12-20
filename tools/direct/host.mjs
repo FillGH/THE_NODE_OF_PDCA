@@ -50,7 +50,7 @@ function verifyPackage() {
 function summary(env, config) {
   return { mode:'DIRECT_HTTP_IT_ACL', url:config.origin, dataRoot:env.PDCA_DATA_ROOT,
     workspace:config.file, audit:config.auditFile, activePointer:env.PDCA_ACTIVE_DB_POINTER,
-    backups:config.root, restore:config.recoveryRoot,
+    backups:config.root, restore:config.recoveryRoot, backupMirror:config.mirror || 'NOT CONFIGURED (backups only on this disk)',
     networkAuthorization:'IT verification required; HTTP is not encrypted' };
 }
 try {

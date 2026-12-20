@@ -26,7 +26,7 @@ const directIncluded = [
   'tools/recovery/recovery-menu.cmd', 'tools/direct',
   'deployment/PREBUILT_WINDOWS.md', 'deployment/DIRECT_PRIVATE_IP_CANDIDATE.md',
   'deployment/IT_NETWORK_ACCEPTANCE_PHASE0.md', 'design/PILOT_VERIFY.md',
-  'design/BUILD3_EXPORT_CONTRACT.md', 'design/qa/COLLABORATION_ACCEPTANCE.md',
+  'design/BUILD3_EXPORT_CONTRACT.md', 'design/qa/COLLABORATION_ACCEPTANCE.md', 'docs/it',
 ];
 const included = profile === '--direct' ? directIncluded : legacyIncluded;
 

@@ -244,6 +244,45 @@ async function prune(root, now) {
   }
 }
 
+// Off-machine copy of verified snapshots (DOC-01). The mirror root must already exist so an
+// unplugged drive or missing share fails visibly instead of writing somewhere unexpected.
+// Only snapshot-ID-named entries are ever created, replaced or pruned at the mirror.
+export async function mirrorSnapshots({ root, mirror, now = Date.now }) {
+  check(typeof mirror === 'string' && mirror, 'Backup mirror is not configured');
+  const info = await stat(mirror).catch(() => null);
+  check(info?.isDirectory(), 'Backup mirror folder not found or not a folder: ' + mirror);
+  const cutoff = now() - retention;
+  const present = new Set((await readdir(mirror, { withFileTypes: true }))
+    .filter(entry => entry.isDirectory() && snapshotId.test(entry.name)).map(entry => entry.name));
+  const local = (await readdir(root, { withFileTypes: true }))
+    .filter(entry => entry.isDirectory() && snapshotId.test(entry.name) && Number(snapshotId.exec(entry.name)[1]) > cutoff)
+    .map(entry => entry.name).sort().reverse();
+  const copied = [];
+  for (const id of local) {
+    if (present.has(id)) continue;
+    let manifest;
+    try { manifest = JSON.parse(await readFile(join(root, id, 'snapshot.json'), 'utf8')); } catch { continue; }
+    if (manifest?.id !== id || !/^[a-f0-9]{64}$/.test(manifest.sha256 || '')) continue;
+    const pending = join(mirror, '.pending-' + id);
+    await rm(pending, { recursive: true, force: true });
+    await mkdir(pending);
+    try {
+      await copyFile(join(root, id, databaseName), join(pending, databaseName));
+      check(await hashFile(join(pending, databaseName)) === manifest.sha256, 'Mirrored snapshot checksum does not match: ' + id);
+      await copyFile(join(root, id, 'snapshot.json'), join(pending, 'snapshot.json'));
+      await rename(pending, join(mirror, id));
+    } catch (error) {
+      await rm(pending, { recursive: true, force: true }).catch(() => {});
+      throw error;
+    }
+    copied.push(id);
+  }
+  await prune(mirror, now());
+  const latest = (await readdir(mirror, { withFileTypes: true }))
+    .filter(entry => entry.isDirectory() && snapshotId.test(entry.name)).map(entry => entry.name).sort().at(-1) || null;
+  return { mirror, copied, latest };
+}
+
 // Integrity checks, image hashing and VACUUM can be expensive on a full Host.
 // Keep them off the request thread so leases and saves can continue.
 export function runRecovery(job, options) {
@@ -264,11 +303,26 @@ export function startBackups({ file, auditFile, root, notify, lowSpaceBytes = 10
   now = Date.now, freeSpace = async root => {
     const { bsize, bavail } = await statfs(root);
     return bsize * bavail;
-  }, snapshot = createSnapshot, setTimer = setTimeout, clearTimer = clearTimeout }) {
+  }, snapshot = createSnapshot, setTimer = setTimeout, clearTimer = clearTimeout,
+  mirror = null, mirrorCopy = mirrorSnapshots }) {
   const interval = 2 * hour;
   const retry = 5 * 60_000;
-  let timer, active, stopped = false;
+  let timer, active, stopped = false, mirrorTimer, mirrorActive;
   const emit = (event, detail = {}) => notify({ event, at: now(), ...detail });
+
+  // Mirror failures retry on their own timer so an unavailable share never multiplies local snapshots.
+  async function syncMirror() {
+    clearTimer(mirrorTimer);
+    mirrorTimer = undefined;
+    try {
+      const result = await mirrorCopy({ root, mirror, now });
+      emit('backup-mirror-verified', result);
+    } catch (error) {
+      emit('backup-mirror-failed', { mirror, reason: error.message, retryInMs: retry });
+      if (!stopped) mirrorTimer = setTimer(launchMirror, retry);
+    }
+  }
+  function launchMirror() { mirrorActive = syncMirror(); return mirrorActive; }
 
   async function run() {
     const started = now();
@@ -293,10 +347,14 @@ export function startBackups({ file, auditFile, root, notify, lowSpaceBytes = 10
       emit('backup-retention-failed', { reason: error.message, retryInMs: retry });
       delay = retry;
     }
+    if (mirror && !stopped) await launchMirror();
     if (!stopped) timer = setTimer(launch, Math.max(0, started + delay - now()));
   }
 
   function launch() { active = run(); return active; }
   const first = launch();
-  return { first, async stop() { stopped = true; clearTimer(timer); await active; } };
+  return { first, async stop() {
+    stopped = true; clearTimer(timer); clearTimer(mirrorTimer);
+    await active; await mirrorActive;
+  } };
 }

@@ -258,7 +258,7 @@ export async function startHost(env = process.env, { demoEvidence = false } = {}
   const release = acquireManagedLease(env);
   let store, server;
   try {
-  const { file, auditFile, root, recoveryRoot, origin, ingress, authorize, direct, bind, port } = operationsConfig(env);
+  const { file, auditFile, root, recoveryRoot, origin, ingress, authorize, direct, bind, port, mirror } = operationsConfig(env);
   if (!env.PDCA_ACTIVE_DB_POINTER) rejectUnmanagedManagedRoot(file, auditFile);
   const log = resolve(env.PDCA_OPS_LOG || resolve(dirname(file), 'operations.jsonl'));
   const lowSpaceBytes = Number(env.PDCA_LOW_SPACE_BYTES ?? 1024 ** 3);
@@ -267,7 +267,7 @@ export async function startHost(env = process.env, { demoEvidence = false } = {}
   const notify = event => {
     const line = JSON.stringify(event);
     try { appendFileSync(log, line + '\n'); } catch (error) { console.error('Operations log unavailable', error.message); }
-    if (event.event !== 'backup-verified') console.error(line);
+    if (event.event !== 'backup-verified' && event.event !== 'backup-mirror-verified') console.error(line);
   };
   for (const path of [file, auditFile, log]) await mkdir(dirname(path), { recursive: true });
   // A managed pointer must select a fully consistent Workspace/Audit pair before opening the live store.
@@ -298,7 +298,7 @@ export async function startHost(env = process.env, { demoEvidence = false } = {}
       ready();
     });
   });
-  const backups = startBackups({ file, auditFile, root, notify, lowSpaceBytes,
+  const backups = startBackups({ file, auditFile, root, notify, lowSpaceBytes, mirror,
     snapshot: () => runRecovery('backup', { file, auditFile, root }),
   });
   let stopping;
