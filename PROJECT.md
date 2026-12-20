@@ -23,6 +23,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-04 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). G2: all expected results PASS. U2: 27/27 PASS after Owner-approved amendment of the U-2 and U-9 literals; the original FAILs are kept. Navigation click dropped during edit-tab release: DEFER. AC-S05 performance accepted as measured. Next: WP-05 needs separate approval. |
 | WP-05 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. **NV-EC01-RC1** = source `c3ff60ce041e17e67e2886bbb959905a5cc71c0b` (tag `nv-ec01-rc1`, object `277fa65`). CI runs `50499316576` and `50499316595` success. Official `PDCA.zip` sha256 `153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58`; evidence `D:\Nexus-WP05\CI`. Next: IT handover per the WP-05 checklist. Release, merge, deployment and the formal version need separate Owner/IT decisions. |
 | DOC-01 | Owner-approved (2026-12-20). Branch `dev/nv-ec01-doc01`. Tested `975339b` (Sandbox P3: 95 PASS, 3 skipped, 0 FAIL; D-12 PASS). Subagent review done in an isolated worktree: findings 1-3 and 5 FIX, 4 DEFER (plus the cross-process part of 3). Branch push approved. No RC, CI, merge, release or deployment. Next: RC2 (separate approval) to ship to IT. |
+| RC2 | Owner-approved (2026-12-20): NV-EC01-RC2 from `dev/nv-ec01-doc01`, push tag `nv-ec01-rc2` for CI only. Source `8d0b4ba` (product = tested `975339b`). In progress. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -2018,3 +2019,26 @@ Spec note: the D-6 wording "main schedule stays at 2 h" is unchanged. After fix 
 - Product change since RC1 (`c3ff60c`): `src/recovery.js`, `src/ops.js`, `src/server.js`, `tools/direct/host.mjs`, `tools/onboarding/launcher.mjs`, `tools/prebuilt/package.mjs` and `verify.mjs`, `README4IT.html`. No schema or dependency change.
 - RC1 stays the delivered candidate; these changes reach IT only through a separately approved RC2 and CI run.
 - Review worktree removed after a final hash check (0 changed). Evidence: `D:\Nexus-DOC01\review\` (`wt-before.csv`, probe copy).
+
+## NV-EC01-RC2 · authority and expected results (recorded before the tag push)
+
+**Authority (Owner, 2026-12-20).**
+- Create NV-EC01-RC2 from `dev/nv-ec01-doc01` and push tag `nv-ec01-rc2` to run CI only.
+- Record results, run IDs and SHA-256, and download the artifacts as evidence.
+- If CI fails because the Temp guard collides with `RUNNER_TEMP`, the workflow may be changed to stage the test delivery outside Temp.
+- Prohibited: merge, release, deployment.
+
+**Identity.** Tag `nv-ec01-rc2` (annotated) → `8d0b4ba640c790ffdc0b1fbf60114e56a2929a45`, already on `origin/dev/nv-ec01-doc01`. It is product-identical to `975339b` (Sandbox P3 PASS); only PROJECT.md differs. This record commit is local and is not part of the tag.
+
+**Expected results:**
+- RC2-1 `direct-ip-regression.yml` success. windows-regression: every test PASS, 0 FAIL. DIRECT-06/07/12 PASS on the CI host's private NIC; MIRROR-01..04, SETUP-TEMP and DOC-01 PASS. The f07-representative job runs (`src/` changed) with integrity PASS.
+- RC2-2 `direct-prebuilt.yml` success:
+  - build-candidate prints `Direct ARCHIVE BUILT: source=8d0b4ba…` and `PREBUILT VERIFY PASS`;
+  - both clean-target jobs (Node 24.11.0 and 24.14.1) print `Direct CLEAN TARGET PASS`, including DOUBLE CLICK and GUIDED SETUP PASS from the delivery under `RUNNER_TEMP`, which shows the Temp guard does not collide with the CI layout (DOC-01 finding 4).
+- RC2-3 Artifacts downloaded:
+  - the GitHub digest equals the SHA-256 of the downloaded ZIP;
+  - `PDCA.zip` SHA-256 equals the CI log;
+  - the delivery has 4 entries;
+  - guide and launcher DELIVERY source = `8d0b4ba…`;
+  - `PDCA.zip` contains `docs/it/index.html` and no `docs/maintainer/`.
+- If RC2-2 fails only with "SETUP.cmd is running from a Temp folder": the approved remedy changes `direct-prebuilt.yml` to stage the layout outside Temp. A new commit, tag and run are then needed: `nv-ec01-rc2` will not be moved; the next tag will be proposed.
