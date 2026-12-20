@@ -22,6 +22,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-03B | **WP-03 ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `0389e7a152da8345c24c59cca0972b8792b9e454` (product identical to `310ed3b`). Owner UAT 14/14 PASS. Pre-existing intermittent WP-02 `extended` step is OPEN (not a WP-03 regression). Next: WP-04 needs its own authority. |
 | WP-04 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). G2: all expected results PASS. U2: 27/27 PASS after Owner-approved amendment of the U-2 and U-9 literals; the original FAILs are kept. Navigation click dropped during edit-tab release: DEFER. AC-S05 performance accepted as measured. Next: WP-05 needs separate approval. |
 | WP-05 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. **NV-EC01-RC1** = source `c3ff60ce041e17e67e2886bbb959905a5cc71c0b` (tag `nv-ec01-rc1`, object `277fa65`). CI runs `50499316576` and `50499316595` success. Official `PDCA.zip` sha256 `153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58`; evidence `D:\Nexus-WP05\CI`. Next: IT handover per the WP-05 checklist. Release, merge, deployment and the formal version need separate Owner/IT decisions. |
+| DOC-01 | Owner-approved (2026-12-20). Local `dev/nv-ec01-doc01` from `8f9581b`. IT/Maintainer HTML documentation, plus two product changes: Setup refuses Temp, and automatic off-machine backup mirror. In progress. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1864,7 +1865,7 @@ Then record the run IDs, archive SHA-256 and results, and download the artifact 
 - `31c1ece..4fcf595` → `origin/dev/nv-ec01-wp05`, a fast-forward that changed only PROJECT.md.
 - Readback: the branch is `4fcf595`; `main` is `edd8d98`; the tag is unchanged.
 - No new workflow run was triggered.
-- This acceptance-record commit is local only and not pushed.
+- This acceptance-record commit was local when written. It was later pushed with Owner approval (Final Engineering Checkpoint Synchronization, `4fcf595..8f9581b`, readback matched).
 
 **What engineering acceptance covers.** Engineering acceptance is not a release, IT approval, Factory acceptance or deployment. It leaves unchanged:
 - the IT handover checklist (WP-05 local results) and the residual gates;
@@ -1875,3 +1876,68 @@ Then record the run IDs, archive SHA-256 and results, and download the artifact 
 **Artifact retention.** The CI artifact expires on 2027-01-02. The Lead's verified copy is in `D:\Nexus-WP05\CI` and must be moved to the Software Archive by its owner.
 
 Self-review only; no independent reviewer.
+
+## DOC-01 IT & Maintainer documentation, Setup Temp guard, backup mirror · authority, design and expected results
+
+**Authority (Owner, 2026-12-20).**
+- Documentation: produce all of A1–A6 (IT) and M1–M4 (Maintainer) as HTML, in Thai mixed with English terms (the existing style).
+- Product changes approved in this round:
+  1. Setup refuses Temp folders.
+  2. Backup is copied automatically to an off-machine location.
+- Push to the work branch is approved, so the branch can be cloned on company machines.
+- Before the push, a subagent must review the work.
+- Not approved: merge, release, deployment, a new RC tag or CI run (RC2 needs separate approval), schema or dependency changes.
+- Lead: `anthropic/claude-opus-5-5`.
+
+**Owner design decisions (2026-12-20):**
+- **Mirror destination.** A new optional `host.env` key, `PDCA_BACKUP_MIRROR_DIR`, accepts another local drive (`E:\PDCA-Backup`) or a network share (`\\server\share\PDCA`). It must be absolute. It must not be inside, equal to, or contain the Data root, the Backup root or the Restore root. The folder must already exist; the app never creates the mirror root, so an unplugged drive is not silently replaced. The share must be writable by the Windows user that runs `START.cmd`.
+- **Mirror behaviour.**
+  - After each local backup cycle (every 2 hours), every verified local snapshot within the 30-day retention that is missing from the mirror is copied, newest first.
+  - Each copy goes to `.pending-<id>`. The copied database SHA-256 must equal the snapshot manifest; then the folder is renamed to `<id>`.
+  - Pruning at the mirror removes only top-level entries named like snapshot IDs (and their `.pending-` forms) that are older than 30 days.
+  - A mirror failure never blocks or fails the local backup. It emits `backup-mirror-failed`, and a mirror-only retry runs in 5 minutes; no extra local snapshot is made.
+  - The manual IT `ops.js backup` also mirrors and reports the outcome.
+  - `ops.js status` reports mirror state. If no mirror is configured, behaviour is unchanged and status warns. If the mirror is on the same drive letter as the Data root, status warns.
+  - No encryption and no new dependency.
+- **Setup Temp guard.** Setup STOPs in two cases:
+  - (a) The delivery folder (where `SETUP.cmd` runs) is inside a Windows Temp folder, which includes running it from inside a ZIP through Explorer. The message tells the user to Extract All first.
+  - (b) The chosen install folder is inside a Temp folder.
+  - Temp folders: `TEMP`, `TMP`, `os.tmpdir()`, `%LOCALAPPDATA%\Temp` and `%SystemRoot%\Temp`, with 8.3 short names expanded.
+  - The check is case-insensitive.
+- **RC.** Test locally and push the branch only. RC1 stays the delivered candidate, and the docs mark which parts need the next candidate.
+
+**Packaging.** The Direct package adds `docs/it/` so IT has the guides offline. `docs/maintainer/` stays repo-only; `verify.mjs` rejects it in a Direct package.
+
+**Delegation controls for the review subagent.**
+- Owner-allowed model "OpenCode Go deepseek v4.1 flash 1214". Resolved catalogue ID: `opencode-go/deepseek-v4.1-flash`, the paid OpenCode Go entry, not `opencode/deepseek-v4.1-flash-free` (Free provider stays suspended) and not the `-fast` variant.
+- Role: read-only `explore` agent; scope is this repository's DOC-01 diff.
+- Before the review, a benign write probe must be refused, and the Lead must confirm afterwards that the probe file is absent.
+- The Product Source disclosure is limited to DOC-01 review.
+- Limitations: the actual model serving the session cannot be independently proven beyond the requested ID and session metadata, and the probe is a single demonstration.
+
+### Expected results (recorded before implementation)
+
+- D-1 SETUP run from a delivery folder inside Temp → `STOP` with "Extract All". No install folder is created, and no prompt answer is needed.
+- D-2 Install folder inside a Temp folder → `STOP` naming Temp. The folder is not created.
+- D-3 Control: a non-Temp folder passes the Temp guard and continues to the IP step (an invalid IP then stops with "Invalid endpoint.").
+- D-4 Mirror configuration:
+  - Unset: existing behaviour and tests unchanged; `status.backupMirror.configured=false` with a warning.
+  - Relative path, or a path inside or containing Data/Backup/Restore: Host startup and `ops.js` refuse it with a clear error.
+- D-5 Mirror copy:
+  - After a verified backup, the missing verified snapshots are copied newest first.
+  - The copied DB SHA-256 equals the manifest.
+  - Final `<id>` folders contain `workspace.sqlite` and `snapshot.json`; no `.pending-` folder remains.
+  - Event `backup-mirror-verified`.
+- D-6 Mirror failure (folder missing):
+  - The local snapshot is still verified and the main schedule stays at 2 h.
+  - Event `backup-mirror-failed` and a mirror-only retry at 5 min.
+  - After the mirror recovers, the missed snapshots are copied.
+- D-7 Mirror pruning removes only expired snapshot-ID-named entries. Unrelated files in the mirror stay.
+- D-8 `ops.js backup` with a mirror: the result includes the mirror outcome. If the mirror fails, the backup still succeeds and the failure is reported.
+- D-9 A mirrored snapshot folder copied back into the Backup root restores to `awaiting-it-review`.
+- D-10 `status` shows the latest local and latest mirrored ID, and warns about same-drive.
+- D-11 Full regression: all earlier tests PASS (local Sandbox: earlier 87 PASS / 3 skipped DIRECT-06/07/12), and the new tests PASS. No schema or dependency change.
+- D-12 The Direct package includes `docs/it/` and excludes `docs/maintainer/`; `verify.mjs` PASS.
+- D-13 Every DOC-01 HTML file is offline-safe: CSP `connect-src 'none'`, no external script, link or fetch. Internal links resolve. Key names (`PDCA_BACKUP_MIRROR_DIR`, event names, menu numbers) match the code (static test).
+- D-14 Subagent review before the push, with each finding classified FIX/DEFER/REJECT.
+- NOT TESTABLE locally: a real network share (the Sandbox has none), and the Factory host. These go to the IT checklist.
