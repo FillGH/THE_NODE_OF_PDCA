@@ -23,6 +23,8 @@
 | ผู้ใช้งาน / งาน | อ่านที่ |
 | --- | --- |
 | **IT ติดตั้ง Windows Server / รับ ZIP / Backup–Restore** | **[README4IT.html](README4IT.html)** — จุดเริ่มต้นหลัก |
+| **IT ดูแลระบบประจำ / Backup mirror / ซ้อม Restore / แก้ปัญหา** | **[docs/it/index.html](docs/it/index.html)** (DOC-01) |
+| **Maintainer พัฒนา / ออก RC / ทดสอบ / รับงานต่อ** | **[docs/maintainer/index.html](docs/maintainer/index.html)** (DOC-01) |
 | Server Readiness / Official Pilot / หลักฐานตรวจรับที่ค้าง | [design/PILOT_VERIFY.md](design/PILOT_VERIFY.md) |
 | รายละเอียดการสร้าง ZIP และ Recovery Safeguards | [deployment/PREBUILT_WINDOWS.md](deployment/PREBUILT_WINDOWS.md) |
 | Recovery Engine / Host Migration แบบเชิงลึก | [deployment/DIRECT_PRIVATE_IP_CANDIDATE.md](deployment/DIRECT_PRIVATE_IP_CANDIDATE.md) |

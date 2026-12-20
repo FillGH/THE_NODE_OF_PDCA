@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A3 Backup และ Restore | คู่มือ IT</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2f6f4f;padding-bottom:6px}h2{margin-top:1.8em;color:#2f6f4f}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#eef2f0}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2f6f4f;background:#f2f8f4;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+.tag{display:inline-block;font-size:.8em;padding:1px 8px;border-radius:10px;background:#e2e8f0;margin-left:6px}.next{background:#feebc8}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ IT</a><a href="02-operations.html">A2</a><a href="04-restore-drill.html">A4</a><a href="05-troubleshooting.html">A5</a><a href="06-security.html">A6</a></nav>
+<h1>A3 · Backup และ Restore</h1>
+
+<h2>1. ข้อมูลเก็บอย่างไร</h2>
+<table>
+<tr><th>ส่วน</th><th>ไฟล์ใน <code>Data\</code></th><th>หน้าที่</th></tr>
+<tr><td>Workspace</td><td><code>workspace.sqlite</code></td><td>งาน PDCA ทั้งหมด (การ์ด, เส้น, รูป, History, Trash)</td></tr>
+<tr><td>Audit</td><td><code>workspace.sqlite.audit.sqlite</code></td><td>บันทึกทุกการเปลี่ยนแปลงต่อเนื่อง ใช้ตรวจความถูกต้องและเติมข้อมูลตอน Restore</td></tr>
+<tr><td>Pointer</td><td><code>active-db.json</code></td><td>บอกว่าระบบใช้ Workspace/Audit คู่ไหน ถ้าหายหรือเสีย ระบบจะไม่ยอมเปิด</td></tr>
+<tr><td>Backup</td><td><code>backups\&lt;Snapshot ID&gt;\</code></td><td>แต่ละชุดมี <code>workspace.sqlite</code> และ <code>snapshot.json</code> (SHA-256 และจุดตัด Audit)</td></tr>
+<tr><td>Restore</td><td><code>restore\&lt;Stage ID&gt;\</code></td><td>พื้นที่แยกสำหรับกู้ข้อมูล ไม่แตะข้อมูลจริง</td></tr>
+</table>
+
+<h2>2. Backup อัตโนมัติ</h2>
+<ul>
+<li>ทำทันทีเมื่อเปิด START.cmd และทุก 2 ชั่วโมงหลังจากนั้น ถ้าล้มเหลวลองใหม่ทุก 5 นาที</li>
+<li>ผู้ใช้ทำงานต่อได้ระหว่าง Backup</li>
+<li>ทุกชุดถูกตรวจ SHA-256 และความถูกต้องของ SQLite ก่อนนับว่าสำเร็จ</li>
+<li>เก็บ 30 วัน แล้วลบอัตโนมัติ</li>
+<li>Backup ทำงานเฉพาะตอนระบบเปิดอยู่</li>
+</ul>
+<h3>Backup ด้วยตนเอง (เช่น ก่อนอัปเดต)</h3>
+<p>เปิด PowerShell ใหม่ที่ไม่มีตัวแปร <code>PDCA_*</code> แล้วรัน (แทน <code>R</code> ด้วย Folder ติดตั้ง):</p>
+<pre>$k = Read-Host 'IT operator key' -AsSecureString
+$env:PDCA_OPERATOR_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($k))
+node --env-file="R\Configuration\host.env" "R\Application\src\ops.js" backup
+Remove-Item Env:PDCA_OPERATOR_KEY</pre>
+<p>ผลลัพธ์แสดง <code>id</code> ของ Snapshot ให้จดไว้ ถ้าตั้ง Mirror ไว้ ผลจะมี <code>mirror</code> ด้วย <span class="tag next">รุ่นถัดไป</span></p>
+
+<h2 id="mirror">3. Backup mirror ไปนอกเครื่อง <span class="tag next">รุ่นถัดไป</span></h2>
+<div class="box warn">ถ้าไม่ตั้ง Mirror Backup ทั้งหมดอยู่บนดิสก์เดียวกับข้อมูลจริง ถ้าดิสก์เสียหรือเครื่องหาย Backup จะหายไปด้วย</div>
+<h3>ตั้งค่า</h3>
+<ol>
+<li>เตรียมปลายทาง (ต้องมีอยู่แล้ว ระบบไม่สร้าง Folder ปลายทางให้):
+  <ul><li>ดิสก์อื่น เช่น <code>E:\PDCA-Backup</code> หรือ</li>
+  <li>Network share เช่น <code>\\fileserver\PDCA-Backup\Factory1</code> (ใช้ UNC path ไม่ใช่ Mapped drive เพราะ Drive letter ผูกกับ Session ของผู้ใช้)</li></ul></li>
+<li>ให้สิทธิ์เขียนกับ Windows user ที่รัน START.cmd และจำกัดสิทธิ์ผู้อื่น (Backup ไม่ได้เข้ารหัส)</li>
+<li>ปิดระบบ แล้วเพิ่มบรรทัดนี้ใน <code>R\Configuration\host.env</code>:
+<pre>PDCA_BACKUP_MIRROR_DIR="E:\PDCA-Backup"</pre></li>
+<li>เปิด START.cmd แล้วตรวจ RECOVERY.cmd → 1 Status: <code>backupMirror.configured=true</code>, <code>reachable=true</code>, <code>upToDate=true</code></li>
+</ol>
+<table>
+<tr><th>กฎของค่า PDCA_BACKUP_MIRROR_DIR</th></tr>
+<tr><td>ต้องเป็น Path เต็มแบบ Drive (<code>E:\…</code>) หรือ UNC (<code>\\server\share\…</code>)</td></tr>
+<tr><td>ต้องอยู่นอก <code>Data\</code>, <code>Data\backups</code>, <code>Data\restore</code> และต้องไม่เป็น Folder แม่ของสิ่งเหล่านี้ ถ้าผิด ระบบจะไม่ยอมเปิด</td></tr>
+<tr><td>ถ้าอยู่ Drive letter เดียวกับ Data, Status จะแจ้ง <code>sameDriveWarning</code> เพราะไม่ช่วยกรณีดิสก์เสีย</td></tr>
+</table>
+<h3>การทำงาน</h3>
+<ul>
+<li>หลัง Backup ทุกรอบ ระบบคัดลอก Snapshot ที่ยังไม่มีที่ปลายทาง (อายุไม่เกิน 30 วัน) ใหม่สุดก่อน</li>
+<li>คัดลอกลง <code>.pending-&lt;ID&gt;</code> ตรวจ SHA-256 ให้ตรงกับ <code>snapshot.json</code> แล้วจึงเปลี่ยนชื่อเป็น <code>&lt;ID&gt;</code></li>
+<li>ที่ปลายทาง ระบบลบเฉพาะ Folder ที่ตั้งชื่อแบบ Snapshot ID และเก่ากว่า 30 วัน ไฟล์อื่นของ IT ไม่ถูกแตะ</li>
+<li>ถ้าปลายทางใช้ไม่ได้ (Drive ถูกถอด, Share ล่ม) Backup ในเครื่องยังทำต่อ ระบบบันทึก <code>backup-mirror-failed</code> และลองคัดลอกใหม่ทุก 5 นาที เมื่อกลับมาใช้ได้จะคัดลอกชุดที่ค้างให้ครบ</li>
+</ul>
+
+<h2 id="manual">4. คัดลอกออกนอกเครื่องด้วยตนเอง (RC1 หรือเมื่อไม่ได้ตั้ง Mirror)</h2>
+<pre>robocopy "R\Data\backups" "E:\PDCA-Backup" /E /XD .pending-*</pre>
+<ul>
+<li><code>/XD .pending-*</code> ข้าม Snapshot ที่กำลังสร้าง</li>
+<li><b>ห้ามใช้ <code>/MIR</code></b> เพราะจะลบชุดที่ปลายทางเมื่อในเครื่องลบตามอายุ</li>
+<li>ทำตามรอบที่ IT กำหนด เช่น ทุกวัน และจัดการอายุปลายทางเอง</li>
+</ul>
+
+<h2 id="restore">5. Restore (กู้ข้อมูล)</h2>
+<p>ใช้ <code>R\Maintenance\RECOVERY.cmd</code> เท่านั้น ในโหมดติดตั้งโรงงาน (Direct) <b>ไม่มีปุ่ม Restore บนหน้าเว็บ</b></p>
+<table>
+<tr><th>เมนู</th><th>ขั้น</th><th>Key</th><th>ระบบต้อง</th><th>ผลลัพธ์</th></tr>
+<tr><td>2</td><td>List Backup IDs</td><td>IT</td><td>เปิดหรือปิดก็ได้</td><td>เลือก Snapshot ID</td></tr>
+<tr><td>4</td><td>Restore to staging</td><td>IT หรือ Phil</td><td>เปิดหรือปิดก็ได้</td><td>คัดลอก Snapshot ไป <code>restore\&lt;Stage ID&gt;</code> ตรวจ Hash แล้ว<b>เติมการเปลี่ยนแปลงจาก Audit หลัง Snapshot</b>จนถึงล่าสุด สถานะ <code>awaiting-it-review</code> ข้อมูลจริงไม่ถูกแตะ</td></tr>
+<tr><td>5</td><td>Prepare candidate</td><td>IT</td><td>ไม่ควรมีการแก้ไขระหว่างนี้</td><td>สร้าง Candidate ถ้า Audit จริงเปลี่ยนหลัง Restore จะปฏิเสธ (<code>Audit has advanced</code>) ให้ Restore ใหม่</td></tr>
+<tr><td>6</td><td>ACTIVATE</td><td>IT</td><td><b>ปิด</b></td><td>สลับ Pointer ไปใช้ Candidate คู่เดิมยังเก็บไว้ เปิด START.cmd แล้วตรวจข้อมูล</td></tr>
+<tr><td>7</td><td>ROLLBACK</td><td>IT</td><td><b>ปิด</b></td><td>กลับไปคู่ก่อนหน้า ถูกปฏิเสธถ้ามีการบันทึกงานหลัง ACTIVATE</td></tr>
+</table>
+<h3>ACTIVATE กับ ACTIVATE-RECOVERY</h3>
+<ul>
+<li>พิมพ์ <code>ACTIVATE</code>: ใช้ได้เมื่อ Candidate ตรงกับข้อมูลจริง ถ้าข้อมูลจริงมีการเขียนใหม่หรืออ่านไม่ได้ ระบบปฏิเสธ (<code>Candidate differs from live data … use explicit ACTIVATE-RECOVERY</code>)</li>
+<li>พิมพ์ <code>ACTIVATE-RECOVERY</code>: <b>ยอมเสียข้อมูลที่เขียนหลังจุดนั้น</b> ใช้เมื่อ IT อนุมัติ Recovery Point เป็นลายลักษณ์อักษรแล้วเท่านั้น</li>
+</ul>
+<div class="box">การลบงานโดยผู้ใช้กู้คืนจาก <b>Trash/History ในแอป</b> ไม่ใช่ Restore เพราะ Restore เติมการเปลี่ยนแปลงจาก Audit รวมถึงการลบนั้นด้วย Restore เหมาะกับกรณีไฟล์ Workspace เสียหาย</div>
+
+<h3>กู้จาก Mirror</h3>
+<p>ที่ทดสอบแล้ว: ถ้า Snapshot ในเครื่องหายแต่ยังมีใน Mirror ให้คัดลอก Folder <code>&lt;Snapshot ID&gt;</code> จาก Mirror กลับเข้า <code>R\Data\backups\</code> แล้วทำ Restore ตามตารางข้างบน ระบบตรวจ SHA-256 ก่อนใช้เสมอ</p>
+<div class="box warn">กรณีดิสก์เสียทั้งลูกหรือไฟล์ Audit หาย <b>ยังไม่มีขั้นตอนที่ทดสอบแล้ว</b> ต้องวางแผนร่วมกับ Engineering และซ้อมก่อนใช้จริง</div>
+
+<h2>6. อัปเดต Application ไม่ใช่การ Restore</h2>
+<p>การเปลี่ยนรุ่นแอปหรือถอยรุ่นแอป สลับเฉพาะ <code>Application\</code> และ <code>Maintenance\launcher.mjs</code> ตาม <a href="../../deployment/PREBUILT_WINDOWS.md">PREBUILT_WINDOWS.md หัวข้อ 6</a> ห้าม Restore ฐานข้อมูลเพื่อถอยรุ่นแอป</p>
+
+<h2>7. ข้อจำกัด</h2>
+<ul>
+<li>Backup และ Mirror ไม่ได้เข้ารหัส ต้องจำกัดสิทธิ์ (<a href="06-security.html">A6</a>)</li>
+<li>Mirror ไปยัง Network share จริงยังไม่ได้ทดสอบโดย Engineering (ทดสอบกับ Folder ในเครื่อง) IT ต้องทดสอบกับ Share จริง</li>
+<li>ยังไม่ได้วัด RPO/RTO บนเครื่องโรงงาน ใช้ <a href="04-restore-drill.html">A4</a></li>
+</ul>
+</body>
+</html>

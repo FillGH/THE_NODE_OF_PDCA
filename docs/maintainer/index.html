@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE NODE OF PDCA | คู่มือ Maintainer</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2b5c8a;padding-bottom:6px}h2{margin-top:1.8em;color:#2b5c8a}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#edf2f7}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2b5c8a;background:#f0f5fa;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ Maintainer</a><a href="../it/index.html">คู่มือ IT</a></nav>
+<h1>THE NODE OF PDCA · คู่มือ Maintainer</h1>
+<p>สำหรับผู้ที่จะพัฒนา ทดสอบ ออก Release Candidate หรือรับงานต่อ เอกสารชุดนี้อยู่ใน Repository เท่านั้น ไม่รวมใน Package ที่ส่งให้ IT</p>
+<div class="box"><b>แหล่งความจริงหลัก</b> คือ <code>PROJECT.md</code> (ขอบเขต, AC, การตัดสินใจ, Checkpoint) และ <code>AGENTS.md</code> (กฎการทำงาน) ถ้าเอกสารนี้ขัดกับ PROJECT.md ให้ยึด PROJECT.md และแจ้งให้แก้เอกสารนี้</div>
+<table>
+<tr><th>#</th><th>เอกสาร</th><th>เนื้อหา</th></tr>
+<tr><td>M1</td><td><a href="01-architecture.html">แผนที่ระบบ</a></td><td>โครงสร้างโค้ด, การไหลของข้อมูล, Invariant ที่ห้ามทำลาย, จุดเสี่ยง</td></tr>
+<tr><td>M2</td><td><a href="02-release-candidate.html">สร้างและออก Release Candidate</a></td><td>Tag → CI → Artifact → SHA-256 → Archive → ส่ง IT</td></tr>
+<tr><td>M3</td><td><a href="03-testing.html">การทดสอบ</a></td><td>ชุดทดสอบ, การรัน, CI, Sandbox และข้อจำกัด</td></tr>
+<tr><td>M4</td><td><a href="04-handover.html">รับงานต่อ</a></td><td>Clone, อ่าน Checkpoint, Ref/Tag, หลักฐาน, งานที่ค้าง</td></tr>
+</table>
+</body>
+</html>

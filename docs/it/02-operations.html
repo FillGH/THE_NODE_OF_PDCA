@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A2 Runbook งานประจำ | คู่มือ IT</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2f6f4f;padding-bottom:6px}h2{margin-top:1.8em;color:#2f6f4f}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#eef2f0}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2f6f4f;background:#f2f8f4;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+.tag{display:inline-block;font-size:.8em;padding:1px 8px;border-radius:10px;background:#e2e8f0;margin-left:6px}.next{background:#feebc8}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ IT</a><a href="01-install.html">A1</a><a href="03-backup-restore.html">A3</a><a href="04-restore-drill.html">A4</a><a href="05-troubleshooting.html">A5</a></nav>
+<h1>A2 · Runbook งานประจำ</h1>
+<p>ในคู่มือนี้ <code>R</code> หมายถึง Folder ติดตั้ง เช่น <code>D:\Apps\THE NODE OF PDCA</code></p>
+
+<h2>1. เปิดระบบ</h2>
+<ol>
+<li>ดับเบิลคลิก <code>R\START.cmd</code> (ไม่ใช่ SETUP.cmd และไม่ใช่ไฟล์ในชุดส่งมอบ)</li>
+<li>รอข้อความ <code>Ready: http://IP:Port | Keep this window open.</code></li>
+<li><b>เปิดหน้าต่างนี้ทิ้งไว้</b> ถ้าปิดหน้าต่าง ระบบจะหยุด</li>
+</ol>
+<ul>
+<li>เครื่อง Server ที่ไม่ต้องเปิด Browser: รัน <code>START.cmd --no-browser</code> จาก Console</li>
+<li>ห้ามเปิดซ้ำ ถ้าระบบเปิดอยู่แล้วจะได้ <code>STOP: managed Host or maintenance occupied</code></li>
+<li>หลัง Reboot ระบบ<b>ไม่เปิดเอง</b> ต้องเปิด START.cmd ใหม่ (การตั้งเปิดอัตโนมัติยังไม่ได้ทดสอบ ต้องให้ IT ทดสอบก่อนใช้)</li>
+</ul>
+
+<h2>2. ปิดระบบ</h2>
+<ol>
+<li>แจ้งผู้ใช้ให้บันทึกงานและปิด Browser</li>
+<li>กด <code>Ctrl+C</code> ในหน้าต่าง START.cmd แล้วรอจนหน้าต่างหยุด</li>
+<li>ตรวจว่าไม่มี Process ค้าง: <code>Get-Process node -ErrorAction SilentlyContinue</code> (ถ้าเครื่องนี้ไม่ได้ใช้ Node กับงานอื่น ต้องไม่มีผลลัพธ์)</li>
+</ol>
+<div class="box warn">Backup อัตโนมัติทำงาน<b>เฉพาะตอนระบบเปิดอยู่</b> ถ้าปิดไว้นานจะไม่มี Backup ใหม่</div>
+
+<h2>3. ตรวจสถานะ (Status)</h2>
+<p>เปิด <code>R\Maintenance\RECOVERY.cmd</code> → ใส่ IT key (ตัวอักษรไม่แสดง) → เลือก <code>1</code> Status</p>
+<table>
+<tr><th>ค่า</th><th>ความหมาย</th></tr>
+<tr><td><code>pointer</code>, <code>current</code></td><td>ไฟล์ Workspace/Audit คู่ที่ระบบใช้อยู่</td></tr>
+<tr><td><code>previous</code></td><td>คู่ก่อนหน้า (มีหลัง ACTIVATE) ใช้สำหรับ ROLLBACK</td></tr>
+<tr><td><code>currentCut</code></td><td>จุดล่าสุดของ Audit ที่ Workspace ตรงกัน</td></tr>
+<tr><td><code>projects</code></td><td>จำนวน Workspace</td></tr>
+<tr><td><code>backupMirror</code> <span class="tag next">รุ่นถัดไป</span></td><td><code>configured</code>, <code>reachable</code>, <code>latestLocal</code>, <code>latestMirrored</code>, <code>upToDate</code>, <code>warning</code>, <code>sameDriveWarning</code> (ดู <a href="03-backup-restore.html#mirror">A3</a>)</td></tr>
+</table>
+<p>เมนู <code>2</code> List Backup IDs แสดง Snapshot ทั้งหมด (ใหม่สุดก่อน) ID ขึ้นต้นด้วยเวลาเป็นมิลลิวินาที</p>
+
+<h2>4. Operations log</h2>
+<p>ระบบเขียนเหตุการณ์ลง <code>R\Data\operations.jsonl</code> บรรทัดละ 1 เหตุการณ์ ทุกเหตุการณ์ยกเว้นแบบ "verified" จะแสดงในหน้าต่าง START.cmd ด้วย</p>
+<pre>Get-Content "D:\Apps\THE NODE OF PDCA\Data\operations.jsonl" -Tail 20</pre>
+<table>
+<tr><th>event</th><th>ความหมาย</th><th>ต้องทำอะไร</th></tr>
+<tr><td><code>backup-verified</code></td><td>Backup สำเร็จและตรวจแล้ว</td><td>ปกติ</td></tr>
+<tr><td><code>backup-low-space</code></td><td>พื้นที่ว่างน้อยกว่าขนาด Workspace หรือน้อยกว่า 1 GB</td><td>เพิ่มพื้นที่ดิสก์</td></tr>
+<tr><td><code>backup-failed</code></td><td>Backup ไม่สำเร็จ ลองใหม่ใน 5 นาที (<code>reason</code> บอกสาเหตุ)</td><td>ดู <a href="05-troubleshooting.html">A5</a> ถ้าเกิดซ้ำ</td></tr>
+<tr><td><code>backup-retention-failed</code></td><td>ลบ Backup เก่ากว่า 30 วันไม่สำเร็จ</td><td>ตรวจสิทธิ์และไฟล์ที่ถูกล็อกใน <code>Data\backups</code></td></tr>
+<tr><td><code>backup-mirror-verified</code> <span class="tag next">รุ่นถัดไป</span></td><td>คัดลอกไป Mirror สำเร็จ (<code>copied</code>, <code>latest</code>)</td><td>ปกติ</td></tr>
+<tr><td><code>backup-mirror-failed</code> <span class="tag next">รุ่นถัดไป</span></td><td>คัดลอกไป Mirror ไม่สำเร็จ ลองใหม่ใน 5 นาที Backup ในเครื่องยังทำงาน</td><td>ตรวจ Drive/Share ปลายทาง</td></tr>
+<tr><td><code>restore-awaiting-it-review</code> / <code>restore-held</code></td><td>มีการเริ่ม Restore จากหน้าเว็บ (ใช้ได้เฉพาะโหมดที่ไม่ใช่ Direct)</td><td>ตรวจว่าใครเริ่ม</td></tr>
+</table>
+
+<h2>5. ตารางงานประจำ</h2>
+<table>
+<tr><th>รอบ</th><th>งาน</th></tr>
+<tr><td>รายวัน</td><td>ระบบเปิดอยู่ · หน้าต่าง START.cmd ไม่มีข้อความ STOP หรือ <code>backup-failed</code> / <code>backup-mirror-failed</code></td></tr>
+<tr><td>รายสัปดาห์</td><td>RECOVERY.cmd → 1 Status ไม่มี Error · 2 List Backup IDs มี Backup ล่าสุดไม่เกิน 2 ชั่วโมง (ขณะระบบเปิด) · ตรวจพื้นที่ดิสก์ · Mirror <code>upToDate=true</code> <span class="tag next">รุ่นถัดไป</span> หรือคัดลอก Backup ออกนอกเครื่องเอง (RC1)</td></tr>
+<tr><td>รายเดือน</td><td>ทบทวนสิทธิ์ Folder ตาม <a href="06-security.html">A6</a> · ตรวจ Node.js/Windows patch ตาม IT policy · ทบทวนผู้ที่ถือ Key</td></tr>
+<tr><td>ตามรอบที่ IT กำหนด (แนะนำทุกไตรมาส)</td><td>ซ้อม Restore ตาม <a href="04-restore-drill.html">A4</a> บนเครื่องทดสอบ</td></tr>
+</table>
+
+<h2 id="disk">6. พื้นที่ดิสก์</h2>
+<p>ระบบ Backup ทุก 2 ชั่วโมงและเก็บ 30 วัน ถ้าเปิดตลอด 24 ชั่วโมง จะมีประมาณ <b>12 ชุดต่อวัน × 30 วัน ≈ 360 ชุด</b> แต่ละชุดมีขนาดใกล้เคียงไฟล์ Workspace</p>
+<pre>พื้นที่ Backup โดยประมาณ ≈ 360 × ขนาด Data\workspace.sqlite
+ตัวอย่าง: Workspace 50 MB → ประมาณ 18 GB</pre>
+<p>ปลายทาง Mirror ใช้พื้นที่เท่ากัน ถ้าพื้นที่ว่างไม่พอขนาด Workspace ระบบจะไม่สร้าง Backup ใหม่และแจ้ง <code>backup-failed</code></p>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A4 Checklist ซ้อม Restore | คู่มือ IT</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2f6f4f;padding-bottom:6px}h2{margin-top:1.8em;color:#2f6f4f}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#eef2f0}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2f6f4f;background:#f2f8f4;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+.tag{display:inline-block;font-size:.8em;padding:1px 8px;border-radius:10px;background:#e2e8f0;margin-left:6px}.next{background:#feebc8}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+td.fill{width:24%;min-width:120px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ IT</a><a href="03-backup-restore.html">A3</a><a href="05-troubleshooting.html">A5</a></nav>
+<h1>A4 · Checklist ซ้อม Restore และวัด RPO/RTO</h1>
+<div class="box stop">ซ้อมบน<b>เครื่องทดสอบที่ติดตั้งด้วยข้อมูลสมมติ</b> หรือสำเนาที่แยกไว้ซึ่ง IT อนุมัติเท่านั้น ห้ามซ้อมบนระบบที่ใช้งานจริงโดยไม่ได้รับอนุมัติ</div>
+<p>Checklist นี้ทำตามเส้นทางที่ Engineering ทดสอบแล้ว (WP-04 U-9): Backup → แก้ไขต่อ → Restore → Prepare → ACTIVATE → ตรวจ → ROLLBACK พิมพ์หน้านี้แล้วกรอกด้วยมือได้</p>
+
+<h2>ข้อมูลการซ้อม</h2>
+<table>
+<tr><th>รายการ</th><th>ค่า</th></tr>
+<tr><td>วันที่ / ผู้ซ้อม / ผู้ตรวจ</td><td class="fill">&nbsp;</td></tr>
+<tr><td>เครื่อง และ Folder ติดตั้ง</td><td class="fill">&nbsp;</td></tr>
+<tr><td><code>sourceCommit</code> (จาก <code>Application\DEPLOYMENT_MANIFEST.json</code>)</td><td class="fill">&nbsp;</td></tr>
+<tr><td>ขนาด <code>Data\workspace.sqlite</code></td><td class="fill">&nbsp;</td></tr>
+<tr><td>RTO เป้าหมายของ IT/Owner (ถ้ามี)</td><td class="fill">&nbsp;</td></tr>
+</table>
+
+<h2>ขั้นตอน</h2>
+<table>
+<tr><th>#</th><th>ทำ</th><th>ผลที่ต้องเห็น</th><th>เวลา / ค่าที่จด</th><th>ผ่าน</th></tr>
+<tr><td>1</td><td>เปิด START.cmd สร้างการ์ดชื่อ <code>DRILL-BEFORE</code></td><td>บันทึกสำเร็จ</td><td class="fill">T1 =</td><td>☐</td></tr>
+<tr><td>2</td><td>Backup ด้วยตนเองตาม <a href="03-backup-restore.html">A3</a> (หรือรอรอบอัตโนมัติ)</td><td>ได้ Snapshot ID</td><td class="fill">ID =</td><td>☐</td></tr>
+<tr><td>3</td><td>สร้างการ์ด <code>DRILL-AFTER</code> (หลัง Backup)</td><td>บันทึกสำเร็จ</td><td class="fill">T3 =</td><td>☐</td></tr>
+<tr><td>4</td><td>แจ้งผู้ใช้ แล้วปิดระบบ (Ctrl+C) <b>เริ่มจับเวลา RTO</b></td><td>ไม่มี Process ค้าง</td><td class="fill">T_stop =</td><td>☐</td></tr>
+<tr><td>5</td><td>RECOVERY.cmd → <code>4</code> Restore ใส่ Snapshot ID จากข้อ 2</td><td><code>status: awaiting-it-review</code> จด <code>stageId</code></td><td class="fill">Stage =</td><td>☐</td></tr>
+<tr><td>6</td><td>เมนู <code>5</code> Prepare ใส่ Stage ID</td><td>ไม่มี Error</td><td class="fill">&nbsp;</td><td>☐</td></tr>
+<tr><td>7</td><td>เมนู <code>6</code> ใส่ Stage ID แล้วพิมพ์ <code>ACTIVATE</code></td><td>สำเร็จ Pointer เปลี่ยน</td><td class="fill">&nbsp;</td><td>☐</td></tr>
+<tr><td>8</td><td>เมนู <code>1</code> Status</td><td><code>current</code> เป็นคู่ใหม่ <code>previous</code> เป็นคู่เดิม</td><td class="fill">&nbsp;</td><td>☐</td></tr>
+<tr><td>9</td><td>เปิด START.cmd เข้าแอปตรวจว่ามีทั้ง <code>DRILL-BEFORE</code> และ <code>DRILL-AFTER</code> (Audit เติมให้) <b>หยุดจับเวลา RTO</b></td><td>ข้อมูลครบ</td><td class="fill">T_ready =</td><td>☐</td></tr>
+<tr><td>10</td><td>ปิดระบบโดย<b>ไม่แก้ไขอะไร</b> แล้วเมนู <code>7</code> พิมพ์ <code>ROLLBACK</code></td><td>กลับไปคู่เดิม</td><td class="fill">&nbsp;</td><td>☐</td></tr>
+<tr><td>11</td><td>เปิด START.cmd ตรวจข้อมูล แล้ว Status</td><td>ข้อมูลครบ ไม่มี Error</td><td class="fill">&nbsp;</td><td>☐</td></tr>
+</table>
+
+<h3>ทางเลือก: ทดสอบการป้องกัน</h3>
+<p>หลังข้อ 6 ถ้าเปิดระบบแล้วแก้ไขข้อมูลก่อน ACTIVATE เมนู 6 แบบ <code>ACTIVATE</code> ต้องถูกปฏิเสธ (<code>Candidate differs from live data</code>) และข้อมูลใหม่ต้องยังอยู่ ห้ามใช้ <code>ACTIVATE-RECOVERY</code> ในการซ้อมนี้ ถ้าต้องการซ้อมอีกรอบ ให้เริ่มจากข้อ 5 ใหม่</p>
+
+<h2>ผลลัพธ์</h2>
+<table>
+<tr><th>ค่า</th><th>วิธีคิด</th><th>ผล</th></tr>
+<tr><td><b>RTO ที่วัดได้</b></td><td>T_ready − T_stop</td><td class="fill">&nbsp;</td></tr>
+<tr><td><b>RPO เมื่อ Audit ยังอยู่</b></td><td><code>DRILL-AFTER</code> กลับมาหรือไม่ (ถ้ากลับมา ข้อมูลหายเกือบเป็นศูนย์)</td><td class="fill">&nbsp;</td></tr>
+<tr><td>RPO เมื่อ Audit หาย</td><td>สูงสุดประมาณรอบ Backup (2 ชั่วโมง + เวลาลองใหม่) <b>ยังไม่มีขั้นตอนซ้อมที่ทดสอบแล้ว</b></td><td>ไม่ได้วัด</td></tr>
+<tr><td>สรุป</td><td>ผ่าน / ไม่ผ่าน และสิ่งที่ต้องแก้</td><td class="fill">&nbsp;</td></tr>
+</table>
+<p>เก็บผลการซ้อมไว้ตาม IT policy ห้ามแนบ Key หรือไฟล์ข้อมูล ถ้าขั้นใดไม่ผ่าน ให้เก็บข้อความ Error และดู <a href="05-troubleshooting.html">A5</a></p>
+</body>
+</html>

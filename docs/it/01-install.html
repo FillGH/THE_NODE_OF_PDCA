@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A1 ติดตั้งครั้งแรก | คู่มือ IT</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2f6f4f;padding-bottom:6px}h2{margin-top:1.8em;color:#2f6f4f}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#eef2f0}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2f6f4f;background:#f2f8f4;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+.tag{display:inline-block;font-size:.8em;padding:1px 8px;border-radius:10px;background:#e2e8f0;margin-left:6px}.next{background:#feebc8}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ IT</a><a href="02-operations.html">A2</a><a href="03-backup-restore.html">A3</a><a href="05-troubleshooting.html">A5</a><a href="06-security.html">A6</a></nav>
+<h1>A1 · ติดตั้งครั้งแรก</h1>
+<div class="box warn">Setup สร้าง<b>ข้อมูลสมมติชุดใหม่</b>เสมอ ใช้กับเครื่องที่ยังไม่เคยติดตั้งเท่านั้น ถ้าเครื่องมีระบบอยู่แล้ว ให้ใช้ <a href="../../deployment/PREBUILT_WINDOWS.md">การอัปเดตเฉพาะ Application</a> แทน</div>
+
+<h2>1. เตรียมเครื่อง (IT)</h2>
+<table>
+<tr><th>รายการ</th><th>ข้อกำหนด</th><th>วิธีตรวจ</th></tr>
+<tr><td>ระบบปฏิบัติการ</td><td>Windows x64</td><td>Settings → System → About</td></tr>
+<tr><td>Node.js</td><td>24.x ตั้งแต่ 24.11.0 ขึ้นไป ติดตั้งโดย IT ตาม Patch policy (Package ไม่มี Node ในตัว)</td><td><code>node --version</code></td></tr>
+<tr><td>ดิสก์</td><td>NTFS ภายในเครื่อง (ไม่ใช่ Network share, Junction หรือ Symlink) มีพื้นที่พอสำหรับ Backup 30 วัน (ดู <a href="02-operations.html#disk">A2 พื้นที่ดิสก์</a>)</td><td><code>Get-Volume</code></td></tr>
+<tr><td>IP address</td><td>Private IPv4 (10.x, 172.16–31.x, 192.168.x) ที่ <b>ไม่เปลี่ยน</b>: ใช้ DHCP reservation หรือ Static IP</td><td><code>Get-NetIPAddress -AddressFamily IPv4</code></td></tr>
+<tr><td>Port</td><td>Port ที่ IT อนุมัติ (ค่าเริ่มต้น 4175, ช่วง 1024–65535) และยังไม่มีโปรแกรมอื่นใช้</td><td><code>Get-NetTCPConnection -LocalPort 4175</code></td></tr>
+<tr><td>Firewall</td><td>Inbound rule เฉพาะ Port นี้ เฉพาะเครือข่ายภายในที่อนุมัติ ห้ามเปิด Guest/VPN/Internet</td><td>Windows Defender Firewall → Inbound Rules</td></tr>
+</table>
+<div class="box warn"><b>IP ต้องไม่เปลี่ยน</b> IP ถูกบันทึกใน <code>Configuration\host.env</code> ถ้า DHCP แจก IP ใหม่ ระบบจะเปิดไม่ได้และแจ้ง <code>PDCA_BIND_HOST must be an assigned RFC1918 IPv4 on this Host</code></div>
+
+<h2>2. ตรวจ Package ก่อนใช้</h2>
+<p>ไฟล์ที่ได้จาก Engineering มี 2 ชั้น: Artifact ZIP จาก CI และ <code>PDCA.zip</code> ข้างใน ตรวจ SHA-256 ทั้งสองชั้นใน PowerShell:</p>
+<pre>Get-FileHash "D:\Incoming\Direct-Candidate-NOT-RELEASE.zip"
+Get-FileHash "D:\Delivery\NV-EC01-RC1\PDCA.zip"</pre>
+<table>
+<tr><th>รุ่น</th><th>ไฟล์</th><th>SHA-256 ที่ถูกต้อง</th></tr>
+<tr><td rowspan="2">NV-EC01-RC1</td><td>Artifact ZIP</td><td><code>F1789FDF97EE853545230D58A7115458F03E49D5696C068B85C7A8885188279D</code></td></tr>
+<tr><td>PDCA.zip</td><td><code>153426BE8D236D45F59D903156F502A3CE0A813B0FE0A92079AF559601907F58</code></td></tr>
+</table>
+<p>ชื่อไฟล์อาจถูก Browser เติมต่อท้าย เช่น <code>(2026-12)</code> ให้ยึด Hash เป็นหลัก ถ้า Hash ไม่ตรง <b>หยุด</b>และแจ้ง Engineering</p>
+
+<h2>3. Extract All</h2>
+<ol>
+<li>คลิกขวาที่ Artifact ZIP → <b>Extract All</b> ไปยัง Folder ถาวร เช่น <code>D:\Delivery\NV-EC01-RC1</code></li>
+<li>ตรวจว่ามีครบ 4 รายการ: <code>PDCA.zip</code>, <code>README4IT.html</code>, <code>SETUP.cmd</code>, <code>_support\</code></li>
+</ol>
+<div class="box stop"><b>ห้ามดับเบิลคลิก SETUP.cmd จากในไฟล์ ZIP</b> Windows จะแตกไฟล์ไปไว้ใน Temp ชั่วคราว และ Recommended folder จะชี้ไปที่ <code>AppData\Local\Temp</code> ซึ่ง Windows อาจล้างทิ้งพร้อมข้อมูล<br>
+รุ่นถัดไปจะหยุดให้อัตโนมัติด้วยข้อความ <code>SETUP.cmd is running from a Temp folder</code> <span class="tag next">รุ่นถัดไป</span> สำหรับ RC1 ต้องระวังเอง</div>
+
+<h2>4. รัน SETUP.cmd</h2>
+<p>ดับเบิลคลิก <code>SETUP.cmd</code> ใน Folder ที่ Extract แล้ว ใช้หน้าต่าง CMD ที่ไม่มีตัวแปร <code>PDCA_*</code></p>
+<table>
+<tr><th>ขั้น</th><th>ต้องพิมพ์</th><th>ข้อควรระวัง</th></tr>
+<tr><td>[1/4] Install folder</td><td>Path เต็ม เช่น <code>D:\Apps\THE NODE OF PDCA</code> แล้ว Enter (ไม่ใส่เครื่องหมายคำพูด) หรือ Enter เพื่อใช้ Recommended folder</td><td>Folder แม่ (<code>D:\Apps</code>) ต้องมีอยู่แล้ว · ต้องเป็น Folder ใหม่หรือว่าง · อยู่นอก Folder ชุดส่งมอบ · <b>ห้ามอยู่ใน Temp</b> · ห้ามมีอักขระ <code>% ! &amp; | &lt; &gt; ^ "</code></td></tr>
+<tr><td>[2/4] IP address</td><td>IP ของเครื่องนี้ที่ IT อนุมัติ</td><td>ไม่มีค่าเริ่มต้น IP ในตัวอย่าง (192.168.1.100) ใช้ไม่ได้ ถ้าใส่ IP ที่ไม่ใช่ของเครื่องจะได้ <code>EADDRNOTAVAIL</code></td></tr>
+<tr><td>[3/4] Port</td><td>Enter = 4175 หรือ Port ที่ IT อนุมัติ</td><td>ถ้า Port ถูกใช้อยู่จะได้ <code>EADDRINUSE</code></td></tr>
+<tr><td>[4/4] Confirm</td><td>พิมพ์ <code>GO</code> แล้ว Enter</td><td>กด Enter โดยไม่พิมพ์ GO = ยกเลิกก่อนสร้าง Config/Data</td></tr>
+</table>
+<p>เมื่อสำเร็จจะเห็น <code>SETUP READY: …</code> และ <code>Ready: http://IP:Port</code> แล้ว Browser จะเปิดเอง ระบบจะ Backup ครั้งแรกทันที</p>
+
+<h2>5. หลังติดตั้ง</h2>
+<ol>
+<li><b>บันทึก</b>: Install folder, IP, Port, <code>sourceCommit</code> จาก <code>Application\DEPLOYMENT_MANIFEST.json</code>, วันที่และผู้ติดตั้ง</li>
+<li><b>เปิดจากเครื่องอื่น</b> ในเครือข่ายที่อนุมัติด้วย URL ที่แสดง</li>
+<li><b>ตรวจ Status</b>: เปิด <code>Maintenance\RECOVERY.cmd</code> → ใส่ IT key (จาก <code>Configuration\host.env</code> ค่า <code>PDCA_IT_KEY</code>) → <code>1</code> Status ต้องไม่มี Error แล้ว <code>2</code> List Backup IDs ต้องเห็น Backup อย่างน้อย 1 ชุด</li>
+<li><b>ตั้ง Backup mirror</b> ไปยังดิสก์อื่นหรือ Network share ตาม <a href="03-backup-restore.html#mirror">A3</a> <span class="tag next">รุ่นถัดไป</span> สำหรับ RC1 ให้คัดลอกเองตาม <a href="03-backup-restore.html#manual">A3 คัดลอกด้วยตนเอง</a></li>
+<li><b>กำหนดสิทธิ์ Folder</b> ตาม <a href="06-security.html">A6</a></li>
+<li><b>เก็บชุดส่งมอบ</b>ไว้ใน Software Archive ตาม IT policy (ไม่ต้องใช้ในการเปิดระบบประจำวัน)</li>
+</ol>
+
+<h2>6. โครงสร้างหลังติดตั้ง</h2>
+<pre>THE NODE OF PDCA\
+  START.cmd                 เปิดระบบ
+  Application\              โปรแกรม (เปลี่ยนเมื่ออัปเดต)
+  Configuration\host.env    IP, Port, Key, (Mirror)  ← IT เท่านั้น
+  Data\                     Workspace, Audit, Pointer, backups\, restore\, operations.jsonl
+  Maintenance\              RECOVERY.cmd, launcher.mjs, README4IT.html</pre>
+<p>ห้ามย้าย Folder ติดตั้ง เพราะ Configuration และ Pointer อ้างอิง Path เต็ม</p>
+
+<h2>7. ถ้า Setup หยุด</h2>
+<p>อ่านข้อความหลัง <code>STOP:</code> แล้วดู <a href="05-troubleshooting.html">A5</a> ถ้าหยุดก่อนพิมพ์ GO และมีเพียง <code>Configuration\</code> กับ <code>Data\</code> ที่ว่าง ให้เริ่มใหม่ที่เดิมได้ ถ้ามีไฟล์อื่นแล้ว ให้หยุดและแจ้ง IT/Engineering</p>
+</body>
+</html>

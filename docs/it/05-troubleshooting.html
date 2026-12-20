@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A5 ตารางแก้ปัญหา | คู่มือ IT</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2f6f4f;padding-bottom:6px}h2{margin-top:1.8em;color:#2f6f4f}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#eef2f0}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2f6f4f;background:#f2f8f4;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+.tag{display:inline-block;font-size:.8em;padding:1px 8px;border-radius:10px;background:#e2e8f0;margin-left:6px}.next{background:#feebc8}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ IT</a><a href="01-install.html">A1</a><a href="02-operations.html">A2</a><a href="03-backup-restore.html">A3</a><a href="06-security.html">A6</a></nav>
+<h1>A5 · ตารางแก้ปัญหา</h1>
+<div class="box stop"><b>กฎทั่วไป</b>: เก็บข้อความหลัง <code>STOP:</code> หรือ Error ไว้ (ตัด Key ออก) · ห้ามลบ ย้าย หรือเขียนทับ <code>Data\</code> / <code>Configuration\</code> · ห้าม Seed หรือ ADOPT ซ้ำ · ถ้าไม่แน่ใจ หยุดแล้วติดต่อ Engineering</div>
+
+<h2>1. ตอน Setup</h2>
+<table>
+<tr><th>ข้อความ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr>
+<tr><td><code>listen EADDRNOTAVAIL: address not available &lt;IP&gt;:&lt;Port&gt;</code></td><td>IP ที่ป้อนไม่ใช่ IP ของเครื่องนี้ (เช่น ใช้ IP ตัวอย่าง)</td><td>ดู IP จริงด้วย <code>Get-NetIPAddress -AddressFamily IPv4</code> แล้วรันใหม่ด้วย IP ที่ IT อนุมัติ</td></tr>
+<tr><td><code>listen EADDRINUSE</code></td><td>Port ถูกโปรแกรมอื่นหรือระบบที่เปิดอยู่ใช้แล้ว</td><td>ใช้ Port อื่นที่ IT อนุมัติ หรือปิดโปรแกรมที่ใช้ Port</td></tr>
+<tr><td><code>Invalid endpoint.</code></td><td>IP ไม่ใช่ Private IPv4 หรือ Port ไม่อยู่ในช่วง 1024–65535</td><td>ป้อนใหม่ให้ถูกต้อง</td></tr>
+<tr><td><code>SETUP.cmd is running from a Temp folder …</code> <span class="tag next">รุ่นถัดไป</span></td><td>รัน SETUP.cmd จากในไฟล์ ZIP หรือจาก Folder ใน Temp</td><td>ปิดหน้าต่าง คลิกขวา ZIP → Extract All ไปที่ Folder ถาวร แล้วรันจากที่นั่น</td></tr>
+<tr><td><code>Install folder is inside a Windows Temp folder …</code> <span class="tag next">รุ่นถัดไป</span></td><td>Folder ติดตั้งอยู่ใน Temp ซึ่ง Windows อาจล้าง</td><td>เลือก Folder ถาวร เช่น <code>D:\Apps\THE NODE OF PDCA</code></td></tr>
+<tr><td><code>Install outside the delivery folder.</code></td><td>Folder ติดตั้งอยู่ใน/ครอบ Folder ชุดส่งมอบ</td><td>เลือก Folder ที่แยกกัน</td></tr>
+<tr><td><code>Use an absolute local Windows folder without CMD metacharacters.</code> / <code>Use a normal local folder path.</code></td><td>Path ไม่เต็ม มีเครื่องหมายคำพูด หรือมีอักขระพิเศษ</td><td>พิมพ์ Path เต็มแบบ <code>D:\Apps\THE NODE OF PDCA</code> ไม่ใส่ <code>"</code></td></tr>
+<tr><td><code>Not a safe local directory</code></td><td>Folder แม่ไม่มีอยู่ หรือเป็น Junction/Symlink/Share</td><td>สร้าง Folder แม่บนดิสก์ในเครื่องก่อน</td></tr>
+<tr><td><code>Existing installation or unrelated files; select a separate fresh folder.</code></td><td>Folder ติดตั้งมีไฟล์อยู่แล้ว</td><td>เลือก Folder ใหม่ ห้ามลบไฟล์เดิมเพื่อให้ผ่าน</td></tr>
+<tr><td><code>Existing config/data; never overwrite or seed again</code></td><td><code>Configuration\</code> หรือ <code>Data\</code> ไม่ว่าง</td><td>อาจเป็นระบบที่ติดตั้งแล้ว ห้ามใช้ Setup ซ้ำ</td></tr>
+<tr><td><code>Program ZIP missing or ambiguous …</code></td><td>ไม่มี PDCA.zip หรือมี ZIP มากกว่า 1 ไฟล์ในชุดส่งมอบ</td><td>Extract ชุดส่งมอบใหม่ให้มี ZIP เดียว</td></tr>
+<tr><td><code>Use IT-approved Windows x64 Node 24.x (24.11.0 or newer).</code></td><td>Node ไม่มีหรือรุ่นไม่ถูก</td><td>ติดตั้ง Node.js 24 ตาม IT policy</td></tr>
+<tr><td><code>Open a clean console without PDCA_* variables.</code></td><td>มีตัวแปร <code>PDCA_*</code> ค้างใน Environment</td><td>เปิดหน้าต่างใหม่ หรือลบตัวแปรนั้นออกจาก System/User environment</td></tr>
+<tr><td><code>Use the delivered launcher.</code> / <code>Use delivery SETUP.cmd or installed START.cmd.</code></td><td>รันไฟล์ผิดที่ หรือย้ายไฟล์ออกจาก <code>_support\</code></td><td>Extract ชุดส่งมอบใหม่ทั้งชุด</td></tr>
+</table>
+
+<h2>2. ตอนเปิดระบบ (START.cmd)</h2>
+<table>
+<tr><th>ข้อความ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr>
+<tr><td><code>PDCA_BIND_HOST must be an assigned RFC1918 IPv4 on this Host</code></td><td>IP ของเครื่องเปลี่ยน (DHCP) หรือสาย LAN หลุด</td><td>ให้ IT คืน IP เดิม (DHCP reservation) ห้ามแก้ host.env เองโดยไม่มีขั้นตอนที่ IT อนุมัติ</td></tr>
+<tr><td><code>STOP: Wrong candidate.</code></td><td><code>Maintenance\launcher.mjs</code> กับ <code>Application\</code> เป็นคนละรุ่น (สลับไม่ครบตอนอัปเดต)</td><td>สลับให้ครบคู่ตาม <a href="../../deployment/PREBUILT_WINDOWS.md">PREBUILT_WINDOWS.md หัวข้อ 6</a></td></tr>
+<tr><td><code>STOP: managed Host or maintenance occupied</code></td><td>ระบบเปิดอยู่แล้ว หรือ RECOVERY กำลังทำ ACTIVATE/ROLLBACK</td><td>ใช้หน้าต่างที่เปิดอยู่ ห้ามเปิดซ้ำ</td></tr>
+<tr><td><code>Active DB pointer missing; service startup blocked until IT ADOPT</code></td><td>ไม่มี <code>Data\active-db.json</code></td><td><b>หยุด</b> ห้าม ADOPT เองบนระบบที่มีข้อมูล ติดต่อ Engineering</td></tr>
+<tr><td><code>Unexpected data directory; use IT migration procedure.</code></td><td>host.env ชี้ Data ที่อื่น หรือ Folder ถูกย้าย</td><td>คืน Folder ไปที่เดิม ห้ามแก้ Path เอง</td></tr>
+<tr><td><code>Unsupported or duplicate host.env entry</code></td><td>host.env มีบรรทัดที่ไม่ขึ้นต้นด้วย <code>PDCA_</code> หรือซ้ำ</td><td>แก้ให้มีแต่บรรทัด <code>PDCA_…=</code> หรือบรรทัดว่าง/ <code>#</code> comment</td></tr>
+<tr><td><code>PDCA_BACKUP_MIRROR_DIR must be …</code> <span class="tag next">รุ่นถัดไป</span></td><td>ค่า Mirror ไม่ใช่ Path เต็ม หรืออยู่ใน/ครอบ Data</td><td>แก้ตาม <a href="03-backup-restore.html#mirror">A3</a> หรือลบบรรทัดนั้น</td></tr>
+<tr><td>Browser เปิดไม่ได้จากเครื่องอื่น</td><td>Firewall, เครือข่ายคนละวง หรือพิมพ์ URL ผิด</td><td>ทดสอบบนเครื่อง Host ก่อน แล้วให้ IT ตรวจ Firewall rule ของ Port</td></tr>
+</table>
+
+<h2>3. Backup</h2>
+<table>
+<tr><th>ข้อความ / event</th><th>สาเหตุ</th><th>วิธีแก้</th></tr>
+<tr><td><code>backup-low-space</code></td><td>พื้นที่ว่างน้อย</td><td>เพิ่มพื้นที่ ดู <a href="02-operations.html#disk">A2</a></td></tr>
+<tr><td><code>backup-failed</code> + <code>Insufficient space for a Workspace snapshot</code></td><td>พื้นที่ไม่พอแม้แต่ 1 ชุด</td><td>เพิ่มพื้นที่ทันที ระบบลองใหม่ทุก 5 นาที</td></tr>
+<tr><td><code>backup-failed</code> (สาเหตุอื่น)</td><td>ไฟล์ถูกล็อก, สิทธิ์ หรือดิสก์มีปัญหา</td><td>เก็บ <code>reason</code> แล้วติดต่อ Engineering ถ้าเกิดซ้ำ</td></tr>
+<tr><td><code>backup-mirror-failed</code> + <code>Backup mirror folder not found</code> <span class="tag next">รุ่นถัดไป</span></td><td>Drive ถูกถอด, Share ล่ม หรือ Folder ปลายทางไม่มี</td><td>ต่อ Drive/Share กลับ ระบบคัดลอกชุดที่ค้างให้เอง</td></tr>
+<tr><td><code>backup-mirror-failed</code> + <code>EPERM</code>/<code>EACCES</code> <span class="tag next">รุ่นถัดไป</span></td><td>User ที่รัน START.cmd ไม่มีสิทธิ์เขียนปลายทาง</td><td>ให้สิทธิ์เขียนที่ปลายทาง</td></tr>
+<tr><td><code>Mirrored snapshot checksum does not match</code> <span class="tag next">รุ่นถัดไป</span></td><td>คัดลอกแล้วไฟล์ไม่ตรง (ดิสก์/เครือข่ายมีปัญหา)</td><td>ตรวจปลายทาง ระบบลองใหม่ใน 5 นาที</td></tr>
+</table>
+
+<h2>4. Recovery (RECOVERY.cmd)</h2>
+<table>
+<tr><th>ข้อความ</th><th>สาเหตุ</th><th>วิธีแก้</th></tr>
+<tr><td><code>IT authorization required</code> / <code>Restore permission required</code></td><td>Key ผิด หรือใช้ Phil key กับขั้นที่ต้องใช้ IT key</td><td>ใช้ <code>PDCA_IT_KEY</code></td></tr>
+<tr><td><code>Snapshot checksum does not match</code></td><td>Backup ชุดนั้นเสียหาย</td><td>เลือก Snapshot อื่น</td></tr>
+<tr><td><code>Restore is still held</code></td><td>Restore ยังไม่สำเร็จ หรือล้มเหลว</td><td>ดู <code>restore.json</code> ใน Stage และ Restore ใหม่</td></tr>
+<tr><td><code>Audit has advanced; reconcile again before preparing</code></td><td>มีการแก้ไขหลัง Restore</td><td>ทำ Restore ใหม่ (ควรปิดระบบก่อน)</td></tr>
+<tr><td><code>Candidate differs from live data … use explicit ACTIVATE-RECOVERY …</code></td><td>ข้อมูลจริงมีการเขียนใหม่หลัง Candidate หรืออ่านไม่ได้</td><td>ถ้าต้องการเก็บข้อมูลใหม่ ให้ Restore ใหม่ ใช้ ACTIVATE-RECOVERY เมื่อ IT อนุมัติ Recovery Point แล้วเท่านั้น</td></tr>
+<tr><td><code>No previous database to roll back to</code></td><td>ยังไม่เคย ACTIVATE</td><td>ไม่ต้อง ROLLBACK</td></tr>
+<tr><td>ROLLBACK ถูกปฏิเสธเพราะมีการแก้ไขหลัง ACTIVATE</td><td>ป้องกันงานใหม่หาย</td><td>ห้ามบังคับ ติดต่อ Engineering</td></tr>
+<tr><td><code>Active DB pointer exists: ADOPT refused</code></td><td>ระบบ ADOPT แล้ว</td><td>ปกติ ห้าม ADOPT ซ้ำ</td></tr>
+</table>
+</body>
+</html>

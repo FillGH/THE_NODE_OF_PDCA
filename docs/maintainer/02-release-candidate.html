@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M2 สร้างและออก Release Candidate | คู่มือ Maintainer</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2b5c8a;padding-bottom:6px}h2{margin-top:1.8em;color:#2b5c8a}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#edf2f7}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2b5c8a;background:#f0f5fa;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ Maintainer</a><a href="01-architecture.html">M1</a><a href="03-testing.html">M3</a><a href="04-handover.html">M4</a></nav>
+<h1>M2 · สร้างและออก Release Candidate</h1>
+<div class="box stop">ทุกขั้นที่ออกนอกเครื่อง (Push branch, Push tag, Merge, Release, Deployment) ต้องได้รับอนุมัติจาก Owner <b>แยกเป็นรายครั้ง</b> ตาม AGENTS.md การอนุมัติครั้งหนึ่งไม่ครอบคลุมครั้งถัดไป</div>
+
+<h2>1. ขั้นตอน</h2>
+<table>
+<tr><th>#</th><th>ขั้น</th><th>รายละเอียด</th></tr>
+<tr><td>1</td><td>เตรียม Source</td><td>Branch จาก Base ที่ยอมรับแล้ว · บันทึก Expected results ใน PROJECT.md <b>ก่อน</b>ทดสอบ · ทดสอบใน Sandbox (<a href="03-testing.html">M3</a>) · Commit</td></tr>
+<tr><td>2</td><td>Owner อนุมัติ</td><td>ชื่อ RC (เช่น <code>NV-EC01-RC2</code>), การ Push tag และการรัน CI</td></tr>
+<tr><td>3</td><td>สร้าง Tag</td><td><code>git tag -a nv-ec01-rc2 &lt;commit&gt; -m "…"</code> (annotated)</td></tr>
+<tr><td>4</td><td>Push</td><td>Push branch ก่อน (ไม่ trigger CI) แล้ว Push tag: <code>git push origin refs/tags/nv-ec01-rc2:refs/tags/nv-ec01-rc2</code> ตรวจ <code>git ls-remote</code> ว่า tag ชี้ commit ที่ถูก และ <code>main</code> ไม่เปลี่ยน</td></tr>
+<tr><td>5</td><td>CI</td><td>Tag <code>nv-ec01-rc*</code> trigger 2 workflow: <code>direct-ip-regression.yml</code> (Regression บน Windows Server 2022 + F-07) และ <code>direct-prebuilt.yml</code> (Build + clean-target บน Node 24.11.0 และ 24.14.1 พร้อม Private NIC จริง)</td></tr>
+<tr><td>6</td><td>บันทึกผล</td><td>Run ID, ผลแต่ละ Job, บรรทัด <code>Direct ARCHIVE BUILT: … sha256=…</code>, Artifact ID/digest/วันหมดอายุ ลง PROJECT.md</td></tr>
+<tr><td>7</td><td>ดาวน์โหลดและตรวจ</td><td>ดูด้านล่าง เก็บไว้นอก Repository พร้อม Hash index</td></tr>
+<tr><td>8</td><td>ส่ง IT</td><td>ส่ง Artifact + SHA-256 ทั้งสองชั้น + คู่มือ <a href="../it/index.html">IT</a> · IT ทำ Checklist ใน PROJECT.md</td></tr>
+</table>
+
+<h2>2. ดาวน์โหลด Artifact</h2>
+<pre>gh run view &lt;run-id&gt; --json jobs,conclusion,headSha
+gh api repos/FillGH/THE_NODE_OF_PDCA/actions/runs/&lt;run-id&gt;/artifacts --jq '.artifacts[] | [.id,.name,.digest,.expires_at] | @tsv'
+gh api repos/FillGH/THE_NODE_OF_PDCA/actions/artifacts/&lt;artifact-id&gt;/zip &gt; Direct-Candidate-NOT-RELEASE.zip
+Get-FileHash Direct-Candidate-NOT-RELEASE.zip    # ต้องเท่ากับ digest
+gh run view &lt;run-id&gt; --log &gt; run-&lt;run-id&gt;.log</pre>
+<ul>
+<li>ถือว่าไฟล์ที่ดาวน์โหลดเป็นข้อมูลที่ไม่น่าเชื่อถือ แตกลง Folder ใหม่ และ<b>ไม่รัน</b>บนเครื่องพัฒนา</li>
+<li>Artifact <code>Direct-Candidate-NOT-RELEASE</code> หมดอายุใน 14 วัน (<code>Direct-QA-harness</code> 7 วัน) ต้องย้ายเข้า Software Archive ก่อนหมดอายุ</li>
+</ul>
+
+<h2>3. โครงสร้างชุดส่งมอบ</h2>
+<pre>PDCA.zip            Application (Stage จาก package.mjs --direct + DEPLOYMENT_MANIFEST.json)
+README4IT.html      คู่มือย่อ (มี DELIVERY metadata)
+SETUP.cmd
+_support\launcher.mjs   const DELIVERY = {"source":"&lt;commit&gt;","zip":"PDCA.zip"};
+_support\START.cmd, RECOVERY.cmd</pre>
+<div class="box warn"><code>launcher.mjs</code> ถูกฝัง <code>source</code> ของรุ่นที่สร้าง ระบบที่ติดตั้งจะเปิดเฉพาะ Application ที่ <code>sourceCommit</code> ตรงกัน การอัปเดตจึงต้องสลับ <code>Maintenance\launcher.mjs</code> คู่กับ <code>Application\</code> เสมอ (<a href="../../deployment/PREBUILT_WINDOWS.md">PREBUILT_WINDOWS.md หัวข้อ 6</a>)</div>
+
+<h2>4. ตัวอย่างจริง: NV-EC01-RC1</h2>
+<table>
+<tr><th>รายการ</th><th>ค่า</th></tr>
+<tr><td>Tag / commit</td><td><code>nv-ec01-rc1</code> (object <code>277fa65</code>) → <code>c3ff60ce041e17e67e2886bbb959905a5cc71c0b</code></td></tr>
+<tr><td>CI</td><td>Run <code>50499316576</code> (prebuilt) และ <code>50499316595</code> (regression) success</td></tr>
+<tr><td>Artifact</td><td><code>17313977081</code> digest <code>f1789fdf…279d</code> หมดอายุ 2027-01-02</td></tr>
+<tr><td>PDCA.zip</td><td><code>153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58</code> (6,898 ไฟล์)</td></tr>
+</table>
+
+<h2>5. ข้อควรระวังสำหรับ RC ถัดไป</h2>
+<ul>
+<li>รุ่นถัดไปมี Setup Temp guard ตรวจ <code>TEMP</code>/<code>TMP</code>/<code>%LOCALAPPDATA%\Temp</code>/<code>%SystemRoot%\Temp</code> CI clean-target ใช้ <code>RUNNER_TEMP</code> ซึ่งปกติไม่อยู่ใต้ <code>TEMP</code> ของ Runner แต่ยังไม่ได้รันยืนยันใน CI ถ้า Double-click/Guided setup ล้มด้วยข้อความ Temp ให้ตรวจ Path ใน Log ก่อนแก้</li>
+<li>Package ของรุ่นถัดไปรวม <code>docs/it/</code> และ <code>verify.mjs</code> ต้องการ <code>docs/it/index.html</code></li>
+</ul>
+</body>
+</html>

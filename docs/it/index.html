@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE NODE OF PDCA | คู่มือ IT</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2f6f4f;padding-bottom:6px}h2{margin-top:1.8em;color:#2f6f4f}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#eef2f0}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2f6f4f;background:#f2f8f4;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+.tag{display:inline-block;font-size:.8em;padding:1px 8px;border-radius:10px;background:#e2e8f0;margin-left:6px}.next{background:#feebc8}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ IT</a><a href="01-install.html">A1</a><a href="02-operations.html">A2</a><a href="03-backup-restore.html">A3</a></nav>
+<h1>THE NODE OF PDCA · คู่มือ IT</h1>
+<p>ชุดคู่มือ Offline สำหรับ IT ที่ดูแลเครื่อง Host ในโรงงาน ใช้ภาษาไทยปนคำศัพท์อังกฤษตามหน้าจอจริง เปิดด้วย Browser ได้โดยไม่ต้องต่อ Internet</p>
+
+<h2>ใช้กับรุ่นไหน</h2>
+<table>
+<tr><th>รุ่น</th><th>สถานะ</th><th>ใช้ส่วนใดของคู่มือ</th></tr>
+<tr><td><b>NV-EC01-RC1</b><br>source <code>c3ff60c</code></td><td>Release Candidate ที่ส่งมอบแล้ว (Engineering accepted; ยังไม่ใช่ Release)</td><td>ใช้ได้ทุกหัวข้อ ยกเว้นส่วนที่ติดป้าย <span class="tag next">รุ่นถัดไป</span></td></tr>
+<tr><td><b>รุ่นถัดไป</b><br>branch <code>dev/nv-ec01-doc01</code></td><td>ยังไม่มี Package; ต้องอนุมัติสร้าง RC ใหม่และรัน CI ก่อน</td><td>ทุกหัวข้อ รวม Setup Temp guard และ Backup mirror</td></tr>
+</table>
+<p>ตรวจรุ่นที่ติดตั้งอยู่ได้จาก <code>Application\DEPLOYMENT_MANIFEST.json</code> ค่า <code>sourceCommit</code></p>
+
+<h2>เอกสาร</h2>
+<table>
+<tr><th>#</th><th>เอกสาร</th><th>ใช้เมื่อ</th></tr>
+<tr><td>A1</td><td><a href="01-install.html">ติดตั้งครั้งแรก</a></td><td>เตรียมเครื่อง, IP/Port, Extract และรัน SETUP.cmd</td></tr>
+<tr><td>A2</td><td><a href="02-operations.html">Runbook งานประจำ</a></td><td>เปิด/ปิดระบบ, ตรวจ Status และ Log, ตารางงานรายวัน/สัปดาห์/เดือน</td></tr>
+<tr><td>A3</td><td><a href="03-backup-restore.html">Backup และ Restore</a></td><td>เข้าใจ Backup, ตั้ง Backup mirror, กู้ข้อมูล</td></tr>
+<tr><td>A4</td><td><a href="04-restore-drill.html">Checklist ซ้อม Restore และวัด RPO/RTO</a></td><td>ซ้อมกู้ข้อมูลตามรอบ และพิมพ์เป็นแบบฟอร์ม</td></tr>
+<tr><td>A5</td><td><a href="05-troubleshooting.html">ตารางแก้ปัญหา</a></td><td>เจอข้อความ STOP หรือ Error</td></tr>
+<tr><td>A6</td><td><a href="06-security.html">ความปลอดภัยและ Key</a></td><td>เก็บ Key, กำหนดสิทธิ์ Folder, เครือข่าย</td></tr>
+<tr><td>—</td><td><a href="../../deployment/PREBUILT_WINDOWS.md">อัปเดตเฉพาะ Application และถอยกลับ</a> (หัวข้อ 6)</td><td>เปลี่ยนรุ่นแอปโดยไม่แตะข้อมูล</td></tr>
+<tr><td>—</td><td><a href="../../README4IT.html">README4IT</a> (สำเนาอยู่ที่ <code>Maintenance\README4IT.html</code>)</td><td>สรุปการติดตั้งแบบย่อ</td></tr>
+</table>
+<p>เมื่อติดตั้งแล้ว เอกสารชุดนี้อยู่ที่ <code>Application\docs\it\index.html</code> <span class="tag next">รุ่นถัดไป</span> ส่วน RC1 ให้เปิดจาก Repository หรือสำเนาที่ Engineering ส่งให้</p>
+
+<h2>ข้อห้ามหลัก</h2>
+<div class="box stop">
+<ul>
+<li>ห้ามใช้ <code>SETUP.cmd</code> กับระบบที่ติดตั้งแล้ว ข้อมูลเดิม หรือการอัปเดต</li>
+<li>ห้ามลบ ย้าย หรือคัดลอกไฟล์ใน <code>Data\</code> ขณะระบบเปิดอยู่ และห้ามแก้ <code>active-db.json</code> เอง</li>
+<li>ห้าม ADOPT ซ้ำ หรือ Seed ซ้ำ</li>
+<li>ห้ามส่ง Key, ไฟล์ <code>host.env</code>, Backup หรือ Log ทาง Email/Chat</li>
+<li>เมื่อเจอ STOP ให้เก็บข้อความไว้ (ไม่รวม Key) แล้วดู <a href="05-troubleshooting.html">A5</a> ห้ามลบข้อมูลเพื่อให้ผ่าน</li>
+</ul>
+</div>
+
+<h2>ขอบเขตการใช้งาน</h2>
+<p>ตามที่ระบุใน README4IT: ใช้กับเครื่องและเครือข่ายที่ IT อนุมัติเท่านั้น HTTP ไม่เข้ารหัส และ Display Name ไม่ใช่การยืนยันตัวตน การใช้งาน Production, ข้อมูลจริง และ Official Pilot ต้องได้รับการอนุมัติจาก Owner และ IT แยกต่างหาก</p>
+</body>
+</html>

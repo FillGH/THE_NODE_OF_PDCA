@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M4 รับงานต่อ | คู่มือ Maintainer</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2b5c8a;padding-bottom:6px}h2{margin-top:1.8em;color:#2b5c8a}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#edf2f7}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2b5c8a;background:#f0f5fa;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ Maintainer</a><a href="01-architecture.html">M1</a><a href="02-release-candidate.html">M2</a><a href="03-testing.html">M3</a></nav>
+<h1>M4 · รับงานต่อ</h1>
+
+<h2>1. เริ่มต้น</h2>
+<pre>git clone -b dev/nv-ec01-doc01 https://github.com/FillGH/THE_NODE_OF_PDCA.git
+cd THE_NODE_OF_PDCA
+git fetch --tags</pre>
+<ol>
+<li>อ่าน <code>AGENTS.md</code> (กฎการทำงาน, การอนุมัติ, หลักฐาน)</li>
+<li>อ่านตาราง Checkpoint ต้น <code>PROJECT.md</code> และหัวข้อล่าสุดท้ายไฟล์</li>
+<li>ตรวจว่า Checkpoint ตรงกับ Repository จริง (Branch, HEAD, Tag) ก่อนแก้อะไร ถ้าไม่ตรง ให้หยุดและแจ้ง Owner</li>
+</ol>
+
+<h2>2. Ref และ Tag ที่ต้องรู้</h2>
+<table>
+<tr><th>Ref</th><th>ความหมาย</th></tr>
+<tr><td><code>main</code> (<code>edd8d98</code>)</td><td>ยังไม่ได้ Merge งาน NV-EC01 ห้าม Merge โดยไม่ได้รับอนุมัติ</td></tr>
+<tr><td><code>nv-ec01-rc1</code> → <code>c3ff60c</code></td><td>Release Candidate ที่ส่งมอบ IT (Engineering accepted, ยังไม่ใช่ Release)</td></tr>
+<tr><td><code>dev/nv-ec01-wp05</code></td><td>บันทึก WP-05 และการรับรอง RC1</td></tr>
+<tr><td><code>dev/nv-ec01-doc01</code></td><td>คู่มือนี้ + Setup Temp guard + Backup mirror (ยังไม่มี Package)</td></tr>
+<tr><td><code>57c5486</code></td><td>รุ่นที่ติดตั้งก่อน NV-EC01 (Baseline สำหรับเทียบและการอัปเดต)</td></tr>
+</table>
+<p>Ref ที่ต้องป้องกัน (ห้ามแก้หรือ Force push) บันทึกไว้ใน PROJECT.md</p>
+
+<h2>3. หลักฐาน</h2>
+<ul>
+<li>หลักฐาน Runtime ของแต่ละ WP อยู่นอก Repository บนเครื่องของ Lead (<code>D:\Nexus-*</code>) <b>Clone จะไม่ได้ไฟล์เหล่านี้</b> ต้องขอสำเนาจาก Software Archive</li>
+<li>Artifact ของ CI อยู่บน GitHub ชั่วคราว (14 วัน) สำเนาที่ตรวจแล้วของ RC1 อยู่ที่ <code>D:\Nexus-WP05\CI</code></li>
+<li>PROJECT.md บันทึก Path, Hash และผลของทุกรอบ</li>
+</ul>
+
+<h2>4. งานที่ยังค้าง (ดูรายละเอียดใน PROJECT.md)</h2>
+<ul>
+<li>Gate: G-01 FAIL, G-02 และ G-03 UNCONFIRMED, Q01-A FAIL</li>
+<li>หลักฐานบนเครื่องโรงงาน: Private NIC, F-07, Restore drill (RPO/RTO) และการซ้อมอัปเดตตาม PREBUILT_WINDOWS.md หัวข้อ 6</li>
+<li>DEFER: WP-02B 1–4 และคลิก Navigation ถูกทิ้งระหว่างคืนสิทธิ์แก้ไข</li>
+<li>Backlog ยังเป็น PROPOSED และยังไม่ได้ตัดสินเลขรุ่นอย่างเป็นทางการ</li>
+<li>DOC-01: ต้องอนุมัติสร้าง RC ใหม่ถ้าต้องการส่ง Setup Temp guard และ Backup mirror ให้ IT</li>
+</ul>
+
+<h2>5. สิ่งที่ห้ามทำ</h2>
+<div class="box stop">
+<ul>
+<li>ห้าม Push, Merge, Release หรือ Deployment โดยไม่ได้รับอนุมัติเฉพาะครั้ง</li>
+<li>ห้าม Force push, Rebase หรือ Reset Ref ที่ป้องกัน</li>
+<li>ห้ามเปลี่ยน Schema หรือ Dependency โดยไม่ได้รับอนุมัติ</li>
+<li>ห้ามแก้ Expected results หรือผล FAIL/BLOCKED ในอดีต</li>
+<li>ห้ามใช้ข้อมูลจริงในการทดสอบ</li>
+</ul>
+</div>
+</body>
+</html>

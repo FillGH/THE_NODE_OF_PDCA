@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1 แผนที่ระบบ | คู่มือ Maintainer</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2b5c8a;padding-bottom:6px}h2{margin-top:1.8em;color:#2b5c8a}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#edf2f7}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2b5c8a;background:#f0f5fa;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ Maintainer</a><a href="02-release-candidate.html">M2</a><a href="03-testing.html">M3</a><a href="04-handover.html">M4</a></nav>
+<h1>M1 · แผนที่ระบบ</h1>
+
+<h2>1. ภาพรวม</h2>
+<ul>
+<li>Node.js 24 อย่างเดียว ใช้ <code>node:sqlite</code> ที่มากับ Node (ไม่มี Database server)</li>
+<li>Dependency runtime มี 2 ตัว: <code>exceljs</code> และ <code>pdfkit</code> (ใช้ Export) ล็อกด้วย <code>package-lock.json</code> ห้ามเพิ่มหรือเปลี่ยนโดยไม่ได้รับอนุมัติ</li>
+<li>Frontend เป็น HTML/CSS/JavaScript ล้วนใน <code>web/</code> ไม่มี Build step</li>
+<li>Host เดียวต่อชุดข้อมูล (single writer) ผู้ใช้หลายคนเข้าผ่าน Browser ในเครือข่ายภายใน</li>
+</ul>
+<pre>Browser (web/*) ──HTTP──▶ src/server.js ──▶ src/store.js ──▶ Workspace SQLite
+                                         └──▶ src/audit.js ──▶ Audit SQLite (append-only ledger)
+              src/recovery.js (worker thread) ──▶ Data\backups\&lt;id&gt; ──▶ Backup mirror (ถ้าตั้ง)
+IT ──RECOVERY.cmd──▶ tools/recovery/recovery-menu.ps1 ──▶ src/ops.js ──▶ src/active-db.js (Pointer)</pre>
+
+<h2>2. โครงสร้างโค้ด</h2>
+<table>
+<tr><th>ตำแหน่ง</th><th>หน้าที่</th></tr>
+<tr><td><code>src/server.js</code></td><td>HTTP API, ไฟล์ Static, <code>startHost</code> (เปิด Store, เริ่ม Backup scheduler, Operations log)</td></tr>
+<tr><td><code>src/store.js</code></td><td>ข้อมูล Workspace: บันทึกพร้อม Revision, History, Trash, รูป, Action Center/Yokoten queries, Reconcile</td></tr>
+<tr><td><code>src/audit.js</code></td><td>Audit ledger และ Witness ที่ผูก Workspace กับ Audit ให้ตรงกัน</td></tr>
+<tr><td><code>src/collaboration.js</code></td><td>Lease/การแก้ไขพร้อมกันหลายคน</td></tr>
+<tr><td><code>src/exports.js</code></td><td>Export JSON/XLSX/PDF</td></tr>
+<tr><td><code>src/recovery.js</code></td><td>Snapshot, Restore, Prepare, Backup scheduler (2 ชม./ลองใหม่ 5 นาที/เก็บ 30 วัน), Backup mirror</td></tr>
+<tr><td><code>src/active-db.js</code></td><td>Active DB Pointer: ADOPT, ACTIVATE, ROLLBACK, Status, Deletion Audit</td></tr>
+<tr><td><code>src/ops.js</code></td><td>IT CLI และ <code>operationsConfig</code> (รวม Path, Key, Mirror)</td></tr>
+<tr><td><code>src/network-config.js</code></td><td>Direct LAN: ตรวจ Private IPv4 ของเครื่อง, Path ทั้งหมดต้องอยู่ใต้ <code>PDCA_DATA_ROOT</code></td></tr>
+<tr><td><code>src/host-exclusion.js</code></td><td>Lease กัน Host/Maintenance ทำงานซ้อนกัน</td></tr>
+<tr><td><code>web/</code></td><td>หน้าเว็บ: <code>workspaces.js</code> (หน้า Workspace/Navigation), <code>canvas.js</code>, <code>action-center.js</code>, <code>yokoten.js</code>, <code>autosave.js</code>, <code>session.js</code> ฯลฯ</td></tr>
+<tr><td><code>tools/onboarding/</code></td><td><code>SETUP.cmd</code>, <code>START.cmd</code>, <code>RECOVERY.cmd</code> และ <code>launcher.mjs</code> (ตัวที่ IT ใช้จริง)</td></tr>
+<tr><td><code>tools/direct/</code></td><td><code>host.mjs</code> setup/diagnose/start สำหรับ Direct LAN</td></tr>
+<tr><td><code>tools/recovery/</code></td><td>เมนู Recovery (PowerShell)</td></tr>
+<tr><td><code>tools/prebuilt/</code></td><td><code>package.mjs</code> (สร้าง Stage), <code>verify.mjs</code> (ตรวจ Manifest)</td></tr>
+<tr><td><code>tools/qa/</code></td><td>Harness สำหรับ CI/Browser (ไม่อยู่ใน Package)</td></tr>
+<tr><td><code>demo/</code></td><td>Seed ข้อมูลสมมติที่ Setup ใช้</td></tr>
+<tr><td><code>test/</code></td><td>ชุดทดสอบ <code>node:test</code> (ดู <a href="03-testing.html">M3</a>)</td></tr>
+<tr><td><code>docs/it/</code>, <code>docs/maintainer/</code></td><td>คู่มือ HTML (IT อยู่ใน Package, Maintainer ไม่อยู่)</td></tr>
+</table>
+
+<h2>3. Invariant ที่ห้ามทำลาย</h2>
+<table>
+<tr><th>Invariant</th><th>บังคับที่</th></tr>
+<tr><td>Workspace และ Audit ต้องเป็นคู่ที่ตรงกัน (Witness/cut) ไม่ตรงกัน = ไม่เปิด</td><td><code>audit.js</code>, <code>active-db.js</code> <code>inspectActivePair</code></td></tr>
+<tr><td>Pointer เป็นตัวเลือกคู่ไฟล์ ไม่มี Pointer ในโหมด Managed = ไม่เปิด (fail closed)</td><td><code>active-db.js</code></td></tr>
+<tr><td>ACTIVATE/ROLLBACK/ADOPT ทำเมื่อ Host หยุดเท่านั้น</td><td><code>withStoppedServer</code> + <code>host-exclusion.js</code></td></tr>
+<tr><td>Path ข้อมูลทั้งหมดอยู่ใต้ <code>PDCA_DATA_ROOT</code> ไม่ผ่าน Symlink/Junction/Hard link</td><td><code>network-config.js</code> <code>pathUnderRoot</code></td></tr>
+<tr><td>Snapshot ใช้ได้เมื่อ SHA-256 และ cut ตรง Manifest</td><td><code>recovery.js</code> <code>readSnapshot</code></td></tr>
+<tr><td>Mirror ไม่สร้าง Root เอง และลบเฉพาะชื่อแบบ Snapshot ID</td><td><code>recovery.js</code> <code>mirrorSnapshots</code></td></tr>
+<tr><td>ไม่มี Schema migration ใน NV-EC01 (Schema เท่ากับรุ่นที่ติดตั้ง)</td><td>Review + WP-04 U-5</td></tr>
+<tr><td><code>launcher.mjs</code> ที่ติดตั้งยอมเปิดเฉพาะ <code>sourceCommit</code> ของตัวเอง</td><td><code>DELIVERY</code> metadata ใน <code>launcher.mjs</code></td></tr>
+</table>
+
+<h2>4. จุดเสี่ยงเมื่อแก้</h2>
+<ul>
+<li><b>Save/Revision/Lease</b> (<code>store.js</code>, <code>collaboration.js</code>, <code>web/autosave.js</code>): กระทบ AC-S04 ข้อมูลหาย/บันทึกทับ ต้องรัน HTTP concurrency และ Browser QA</li>
+<li><b>Recovery/Pointer</b>: กระทบความสามารถกู้ข้อมูล ต้องรัน <code>recovery-operator</code>, <code>build4</code>, <code>backup-mirror</code></li>
+<li><b>Navigation ขณะคืนสิทธิ์แก้ไข</b> (<code>web/workspaces.js</code> <code>navigate</code> ระหว่าง <code>busy</code>): คลิกถูกทิ้ง เป็น DEFER ที่บันทึกใน PROJECT.md</li>
+<li><b>Packaging/launcher</b>: ทุกการเปลี่ยน <code>tools/onboarding</code> ต้องผ่าน CI clean-target (Double-click, Guided setup)</li>
+</ul>
+</body>
+</html>

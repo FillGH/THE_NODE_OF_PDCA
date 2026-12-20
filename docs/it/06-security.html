@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A6 ความปลอดภัยและ Key | คู่มือ IT</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2f6f4f;padding-bottom:6px}h2{margin-top:1.8em;color:#2f6f4f}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#eef2f0}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2f6f4f;background:#f2f8f4;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+.tag{display:inline-block;font-size:.8em;padding:1px 8px;border-radius:10px;background:#e2e8f0;margin-left:6px}.next{background:#feebc8}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ IT</a><a href="01-install.html">A1</a><a href="03-backup-restore.html">A3</a><a href="05-troubleshooting.html">A5</a></nav>
+<h1>A6 · ความปลอดภัยและ Key</h1>
+
+<h2>1. Key</h2>
+<table>
+<tr><th>Key</th><th>อยู่ที่</th><th>ใช้ทำอะไร</th></tr>
+<tr><td><code>PDCA_IT_KEY</code></td><td><code>Configuration\host.env</code> (Setup สร้างแบบสุ่ม)</td><td>ทุกเมนูใน RECOVERY.cmd: Status, List Backup, Restore, Prepare, ACTIVATE, ROLLBACK, ADOPT, Backup ด้วยตนเอง</td></tr>
+<tr><td><code>PDCA_PHIL_KEY</code></td><td><code>Configuration\host.env</code></td><td>เฉพาะ Restore to staging (เมนู 4) ซึ่งไม่แตะข้อมูลจริง</td></tr>
+</table>
+<ul>
+<li>ผู้ใช้งานทั่วไป<b>ไม่ต้องใช้ Key</b> ในการทำงานประจำวัน</li>
+<li>ห้ามส่ง Key ทาง Email, Chat หรือภาพหน้าจอ ห้ามจดไว้ใน Log หรือ Ticket</li>
+<li>RECOVERY.cmd ไม่แสดงตัวอักษรตอนพิมพ์ Key และลบออกจากหน่วยความจำเมื่อออก</li>
+<li>ถ้าใช้คำสั่ง PowerShell ใน A3 ให้ <code>Remove-Item Env:PDCA_OPERATOR_KEY</code> ทุกครั้ง และปิดหน้าต่างหลังใช้</li>
+<li>ยังไม่มีขั้นตอนเปลี่ยน Key ที่ทดสอบแล้ว ถ้าสงสัยว่า Key รั่ว ให้จำกัดการเข้าถึงเครื่อง Host แล้วติดต่อ Engineering</li>
+</ul>
+
+<h2>2. สิทธิ์ Folder (NTFS ACL)</h2>
+<p>ปรับตาม IT policy หลักการคือให้สิทธิ์น้อยที่สุด:</p>
+<table>
+<tr><th>Folder</th><th>Windows user ที่รัน START.cmd</th><th>IT</th><th>ผู้ใช้อื่นบนเครื่อง</th></tr>
+<tr><td><code>Configuration\</code></td><td>อ่าน</td><td>อ่าน/เขียน</td><td>ไม่มีสิทธิ์</td></tr>
+<tr><td><code>Data\</code></td><td>อ่าน/เขียน</td><td>อ่าน/เขียน</td><td>ไม่มีสิทธิ์</td></tr>
+<tr><td><code>Application\</code>, <code>Maintenance\</code></td><td>อ่าน/รัน</td><td>อ่าน/เขียน (ตอนอัปเดต)</td><td>ไม่มีสิทธิ์หรืออ่านอย่างเดียว</td></tr>
+<tr><td>ปลายทาง Backup mirror <span class="tag next">รุ่นถัดไป</span></td><td>อ่าน/เขียน</td><td>อ่าน/เขียน</td><td>ไม่มีสิทธิ์</td></tr>
+</table>
+<p>ดูสิทธิ์ปัจจุบัน: <code>icacls "D:\Apps\THE NODE OF PDCA\Configuration"</code></p>
+<div class="box warn">Backup, Mirror, <code>operations.jsonl</code> และไฟล์ใน <code>Data\</code> <b>ไม่ได้เข้ารหัส</b> ใครที่อ่านได้จะเห็นข้อมูลทั้งหมด ห้ามคัดลอกไปเครื่องหรือบริการที่ไม่ได้รับอนุมัติ</div>
+
+<h2>3. เครือข่าย</h2>
+<ul>
+<li>ระบบรับการเชื่อมต่อเฉพาะ IP และ Port ที่กำหนด ผ่าน HTTP ซึ่ง<b>ไม่เข้ารหัส</b></li>
+<li>Display Name ที่ผู้ใช้กรอกไม่ใช่การยืนยันตัวตน</li>
+<li>เปิด Firewall เฉพาะ Port นี้ เฉพาะวงเครือข่ายที่อนุมัติ ห้ามเปิด Guest, VPN หรือ Internet และห้ามใช้ <code>0.0.0.0</code></li>
+<li>ห้ามปิด Firewall หรือเปลี่ยน Policy เพื่อให้ระบบใช้งานได้ ถ้า IT กำหนดว่าต้องใช้ TLS ให้หยุดและแจ้ง Owner</li>
+</ul>
+
+<h2>4. เครื่อง Host</h2>
+<ul>
+<li>ติดตั้ง Node.js และ Windows patch ตาม IT policy</li>
+<li>ใช้หน้าต่าง Console ที่ไม่มีตัวแปร <code>PDCA_*</code> ระบบจะปฏิเสธถ้ามี</li>
+<li>ตรวจว่าไฟล์ใน <code>Application\</code> ไม่ถูกแก้ด้วย <code>node "R\Application\tools\prebuilt\verify.mjs" "R\Application"</code> ผลต้องเป็น <code>PREBUILT VERIFY PASS</code> Setup ตรวจให้ตอนติดตั้ง แต่ START.cmd ไม่ได้ตรวจทุกครั้ง (ตรวจเฉพาะ <code>sourceCommit</code>) ให้รันเองหลังอัปเดตหรือเมื่อสงสัย</li>
+<li>เก็บชุดส่งมอบและค่า SHA-256 ไว้ใน Software Archive เพื่อใช้ตรวจและถอยรุ่น</li>
+</ul>
+</body>
+</html>

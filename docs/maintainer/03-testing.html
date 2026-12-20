@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M3 การทดสอบ | คู่มือ Maintainer</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:16px 20px 48px;color:#1f2933}
+h1{font-size:1.6em;border-bottom:3px solid #2b5c8a;padding-bottom:6px}h2{margin-top:1.8em;color:#2b5c8a}h3{margin-top:1.3em}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #c5ccd3;padding:6px 8px;vertical-align:top;text-align:left}th{background:#edf2f7}
+code,pre{font-family:Consolas,monospace;background:#f3f4f6;border-radius:4px}code{padding:1px 4px}pre{padding:10px;overflow:auto;white-space:pre-wrap}
+.box{border-left:5px solid #2b5c8a;background:#f0f5fa;padding:8px 12px;margin:12px 0}.warn{border-color:#b7791f;background:#fffaf0}.stop{border-color:#c53030;background:#fff5f5}
+nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
+@media print{nav{display:none}body{max-width:none}}
+</style>
+</head>
+<body>
+<nav><a href="index.html">คู่มือ Maintainer</a><a href="01-architecture.html">M1</a><a href="02-release-candidate.html">M2</a><a href="04-handover.html">M4</a></nav>
+<h1>M3 · การทดสอบ</h1>
+
+<h2>1. รันชุดทดสอบ</h2>
+<pre>npm ci                      # ติดตั้งตาม package-lock.json เท่านั้น
+node --test --test-concurrency=1 test/*.test.js</pre>
+<ul>
+<li>ใช้ Node 24 (CI ใช้ 24.14.1 สำหรับ Regression และ 24.11.0/24.14.1 สำหรับ clean-target)</li>
+<li>บางชุดรันเฉพาะ Windows (เช่น <code>setup-temp</code>, Launcher) และ DIRECT-06/07/12 ต้องมี Private IPv4 จริงบนเครื่อง ถ้าไม่มีจะ <code>SKIP</code></li>
+<li>ทดสอบใช้ข้อมูลสมมติใน Folder ชั่วคราวเท่านั้น ห้ามชี้ไปที่ข้อมูลจริง</li>
+</ul>
+
+<h2>2. ชุดทดสอบ</h2>
+<table>
+<tr><th>ไฟล์</th><th>ครอบคลุม</th></tr>
+<tr><td><code>store.test.js</code>, <code>autosave.test.js</code>, <code>collaboration.test.js</code></td><td>Store, Revision, Autosave, Lease/แก้ไขพร้อมกัน</td></tr>
+<tr><td><code>build3.test.js</code>, <code>polish.test.js</code></td><td>Export และพฤติกรรม UI/Server ทั่วไป</td></tr>
+<tr><td><code>build4.test.js</code>, <code>recovery-operator.test.js</code></td><td>Snapshot, Restore, Prepare, ACTIVATE, ROLLBACK, Backup scheduler</td></tr>
+<tr><td><code>backup-mirror.test.js</code></td><td>Backup mirror: ค่า Config, คัดลอก/ตรวจ, ล้มเหลวแล้วลองใหม่, Prune, Status, กู้จาก Mirror</td></tr>
+<tr><td><code>direct-lan.test.js</code>, <code>laptop-lan.test.js</code></td><td>Direct LAN, Path rules, Private NIC (DIRECT-06/07/12)</td></tr>
+<tr><td><code>it-guide.test.js</code>, <code>setup-temp.test.js</code></td><td>README4IT, Launcher, Setup Temp guard</td></tr>
+<tr><td><code>docs.test.js</code></td><td>คู่มือ HTML: Offline-safe, ลิงก์ภายใน, ชื่อค่าตรงกับโค้ด</td></tr>
+<tr><td><code>wp01-*.test.js</code>, <code>wp02.test.js</code>, <code>wp03.test.js</code></td><td>Metrics, Action Center, Yokoten (AC01, AC05, AC07)</td></tr>
+</table>
+<p>Browser QA อยู่ใน <code>tools/qa/</code> (Edge, ต้องมี Host ทำงาน) และ F-07 load ใช้ <code>tools/qa/f07-representative.mjs</code></p>
+
+<h2>3. CI</h2>
+<table>
+<tr><th>Workflow</th><th>Trigger</th><th>สิ่งที่ทำ</th></tr>
+<tr><td><code>direct-ip-regression.yml</code></td><td>Push branch <code>codex/direct-private-ip-implementation</code>, tag <code>nv-ec01-rc*</code>, manual</td><td>Regression ทั้งชุด + F-07 representative เมื่อแก้ <code>src/</code></td></tr>
+<tr><td><code>direct-prebuilt.yml</code></td><td>Branch เดียวกัน (ตาม paths), tag <code>nv-ec01-rc*</code></td><td>Build ชุดส่งมอบ + clean-target ติดตั้งจริงบน Private NIC</td></tr>
+</table>
+<p>Push branch อื่น (เช่น <code>dev/nv-ec01-*</code>) <b>ไม่</b> trigger CI</p>
+
+<h2>4. Sandbox ในเครื่อง</h2>
+<ul>
+<li>งาน NV-EC01 ทดสอบ Runtime ใน Windows Sandbox (profile เดียวกันทุกรอบ: Input อ่านอย่างเดียว, Output ว่างก่อนเริ่ม, Loopback only)</li>
+<li>Runner และหลักฐานอยู่<b>นอก Repository</b> เช่น <code>D:\Nexus-WP04</code>, <code>D:\Nexus-WP05</code>, <code>D:\Nexus-DOC01</code> แต่ละรอบมี <code>identity.txt</code>, <code>evidence-hashes.csv</code> และ <code>archive-index.csv</code></li>
+<li>Sandbox ไม่มี Private NIC และไม่มี Network share จึงทดสอบ DIRECT-06/07/12 และ Mirror ไป Share จริงไม่ได้</li>
+</ul>
+
+<h2>5. หลักการ</h2>
+<ul>
+<li>บันทึก Expected results ใน PROJECT.md ก่อนทดสอบ ห้ามแก้ Expected results เพื่อให้ผ่าน ถ้า Expected ผิด ต้องให้ Owner อนุมัติแก้และเก็บผลเดิมไว้</li>
+<li>รายงานผลเป็น PASS / FAIL / BLOCKED / NOT TESTED พร้อมหลักฐาน แยก Static, Runtime, Regression, UAT</li>
+<li>Bug ที่แก้ต้องมี Test ที่จับ Bug เดิมได้เท่าที่ทำได้</li>
+</ul>
+</body>
+</html>
