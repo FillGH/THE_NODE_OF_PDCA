@@ -183,10 +183,11 @@ test('MIRROR-04 review fixes: junction/alias into Data refused; hung mirror bloc
   }
   // Finding 2: a mirror that never settles must not delay the next local timer or stop().
   const events = [], timers = [];
+  const fixedNow = Date.parse('2026-12-20T04:00:00Z');
   let calls = 0, release;
   const hung = new Promise(done => { release = done; });
   t.after(() => release());
-  const scheduler = startBackups({ file: f.file, auditFile: f.auditFile, root: f.root, mirror: 'X:\\never', now: Date.now,
+  const scheduler = startBackups({ file: f.file, auditFile: f.auditFile, root: f.root, mirror: 'X:\\never', now: () => fixedNow,
     freeSpace: async () => 2 ** 40, notify: e => events.push(e), mirrorStopWaitMs: 50,
     setTimer: (run, ms) => { const h = { run, ms }; timers.push(h); return h; }, clearTimer() {},
     mirrorCopy: async () => { calls++; await hung; return { copied: [] }; } });
