@@ -23,7 +23,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-04 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. Tested `97034fcc5d32b37b14fb34988d7a29579bb8d369` (product identical to `310ed3b`). G2: all expected results PASS. U2: 27/27 PASS after Owner-approved amendment of the U-2 and U-9 literals; the original FAILs are kept. Navigation click dropped during edit-tab release: DEFER. AC-S05 performance accepted as measured. Next: WP-05 needs separate approval. |
 | WP-05 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. **NV-EC01-RC1** = source `c3ff60ce041e17e67e2886bbb959905a5cc71c0b` (tag `nv-ec01-rc1`, object `277fa65`). CI runs `50499316576` and `50499316595` success. Official `PDCA.zip` sha256 `153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58`; evidence `D:\Nexus-WP05\CI`. Next: IT handover per the WP-05 checklist. Release, merge, deployment and the formal version need separate Owner/IT decisions. |
 | DOC-01 | Owner-approved (2026-12-20). Branch `dev/nv-ec01-doc01`. Tested `975339b` (Sandbox P3: 95 PASS, 3 skipped, 0 FAIL; D-12 PASS). Subagent review done in an isolated worktree: findings 1-3 and 5 FIX, 4 DEFER (plus the cross-process part of 3). Branch push approved. No RC, CI, merge, release or deployment. Next: RC2 (separate approval) to ship to IT. |
-| RC2 | Owner-approved (2026-12-20): NV-EC01-RC2 from `dev/nv-ec01-doc01`, push tag `nv-ec01-rc2` for CI only. Source `8d0b4ba` (product = tested `975339b`). In progress. |
+| RC2 | Tag `nv-ec01-rc2` (object `71c3086`) → `8d0b4ba` pushed. Regression `50575241824` success. Prebuilt `50575241844` **FAILURE**: clean-target Node 24.14.1, Edge "Primary editor lease timed out"; not the Temp-guard case. **Waiting for Owner decision** (rerun the failed job, or diagnose). Artifact downloaded: `PDCA.zip` `a64e11c4…e93e`. Not accepted. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -2042,3 +2042,48 @@ Spec note: the D-6 wording "main schedule stays at 2 h" is unchanged. After fix 
   - guide and launcher DELIVERY source = `8d0b4ba…`;
   - `PDCA.zip` contains `docs/it/index.html` and no `docs/maintainer/`.
 - If RC2-2 fails only with "SETUP.cmd is running from a Temp folder": the approved remedy changes `direct-prebuilt.yml` to stage the layout outside Temp. A new commit, tag and run are then needed: `nv-ec01-rc2` will not be moved; the next tag will be proposed.
+
+### NV-EC01-RC2 CI results · 2026-12-20
+
+- **Push.** Tag `nv-ec01-rc2` (object `71c30864a1a04e26fbebece697838ed07305b6ac`) → `8d0b4ba`. Readback confirmed; `main` `edd8d98`, `nv-ec01-rc1` and `origin/dev/nv-ec01-doc01` `8d0b4ba` are unchanged. This record is local only.
+
+| Run | Workflow | Result |
+|---|---|---|
+| `50575241824` | Direct-IP candidate regression | **success**. windows-regression **99/99 PASS**, 0 skipped (DIRECT-06/07/12, MIRROR-01..04, SETUP-TEMP and DOC-01 included); f07-representative integrity PASS |
+| `50575241844` | Direct-IP verified Windows candidate | **failure**. build-candidate success (`Direct ARCHIVE BUILT: source=8d0b4ba… sha256=a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e`, 6,905 files). clean-target Node 24.11.0 **success**: DOUBLE CLICK, GUIDED SETUP, COLLABORATION and `Direct CLEAN TARGET PASS`. clean-target Node 24.14.1 **failure**: Direct/Recovery 27/27, SEED, IMAGE VIEWER and SECURITY PASS, then `tools/qa/direct-edge.mjs:337` "Primary editor lease timed out" (25 s wait for `#sideNote` to become editable after a click, during the two-tab collaboration step) → "Actual extracted Edge/installation failed" |
+
+**Expected-results evaluation:**
+- RC2-1: **PASS**.
+- RC2-2: **FAIL**. The Temp guard did not collide with `RUNNER_TEMP`: on 24.11.0 DOUBLE CLICK and GUIDED SETUP passed from the `RUNNER_TEMP` delivery, which closes DOC-01 finding 4 for the hosted runner. The failure is the Edge lease timeout on 24.14.1, which is not the Temp-guard case, so the approved workflow remedy does not apply and no workflow change was made.
+- RC2-3: **PASS**:
+  - artifact digests equal the downloaded SHA-256;
+  - `PDCA.zip` equals the CI log;
+  - 4 delivery entries;
+  - guide and launcher DELIVERY = `8d0b4ba…`;
+  - ZIP has 6,906 entries, including 7 `docs/it` files, 0 `docs/maintainer` and 0 `test/`.
+
+**Static diagnosis (not proven).**
+- RC1 → RC2 changes outside docs, tests and packaging are only `src/ops.js`, `src/recovery.js` and `src/server.js`. With `PDCA_BACKUP_MIRROR_DIR` unset (as in CI), `backupMirrorConfig` returns `null`, the scheduler order and timers are unchanged, and the request and lease paths do not touch the changed code.
+- `src/collaboration.js`, `web/` and `tools/qa/` are unchanged since RC1, where both Node versions passed.
+- The same artifact passed the same step on 24.11.0, and regression collaboration tests passed.
+- The prebuilt workflow has had earlier Edge timing failures (run `45437280820`: "Viewer fit timed out").
+- Likely an intermittent Edge or CI timing failure, possibly the same class as the known dropped-interaction DEFERs. This is unconfirmed; only a rerun or reproduction would show it.
+
+**Artifacts:**
+
+| Artifact | ID | SHA-256 | Expires |
+|---|---|---|---|
+| Direct-Candidate-NOT-RELEASE | 17344504315 | `74226adc62c4861ca73f37020f1108376bf08bdbe0391cd90371438ad0252dc7` | 2027-01-03 |
+| Direct-QA-harness | 17344879035 | `9fae755ac08757e6e2f97a632b2b9ef9556e21162c83170e118a4fe14061acb4` | 2026-12-27 |
+
+Delivery contents:
+- `PDCA.zip` `a64e11c4…e93e`
+- `README4IT.html` `24b0112c…2f13`
+- `SETUP.cmd` `81fa1ffc…88df`
+- `_support\launcher.mjs` `595b55cd…f8a9`
+- `START.cmd` `a23f02cb…0728`
+- `RECOVERY.cmd` `82254fcb…eae62`
+
+Evidence is in `D:\Nexus-RC2\`: raw artifacts, extracted delivery and harness, full and failed logs, `identity.txt` and `evidence-hashes.csv` (verified). Nothing downloaded was executed.
+
+**Status: RC2 NOT accepted.** The required clean-target on Node 24.14.1 failed. RC1 stays the delivered candidate. Rerunning the failed job (`gh run rerun 50575241844 --failed`, reusing the same build artifact) or any further diagnosis needs an Owner decision.
