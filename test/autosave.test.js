@@ -96,7 +96,7 @@ async function openEditor(t, onRequest = () => {}) {
       dataset: {}, options: [], value: '', classList: { contains: () => false, remove() {} },
       addEventListener(name, fn) { listeners.set(name, fn); },
       fire(name) { return listeners.get(name)({ preventDefault() {} }); },
-      append() {}, replaceChildren() {}, open: false,
+      append() {}, replaceChildren() {}, select() {}, removeAttribute() {}, open: false,
       showModal() { this.open = true; }, close() { this.open = false; }, querySelector: element,
     };
   }
@@ -105,7 +105,8 @@ async function openEditor(t, onRequest = () => {}) {
     if (!elements.has(id)) elements.set(id, element());
     return elements.get(id);
   };
-  globalThis.document = { getElementById: el, createElement: element, querySelector: element };
+  globalThis.document = { getElementById: el, createElement: element, querySelector: element,
+    querySelectorAll: () => [...elements.values()].filter(item => item.open) };
   globalThis.window = element();
   t.after(() => { delete globalThis.window; delete globalThis.document; });
   const actor = { id: 'session', token: 'synthetic', displayName: 'A' };
@@ -118,12 +119,13 @@ async function openEditor(t, onRequest = () => {}) {
     if (method === 'PUT') writes.push(path);
     if (path === '/api/session') return Response.json(actor);
     if (path === '/api/pdca') return Response.json(workspace);
+    const result = await onRequest(path, method);
+    if (result) return result;
     if (path.endsWith('/edit/n') || (path.endsWith('/tab') && method === 'POST')) owns = true;
+    if (path.endsWith('/tab') && method === 'DELETE') owns = false;
     const unchanged = new URL(path, 'http://localhost').searchParams.get('revision') === String(workspace.revision);
-    const response = Response.json({ ...(!unchanged && { workspace }), revision: workspace.revision,
+    return Response.json({ ...(!unchanged && { workspace }), revision: workspace.revision,
       editTab: owns ? { token: 'tab' } : null, locks: owns ? [{ nodeId: 'n', mine: true, token: 'lock' }] : [] });
-    await onRequest(path);
-    return response;
   });
   const editor = installWorkspaces({
     onOpen(ws) { current = ws; }, onSync() {}, onHome() {}, canvasBusy: () => false,
@@ -142,7 +144,13 @@ async function openEditor(t, onRequest = () => {}) {
     assert.equal(current.nodes[0].sideNote, 'saved');
     return sent.findLast(event => event.type === 'draft').draft;
   }
-  return { actor, current, editor, el, sent, deliver, interrupt, workspace, writes };
+  function siblingDraft(text) {
+    const base = changes.graphSnapshot(workspace);
+    const graph = structuredClone(base);
+    graph.nodes[0].sideNote = text;
+    return deliver({ session: actor.id, type: 'draft', draft: { id: workspace.id, draftId: 'pending', base, graph } });
+  }
+  return { actor, current, editor, el, sent, deliver, interrupt, siblingDraft, workspace, writes };
 }
 
 test('FIX01 F3: editing after a refresh leaves the saved Action Overview snapshot untouched', async t => {
@@ -190,6 +198,128 @@ test('FIX01 F3: a clear arriving during a lock check cancels the review, even wi
   assert.equal(el('retrySave').hidden, true);
   await deliver({ session: actor.id, type: 'draft', draft });
   assert.equal(el('retrySave').hidden, true, 'a second tab answering a draft request too late cannot revive it');
+  assert.deepEqual(writes, []);
+});
+
+test('FIX01 F3: request a handoff when a sibling draft arrives before the next tab heartbeat', async t => {
+  let occupied = true;
+  const requests = [];
+  const { actor, current, editor, sent, deliver, siblingDraft, workspace, writes } = await openEditor(t, (path, method) => {
+    if (path.includes('/state?') && occupied) {
+      return Response.json({ revision: 1, editTab: { occupied: true }, locks: [] });
+    }
+    if (method === 'POST') requests.push(path);
+  });
+  const message = { session: actor.id, workspace: workspace.id };
+  await siblingDraft('sibling edit');
+  const pending = editor.editNode('n', () => true);
+  await new Promise(resolve => setImmediate(resolve));
+  const handoff = sent.find(event => event.type === 'handoff');
+  assert.ok(handoff, 'request handoff on the first click even before the next heartbeat');
+  assert.deepEqual(requests, [], 'wait for settlement and release before acquiring the Node');
+  assert.equal(editor.canEditNode('n'), false);
+  workspace.revision++;
+  workspace.nodes[0].sideNote = 'sibling edit';
+  await deliver({ ...message, type: 'draft-clear', draftId: 'pending' });
+  assert.deepEqual(requests, []);
+  occupied = false;
+  await deliver({ ...message, type: 'handoff-ready', requestId: handoff.requestId });
+  assert.equal(await pending, true);
+  assert.deepEqual(requests, ['/api/pdca/w/edit/n']);
+  assert.equal(editor.canEditNode('n'), true);
+  assert.equal(current.nodes[0].sideNote, 'sibling edit');
+  assert.deepEqual(writes, []);
+});
+
+test('FIX01 F3: a sibling draft without an owner still requires review before editing', async t => {
+  const { editor, el, sent, siblingDraft, writes } = await openEditor(t);
+  await siblingDraft('needs review');
+  assert.equal(await editor.editNode('n', () => true), false);
+  assert.equal(editor.canEditNode('n'), false);
+  assert.equal(sent.some(event => event.type === 'handoff'), false);
+  assert.equal(el('retrySave').hidden, false);
+  assert.equal(el('retrySave').disabled, false);
+  assert.deepEqual(writes, []);
+});
+
+test('FIX01 F3: a cancelled ownership check cannot start a late handoff', async t => {
+  const reply = Promise.withResolvers();
+  let selected = true, checks = 0;
+  const { editor, sent, siblingDraft } = await openEditor(t, path => {
+    if (path.includes('/state?')) { checks++; return reply.promise; }
+  });
+  await siblingDraft('pending');
+  const pending = editor.editNode('n', () => selected);
+  assert.equal(checks, 1);
+  selected = false;
+  reply.resolve(Response.json({ revision: 1, editTab: { occupied: true }, locks: [] }));
+  assert.equal(await pending, false);
+  assert.equal(editor.canEditNode('n'), false);
+  assert.equal(sent.some(event => event.type === 'handoff'), false);
+});
+
+test('FIX01 F3: a handoff acknowledgement alone cannot supersede a newly received draft', async t => {
+  let attempts = 0;
+  const { actor, editor, sent, deliver, siblingDraft, workspace, el } = await openEditor(t, path => {
+    if (path.endsWith('/edit/n') && ++attempts === 1) {
+      return Response.json({ code: 'TAB_OCCUPIED', error: 'occupied' }, { status: 409 });
+    }
+  });
+  const pending = editor.editNode('n', () => true);
+  await new Promise(resolve => setImmediate(resolve));
+  const handoff = sent.find(event => event.type === 'handoff');
+  assert.ok(handoff);
+  const message = { session: actor.id, workspace: workspace.id };
+  await siblingDraft('new draft');
+  await deliver({ ...message, type: 'handoff-ready', requestId: handoff.requestId });
+  assert.equal(await pending, false);
+  assert.equal(attempts, 1);
+  assert.equal(editor.canEditNode('n'), false);
+  assert.equal(el('retrySave').hidden, false);
+});
+
+for (const target of ['Node', 'graph']) {
+  test(`FIX01 F3: a draft arriving during a ${target} grant leaves the draft and releases the unused lease`, async t => {
+    const requested = Promise.withResolvers(), reply = Promise.withResolvers();
+    const actions = [];
+    const { editor, el, siblingDraft, workspace, writes } = await openEditor(t, (path, method) => {
+      if (method === 'GET') {
+        if (actions.at(-1)?.[0] === 'POST') {
+          return Response.json({ workspace, revision: workspace.revision, editTab: { token: 'tab' }, locks: [] });
+        }
+        return;
+      }
+      actions.push([method, path]);
+      if (method === 'POST') { requested.resolve(); return reply.promise; }
+    });
+    const node = target === 'Node';
+    const pending = node ? editor.editNode('n', () => true) : editor.startGraph();
+    await requested.promise;
+    await siblingDraft('still needs review');
+    reply.resolve(Response.json({ workspace, editTab: { token: 'tab' }, createdTab: true,
+      locks: node ? [{ nodeId: 'n', mine: true, token: 'lock' }] : [] }));
+    assert.equal(await pending, false);
+    assert.deepEqual(actions, [['POST', '/api/pdca/w/' + (node ? 'edit/n' : 'tab')], ['DELETE', '/api/pdca/w/tab']]);
+    assert.equal(editor.canEditNode('n'), false);
+    assert.equal(editor.canEditGraph(), false);
+    assert.equal(el('retrySave').hidden, false);
+    assert.deepEqual(writes, []);
+  });
+}
+
+test('FIX01 F5: leaving a page clears the previous name and form defaults before rediscovery', async t => {
+  const { el, editor, workspace, writes } = await openEditor(t);
+  el('displayName').value = 'prior editor';
+  el('renamePdca').fire('click');
+  assert.equal(el('pdcaName').defaultValue, workspace.title);
+  el('pdcaName').value = 'unconfirmed name';
+  window.fire('pagehide');
+  assert.equal(el('app').hidden, true);
+  assert.equal(el('pdcaDialog').open, false);
+  assert.equal(el('pdcaName').value, '');
+  assert.equal(el('pdcaName').defaultValue, '');
+  assert.equal(el('displayName').value, '');
+  assert.equal(editor.savedWorkspace(), undefined);
   assert.deepEqual(writes, []);
 });
 

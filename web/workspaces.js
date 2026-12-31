@@ -18,7 +18,7 @@ export function escapeHTML(value) {
 }
 
 export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canvasBusy }) {
-  let current, lastId, committed, saver, baseline, initialRevision, forceGuard;
+  let current, lastId, committed, saver, baseline, initialRevision, forceGuard, renameFrom;
   let online = false, busy = false, checking = 0, searching = 0, searchTimer, attachmentPending;
   let tab, locks = [], editing, blocked, review, localDraftId, layoutGuard = false;
   let graphAction, startingEdit, handoff, finishing, draining, reconciling;
@@ -80,8 +80,8 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   const canEditNode = id => canWrite() && editing === id && !!lockFor(id)?.mine;
   const needsReview = () => blocked || (!saver?.dirty() && draftForCurrent());
 
-  const canStart = () => !!(current && online && !busy && !stopping && !startingEdit &&
-    !review && !reconciling && (!needsReview() || tab?.occupied));
+  const canRequest = () => !!(current && online && !busy && !stopping && !startingEdit && !review && !reconciling);
+  const canStart = () => canRequest() && (!needsReview() || tab?.occupied);
   const requestingNode = id => startingEdit?.workspace === current && !startingEdit.cancelled &&
     startingEdit.nodeId === id;
 
@@ -572,7 +572,9 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     catch (error) {
       if (error.code !== 'TAB_OCCUPIED' || !intent.valid()) throw error;
       tab = { occupied: true };
-      if (await askHandoff(intent) && intent.valid()) return send();
+      if (!await askHandoff(intent) || !intent.valid()) return;
+      if (needsReview()) throw new Error('ตรวจฉบับร่างก่อนเริ่มแก้');
+      return send();
     }
   }
   function beginIntent(isCurrent, nodeId) {
@@ -650,7 +652,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       if (!info) return false;
       if (intent.valid()) {
         const latest = await readState(true);
-        if (intent.valid() && latest.editTab?.token === info.editTab.token) {
+        if (intent.valid() && !needsReview() && latest.editTab?.token === info.editTab.token) {
           tab = latest.editTab;
           locks = latest.locks;
           committed = latest.workspace;
@@ -707,7 +709,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   }
   async function editNode(id, isCurrent) {
     if (canEditNode(id)) return isCurrent();
-    if (!canStart() || graphAction || (editing && editing !== id)) return false;
+    if (!canRequest() || blocked || graphAction || (editing && editing !== id)) return false;
     const lock = lockFor(id);
     if (lock && !lock.mine && !lock.sameSession) return false;
     const workspace = current;
@@ -715,13 +717,21 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     const intent = beginIntent(isCurrent, id);
     let attempted = false;
     try {
+      // A sibling can announce a draft before the next heartbeat reports its
+      // lease. Check with the Host before deciding between handoff and review.
+      if (!tab?.occupied && needsReview()) {
+        const { editTab } = await readState();
+        if (!intent.valid()) return false;
+        if (editTab?.occupied) tab = editTab;
+      }
       if (!tab?.occupied) await settleEdits();
       const info = await acquire(intent, () => {
         attempted = true;
         return request(path + '/edit/' + id, 'POST', { tabId: control.tabId });
       });
       if (!info) return false;
-      if (!intent.valid()) {
+      // A sibling's draft can arrive while the grant is in flight.
+      if (!intent.valid() || needsReview()) {
         await releaseUnusedEdit(path, id, info);
         return false;
       }
@@ -973,8 +983,10 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     graphAction = undefined;
     finishing = draining = reconciling = attachmentPending = undefined;
     uncertainNodes.clear();
+    versions.clear();
     saver?.stop();
     current = lastId = committed = saver = baseline = blocked = review = tab = editing = localDraftId = undefined;
+    renameFrom = undefined;
     online = false;
     busy = false;
     locks = [];
@@ -1000,11 +1012,13 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     $('routeStatus').textContent = '';
     $('tooltip').textContent = '';
     $('figureImage').removeAttribute('src');
+    $('figureImage').alt = '';
+    $('pdcaName').defaultValue = '';
     for (const id of ['figureCaption', 'reviewLatest', 'reviewLocal', 'reviewError', 'edgeFrom', 'edgeTo',
       'editorName', 'confirmMessage', 'recordTitle', 'recordFilters', 'recordList', 'recordError']) {
       $(id).textContent = '';
     }
-    for (const id of ['pdcaName', 'createTitle', 'edgeLabel', 'search']) $(id).value = '';
+    for (const id of ['displayName', 'pdcaName', 'createTitle', 'edgeLabel', 'search']) $(id).value = '';
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
     $('navigationError').textContent = '';
     $('editorMenu').open = false;
@@ -1145,7 +1159,6 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     try { await poll(); } finally { ticking = false; }
   }, 900);
 
-  let renameFrom;
   function openNameDialog(rename) {
     if (rename && !canStart()) return;
     renameFrom = rename ? current.title : undefined;

@@ -846,6 +846,10 @@ function openWorkspaces(destination = 'workspace') {
   current = null;
   drag = edgeDrag = resizeLane = layoutUndo = null;
   routeCache = {key: null, routes: []};
+  mapProjection = null;
+  $('minimapSvg').replaceChildren();
+  $('orbs').replaceChildren();
+  hideTooltip();
   titleMeasure.textContent = '';
   viewRevealCat = null;
   selected = null;

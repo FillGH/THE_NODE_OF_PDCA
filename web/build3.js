@@ -21,7 +21,6 @@ export function installRecords(session, workspace, openNode) {
   const dialog = $('recordDialog');
   const filters = $('recordFilters'), list = $('recordList'), error = $('recordError');
   let view;
-  let overviewKey;
   const path = ws => '/api/pdca/' + ws.id;
 
   function show(title, kind) {
@@ -53,8 +52,8 @@ export function installRecords(session, workspace, openNode) {
     }
     const selected = [...$('actionFilter').querySelectorAll('[data-status]:checked')].map(box => box.value);
     const key = JSON.stringify([unavailable ?? rows, selected]);
-    if (key === overviewKey) return;
-    overviewKey = key;
+    if (key === view.overviewKey) return;
+    view.overviewKey = key;
     if (unavailable) {
       list.innerHTML = '<p class="fieldhelp overview-unavailable">' + html(unavailable) + '</p>';
       return;
@@ -81,7 +80,6 @@ export function installRecords(session, workspace, openNode) {
 
   $('showOverview').addEventListener('click', () => {
     show('Action Overview · ' + workspace().title, 'overview');
-    overviewKey = undefined;
     filters.innerHTML = '<fieldset id="actionFilter"><legend>Status</legend>' +
       '<label><input type="checkbox" data-all-statuses checked> ทั้งหมด</label>' + statuses.map(status =>
         '<label><input type="checkbox" data-status value="' + html(status) + '" checked> ' + html(status) + '</label>').join('') + '</fieldset>';
