@@ -31,7 +31,14 @@ const directIncluded = [
 const included = profile === '--direct' ? directIncluded : legacyIncluded;
 
 assert.equal(process.platform, 'win32', 'Build a Windows package on a Windows runner');
-assert.equal(Number(process.versions.node.split('.')[0]), 24, 'Node.js 24 required');
+if (profile === '--direct') {
+  assert.equal(process.arch, 'x64', 'Direct-IP requires Windows x64');
+  const version = /^24\.(\d+)\.\d+$/.exec(process.versions.node);
+  assert.ok(version && Number(version[1]) >= 11 && /^v24\.\d+\.\d+$/.test(process.version),
+    'Stable Node 24.x >=24.11.0 required');
+} else {
+  assert.equal(Number(process.versions.node.split('.')[0]), 24, 'Node.js 24 required');
+}
 assert.match(sourceSha || '', /^[0-9a-f]{40}$/, 'Supply the checked-out source commit SHA');
 assert.ok(stage && stage !== resolve(root), 'Use a separate staging directory');
 

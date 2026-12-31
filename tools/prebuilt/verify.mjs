@@ -49,6 +49,7 @@ assert.equal(process.platform, manifest.runtime.platform, 'Package requires a Wi
 assert.equal(process.arch, manifest.runtime.arch, 'Package architecture mismatch');
 assert.equal(Number(process.versions.node.split('.')[0]), manifest.runtime.nodeMajor, 'Node major mismatch');
 if (manifest.profile === 'direct-ip') {
+  assert.equal(manifest.runtime.arch, 'x64', 'Direct-IP requires Windows x64');
   assert.equal(manifest.runtime.nodeMin, '24.11.0', 'Unsupported Direct-IP runtime policy');
   const version = /^24\.(\d+)\.(\d+)$/.exec(process.versions.node);
   assert.ok(version && Number(version[1]) >= 11 && /^v24\.\d+\.\d+$/.test(process.version), 'Stable Node 24.x >=24.11.0 required');

@@ -84,3 +84,15 @@ test('FIX01 F6: frozen RC2 identity, managed start and the two distinct recovery
   assert.match(guarded, /T_incident − T_snapshot/);
   assert.doesNotMatch(drill, /Audit เติมให้|เกือบเป็นศูนย์/);
 });
+
+test('FIX01 F6: operator guide distinguishes the manual backup command from the actual recovery menu', () => {
+  const menu = read('tools/recovery/recovery-menu.ps1');
+  const security = read('docs/it/06-security.html');
+  assert.doesNotMatch(menu, /@\('backup'\)/);
+  assert.match(menu, /Remove-Item Env:PDCA_OPERATOR_KEY/);
+  assert.match(security, /href="03-backup-restore\.html#backup-command"/);
+  assert.match(security, /ไม่มีเมนูสำรอง/);
+  assert.doesNotMatch(security, /ลบออกจากหน่วยความจำเมื่อออก/);
+  assert.match(read('docs/it/03-backup-restore.html'), /id="backup-command"[\s\S]*ops\.js" backup[\s\S]*finally[\s\S]*Remove-Item Env:PDCA_OPERATOR_KEY/);
+  assert.match(read('docs/maintainer/04-handover.html'), /Q01-B[^<]*Clipboard/);
+});

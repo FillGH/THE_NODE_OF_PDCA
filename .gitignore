@@ -8,8 +8,16 @@ host.env
 *.sqlite-*
 active-db.json
 operations.jsonl
+*.log
+*.zip
 *.pfx
 *.key
 *.pem
 /Data/
+/Configuration/
+/Logs/
+/Backup/
+/backups/
+/restore/
+/Delivery/
 /evidence/

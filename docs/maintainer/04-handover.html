@@ -47,13 +47,14 @@ git fetch --tags</pre>
 <ul>
 <li>หลักฐาน Runtime ของแต่ละ WP อยู่นอก Repository บนเครื่องของ Lead (<code>D:\Nexus-*</code>) <b>Clone จะไม่ได้ไฟล์เหล่านี้</b> ติดต่อเจ้าของหลักฐานตามช่องทางที่ได้รับอนุมัติ</li>
 <li>Artifact ชุดส่งมอบ RC2 บน GitHub หมดอายุ 2027-01-03 สำเนาที่ตรวจแล้วอยู่ที่ <code>D:\Nexus-RC2</code> และของ RC1 อยู่ที่ <code>D:\Nexus-WP05\CI</code> ยังต้องยืนยันผู้ดูแล ตำแหน่ง สิทธิ์ การเก็บและการเรียกคืนจาก Software Archive (S14)</li>
-<li>แนบ <a href="../it/RC2-erratum.html">เอกสารแก้ไข RC2</a> และให้ IT ใช้ A2–A5 ฉบับแก้ไข เก็บแยกจาก ZIP เดิม ห้ามสร้าง RC2 ใหม่ทับชุดที่รับรองแล้ว</li>
+<li>แนบ <a href="../it/RC2-erratum.html">เอกสารแก้ไข RC2</a> และให้ IT ใช้ A1–A6 ฉบับแก้ไข เก็บแยกจาก ZIP เดิม ห้ามสร้าง RC2 ใหม่ทับชุดที่รับรองแล้ว</li>
 <li>PROJECT.md บันทึก Path, Hash และผลของทุกรอบ</li>
 </ul>
 
 <h2>4. งานที่ยังค้าง (ดูรายละเอียดใน PROJECT.md)</h2>
 <ul>
 <li>Gate: G-01 FAIL, G-02 และ G-03 UNCONFIRMED, Q01-A FAIL</li>
+<li>Q01-B ผ่านเฉพาะกรณี Clipboard ที่ทดสอบ ขอบเขตการยอมรับความเสี่ยง Q01-A แยกตามงาน ตรวจการอนุมัติและข้อจำกัดของ Sandbox ทุกครั้ง</li>
 <li>หลักฐานบนเครื่องโรงงาน: Private NIC, F-07, Restore drill (RPO/RTO) และการซ้อมอัปเดตตาม PREBUILT_WINDOWS.md หัวข้อ 6</li>
 <li>DEFER: WP-02B 1–4, คลิก Navigation ถูกทิ้งระหว่างคืนสิทธิ์แก้ไข, Mirror ข้าม Process (DOC-01 #3) และขั้นตอน Edge ที่หมดเวลาบางครั้งใน CI ของ RC2</li>
 <li>ตรวจการเปิดหลัง Reboot และ Logout, สิทธิ์เข้าใช้และเพิกถอน, เครื่องร่วม, HTTP และการใช้งานหลายเครื่องตามแผน IT ก่อนเปิด Pilot ดูข้อจำกัด FIX-01 ใน PROJECT.md</li>

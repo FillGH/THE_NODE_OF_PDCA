@@ -23,13 +23,13 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <h2>1. Key</h2>
 <table>
 <tr><th>Key</th><th>อยู่ที่</th><th>ใช้ทำอะไร</th></tr>
-<tr><td><code>PDCA_IT_KEY</code></td><td><code>Configuration\host.env</code> (Setup สร้างแบบสุ่ม)</td><td>ทุกเมนูใน RECOVERY.cmd: Status, List Backup, Restore, Prepare, ACTIVATE, ROLLBACK, ADOPT, Backup ด้วยตนเอง</td></tr>
+<tr><td><code>PDCA_IT_KEY</code></td><td><code>Configuration\host.env</code> (Setup สร้างแบบสุ่ม)</td><td>เมนู 1–9 ใน RECOVERY.cmd ตามเงื่อนไขของแต่ละคำสั่ง และคำสั่งสำรองด้วยตนเองผ่าน PowerShell ตาม <a href="03-backup-restore.html#backup-command">A3</a> ใน RECOVERY.cmd ไม่มีเมนูสำรอง เมนู 2 แสดงรายการที่มีอยู่</td></tr>
 <tr><td><code>PDCA_PHIL_KEY</code></td><td><code>Configuration\host.env</code></td><td>เฉพาะ Restore to staging (เมนู 4) ซึ่งไม่แตะข้อมูลจริง</td></tr>
 </table>
 <ul>
 <li>ผู้ใช้งานทั่วไป<b>ไม่ต้องใช้ Key</b> ในการทำงานประจำวัน</li>
 <li>ห้ามส่ง Key ทาง Email, Chat หรือภาพหน้าจอ ห้ามจดไว้ใน Log หรือ Ticket</li>
-<li>RECOVERY.cmd ไม่แสดงตัวอักษรตอนพิมพ์ Key และลบออกจากหน่วยความจำเมื่อออก</li>
+<li>RECOVERY.cmd ซ่อน Key ตอนพิมพ์ ล้างบัฟเฟอร์ BSTR หลังแปลงค่า และลบ <code>PDCA_OPERATOR_KEY</code> จากตัวแปรแวดล้อมในขั้นตอนออกตามปกติ โปรแกรมไม่รับประกันการล้างสำเนาทั้งหมดในหน่วยความจำ ใช้ Console แยกและปิดหลังทำงาน</li>
 <li>ถ้าใช้คำสั่ง PowerShell ใน A3 ให้ <code>Remove-Item Env:PDCA_OPERATOR_KEY</code> ทุกครั้ง และปิดหน้าต่างหลังใช้</li>
 <li>ยังไม่มีขั้นตอนเปลี่ยน Key ที่ทดสอบแล้ว ถ้าสงสัยว่า Key รั่ว ให้จำกัดการเข้าถึงเครื่อง Host แล้วติดต่อ Engineering</li>
 </ul>

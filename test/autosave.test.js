@@ -88,7 +88,7 @@ function channelFor(t) {
   return { sent, deliver: data => receive({ data }) };
 }
 
-async function openEditor(t, onRequest = () => {}) {
+async function openEditor(t, onRequest = () => {}, join = false) {
   const { sent, deliver } = channelFor(t);
   function element() {
     const listeners = new Map();
@@ -130,7 +130,11 @@ async function openEditor(t, onRequest = () => {}) {
   const editor = installWorkspaces({
     onOpen(ws) { current = ws; }, onSync() {}, onHome() {}, canvasBusy: () => false,
   });
-  await el('identityForm').fire('submit');
+  if (join) {
+    t.mock.timers.tick(1);
+    const { ask } = sent.find(event => event.type === 'discover');
+    await deliver({ type: 'join', actor, session: actor.id, ask });
+  } else await el('identityForm').fire('submit');
   el('pdcaName').value = 'W';
   await el('pdcaForm').fire('submit');
   async function interrupt(text) {
@@ -176,7 +180,8 @@ test('FIX01 F3: a sibling resolving the same blocked draft clears it without era
   assert.notEqual(second.draftId, first.draftId);
   await deliver(clear);
   assert.equal(el('retrySave').hidden, false, 'late clear must not remove a newer draft');
-  await deliver({ session: actor.id, type: 'draft-request' });
+  await deliver({ session: actor.id, type: 'draft-request', tabId: 'joining-reader', ask: 'lookup' });
+  assert.equal(sent.at(-1).to, 'joining-reader');
   assert.equal(sent.at(-1).draft.graph.nodes[0].sideNote, 'second');
   await deliver({ ...clear, draftId: second.draftId });
   assert.equal(el('retrySave').hidden, true);
@@ -239,6 +244,67 @@ test('FIX01 F3: a sibling draft without an owner still requires review before ed
   assert.equal(sent.some(event => event.type === 'handoff'), false);
   assert.equal(el('retrySave').hidden, false);
   assert.equal(el('retrySave').disabled, false);
+  assert.deepEqual(writes, []);
+});
+
+test('FIX01 F3: a surviving reader can pass an orphaned draft to a newly joined tab of the same Session', async t => {
+  const { actor, sent, deliver, siblingDraft, workspace, writes } = await openEditor(t);
+  await siblingDraft('only surviving copy');
+  const request = { type: 'draft-request', session: actor.id, tabId: 'joining-reader', ask: 'lookup' };
+  await deliver({ ...request, session: 'unrelated' });
+  assert.equal(sent.some(event => event.type === 'draft'), false);
+  await deliver(request);
+  const reply = sent.find(event => event.type === 'draft');
+  assert.equal(reply?.draft.graph.nodes[0].sideNote, 'only surviving copy');
+  assert.equal(reply.to, request.tabId);
+  assert.equal(reply.ask, request.ask);
+  assert.equal(reply.relayed, true);
+  await deliver({ type: 'draft-clear', session: actor.id, workspace: workspace.id, draftId: 'pending' });
+  await deliver(request);
+  assert.equal(sent.filter(event => event.type === 'draft').length, 1, 'discarded content cannot be relayed');
+  assert.deepEqual(writes, []);
+});
+
+test('FIX01 F3: a delayed reply intended for another tab cannot revive discarded work', async t => {
+  const { actor, el, sent, deliver, interrupt, workspace, writes } = await openEditor(t);
+  const first = await interrupt('first');
+  const message = { session: actor.id, workspace: workspace.id };
+  const clear = draft => deliver({ ...message, type: 'draft-clear', draftId: draft.draftId });
+  const reply = { session: actor.id, type: 'draft', draft: first, to: 'different-tab' };
+  await clear(first);
+  const second = await interrupt('second');
+  await clear(second);
+  await deliver(reply);
+  assert.equal(el('retrySave').hidden, true, 'ignore an answer intended for another tab');
+  await deliver({ ...message, type: 'draft-request', tabId: 'third-tab', ask: 'lookup' });
+  assert.equal(sent.some(event => event.to === 'third-tab'), false);
+  assert.deepEqual(writes, []);
+});
+
+test('FIX01 F3: a joining tab accepts a surviving copy without overwriting newer messages or a resolution', async t => {
+  const { actor, el, sent, deliver, siblingDraft, workspace, writes } = await openEditor(t, undefined, true);
+  const request = sent.find(event => event.type === 'draft-request');
+  assert.ok(request.tabId && request.ask);
+  const base = changes.graphSnapshot(workspace);
+  const draft = { id: workspace.id, draftId: 'cached', base, graph: structuredClone(base) };
+  draft.graph.nodes[0].sideNote = 'copy from reader';
+  const reply = { type: 'draft', session: actor.id, draft, to: request.tabId, ask: request.ask, relayed: true };
+  const readBack = async () => {
+    await deliver({ type: 'draft-request', session: actor.id, tabId: 'next', ask: 'next-lookup' });
+    return sent.at(-1).draft.graph.nodes[0].sideNote;
+  };
+  await deliver({ ...reply, ask: 'old-discovery' });
+  assert.equal(el('retrySave').hidden, true);
+  await deliver(reply);
+  assert.equal(el('retrySave').hidden, false);
+  assert.equal(await readBack(), 'copy from reader');
+  await siblingDraft('live edit');
+  await deliver(reply);
+  await deliver({ ...reply, relayed: false });
+  assert.equal(await readBack(), 'live edit');
+  await deliver({ session: actor.id, type: 'draft-clear', workspace: workspace.id, draftId: 'pending' });
+  await deliver(reply);
+  assert.equal(el('retrySave').hidden, true);
   assert.deepEqual(writes, []);
 });
 

@@ -757,8 +757,13 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
 
   function onMessage(event) {
     if (event.type === 'draft' && event.draft) {
-      if (event.draft.draftId && lastResolved.get(event.draft.id) === event.draft.draftId) return;
-      drafts.set(event.draft.id, event.draft);
+      const { id, draftId } = event.draft;
+      if (!draftId || lastResolved.get(id) === draftId) return;
+      // Discovery can fill a gap, but a live update or resolution in this tab
+      // takes precedence. Prefer the editor's reply over a reader's copy.
+      const known = drafts.get(id);
+      if (event.to && (lastResolved.has(id) || (known && (!known.relayed || event.relayed)))) return;
+      drafts.set(id, event.relayed ? { ...event.draft, relayed: true } : event.draft);
       // A sibling confirming this draft may now have a receipt to reconcile.
       if (blocked && blocked.id === event.draft.id && blocked.draftId === event.draft.draftId) blocked = event.draft;
       refreshControls();
@@ -781,8 +786,14 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
         return;
       }
       refreshControls();
-    } else if (event.type === 'draft-request') {
-      broadcastDraft(blocked || makeDraft());
+    } else if (event.type === 'draft-request' && event.tabId && event.ask) {
+      // A reader may be the only surviving tab for this Session, even after
+      // navigating away from the PDCA. Reply only to the tab that just joined.
+      const local = blocked || makeDraft();
+      for (const draft of drafts.values()) {
+        const own = local?.id === draft.id && local.draftId === draft.draftId;
+        control.send('draft', { draft: own ? local : draft, relayed: !own, to: event.tabId, ask: event.ask });
+      }
     } else if (event.type === 'handoff' && current?.id === event.workspace && tab?.token) {
       const id = current.id;
       finishTab().then(ready => {

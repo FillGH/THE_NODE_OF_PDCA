@@ -1,8 +1,36 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=read('README4IT.html'),launcher=read('tools/onboarding/launcher.mjs');
+test('FIX01 F5: Direct packaging checks the stable Node floor and x64 before staging', {
+  skip: process.platform !== 'win32',
+}, () => {
+  const range = '>=24.11.0 <25';
+  assert.equal(JSON.parse(read('package.json')).engines.node, range);
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].engines.node, range);
+  // Simulate version inputs in disposable processes. An invalid source SHA stops
+  // accepted inputs at the next check, before any filesystem writes.
+  const builder = new URL('../tools/prebuilt/package.mjs', import.meta.url);
+  const guard = (version, arch, profile = '--direct') => {
+    const script = `
+      Object.defineProperty(process.versions, 'node', { value: ${JSON.stringify(version)} });
+      Object.defineProperty(process, 'arch', { value: ${JSON.stringify(arch)} });
+      process.argv = [process.execPath, 'package.mjs', 'unused', 'invalid', ${JSON.stringify(profile)}];
+      await import(${JSON.stringify(builder.href)});`;
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 10000 });
+    assert.equal(result.status, 1, result.error?.message);
+    return result.stderr;
+  };
+  for (const version of ['24.10.9', '24.11.0-rc.1', '25.0.0']) {
+    assert.match(guard(version, 'x64'), /Stable Node 24\.x >=24\.11\.0 required/);
+  }
+  assert.match(guard('24.11.0', 'arm64'), /Windows x64/);
+  assert.match(guard('24.11.0', 'x64'), /Supply the checked-out source commit/);
+  assert.match(guard('24.10.9', 'x64', '--legacy'), /Supply the checked-out source commit/);
+});
+
 test('Offline guide describes separate delivery and exactly five stable installed entries',()=>{
   assert.match(html,/connect-src 'none'/);
   assert.doesNotMatch(html,/<script[^>]+src=|<link[^>]+href=|localStorage|sessionStorage|fetch\(/i);
