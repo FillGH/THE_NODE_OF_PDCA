@@ -19,14 +19,14 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <body>
 <nav><a href="index.html">คู่มือ IT</a><a href="02-operations.html">A2</a><a href="03-backup-restore.html">A3</a><a href="05-troubleshooting.html">A5</a><a href="06-security.html">A6</a></nav>
 <h1>A1 · ติดตั้งครั้งแรก</h1>
-<div class="box warn">Setup สร้าง<b>ข้อมูลสมมติชุดใหม่</b>เสมอ ใช้กับเครื่องที่ยังไม่เคยติดตั้งเท่านั้น ถ้าเครื่องมีระบบอยู่แล้ว ให้ใช้ <a href="../../deployment/PREBUILT_WINDOWS.md">การอัปเดตเฉพาะ Application</a> แทน</div>
+<div class="box warn">ติดตั้งใหม่ในโฟลเดอร์ใหม่หรือว่างเท่านั้น หากมีระบบที่ต้องเก็บ ให้ใช้ <a href="../../deployment/PREBUILT_WINDOWS.md">การอัปเดตเฉพาะแอป §6</a> ห้ามรัน SETUP ทับ ห้ามใช้ EMPTY เพื่อล้างข้อมูล</div>
 
 <h2>1. เตรียมเครื่อง (IT)</h2>
 <table>
 <tr><th>รายการ</th><th>ข้อกำหนด</th><th>วิธีตรวจ</th></tr>
 <tr><td>ระบบปฏิบัติการ</td><td>Windows x64</td><td>Settings → System → About</td></tr>
 <tr><td>Node.js</td><td>24.x ตั้งแต่ 24.11.0 ขึ้นไป ติดตั้งโดย IT ตาม Patch policy (Package ไม่มี Node ในตัว)</td><td><code>node --version</code></td></tr>
-<tr><td>Browser</td><td>Desktop Browser ที่ IT อนุมัติและรองรับ dialog, inert, BroadcastChannel, structuredClone, AbortSignal.timeout และ crypto.getRandomValues</td><td>ตรวจบนรุ่นจริงทั้งการแก้ไข การเปิดหลายแท็บ การเลือกรูปและวันที่ หากไม่มี showPicker ใน FIX-01 ให้คลิกช่องอีกครั้งหลังได้สิทธิ์แก้ไข</td></tr>
+<tr><td>Browser</td><td>Desktop Browser ที่ IT อนุมัติและรองรับ dialog, inert, BroadcastChannel, structuredClone, AbortSignal.timeout และ crypto.getRandomValues</td><td>ตรวจบนรุ่นจริงทั้งการแก้ไข การเปิดหลายแท็บ การเลือกรูปและวันที่ หากไม่มี showPicker ใน RC3 ให้คลิกช่องอีกครั้งหลังได้สิทธิ์แก้ไข</td></tr>
 <tr><td>ดิสก์</td><td>NTFS ภายในเครื่อง (ไม่ใช่ Network share, Junction หรือ Symlink) มีพื้นที่พอสำหรับ Backup 30 วัน (ดู <a href="02-operations.html#disk">A2 พื้นที่ดิสก์</a>)</td><td><code>Get-Volume</code></td></tr>
 <tr><td>IP address</td><td>Private IPv4 (10.x, 172.16–31.x, 192.168.x) ที่ <b>ไม่เปลี่ยน</b>: ใช้ DHCP reservation หรือ Static IP</td><td><code>Get-NetIPAddress -AddressFamily IPv4</code></td></tr>
 <tr><td>Port</td><td>Port ที่ IT อนุมัติ (ค่าเริ่มต้น 4175, ช่วง 1024–65535) และยังไม่มีโปรแกรมอื่นใช้</td><td><code>Get-NetTCPConnection -LocalPort 4175</code></td></tr>
@@ -35,21 +35,24 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <div class="box warn"><b>IP ต้องไม่เปลี่ยน</b> IP ถูกบันทึกใน <code>Configuration\host.env</code> ถ้า DHCP แจก IP ใหม่ ระบบจะเปิดไม่ได้และแจ้ง <code>PDCA_BIND_HOST must be an assigned RFC1918 IPv4 on this Host</code></div>
 
 <h2>2. ตรวจ Package ก่อนใช้</h2>
-<p>อ้างอิง <a href="RC2-erratum.html">ข้อแก้ไข RC2</a> และบันทึกจากช่องทางที่ IT ไว้ใจ ตรวจ Artifact ZIP ก่อน Extract All ตามข้อ 3 แล้วตรวจ <code>PDCA.zip</code> ข้างในก่อนเปิด SETUP ตารางนี้ใช้กับสองรุ่นที่ระบุเท่านั้น</p>
+<p><b>RC3:</b> ขอเลข Source เต็ม, Run ID, Artifact ID และ SHA-256 ทั้งสองชั้นจากบันทึกแยกที่ IT เชื่อถือ ตรวจ Artifact ZIP ก่อน Extract All ตามข้อ 3 แล้วตรวจ <code>PDCA.zip</code> ข้างในก่อนเปิด SETUP ตรวจ Source ใน README4IT.html เทียบกับบันทึก หากไม่มีข้อมูลยืนยันหรือไม่ตรง ให้หยุด</p>
 <pre>Get-FileHash "D:\Incoming\Direct-Candidate-NOT-RELEASE.zip"
-Get-FileHash "D:\Delivery\NV-EC01-RC2\PDCA.zip"</pre>
+Get-FileHash "D:\Delivery\NV-EC01-RC3\PDCA.zip"</pre>
+<details><summary>ค่าอ้างอิงเฉพาะ RC2 และ RC1 เก่า ห้ามใช้ตรวจ RC3</summary>
+<p>สำหรับ RC2 อ่าน <a href="RC2-erratum.html">ข้อแก้ไข RC2</a> ประกอบ</p>
 <table>
 <tr><th>รุ่น</th><th>ไฟล์</th><th>SHA-256 ที่ถูกต้อง</th></tr>
-<tr><td rowspan="2"><b>NV-EC01-RC2</b> (ใช้ตัวนี้)</td><td>Artifact ZIP</td><td><code>74226ADC62C4861CA73F37020F1108376BF08BDBE0391CD90371438AD0252DC7</code></td></tr>
+<tr><td rowspan="2">NV-EC01-RC2</td><td>Artifact ZIP</td><td><code>74226ADC62C4861CA73F37020F1108376BF08BDBE0391CD90371438AD0252DC7</code></td></tr>
 <tr><td>PDCA.zip</td><td><code>A64E11C4F2C483624C0AC7F46143BB3B0C35CA525D228D6566F72801D406E93E</code></td></tr>
 <tr><td rowspan="2">NV-EC01-RC1 (รุ่นก่อน)</td><td>Artifact ZIP</td><td><code>F1789FDF97EE853545230D58A7115458F03E49D5696C068B85C7A8885188279D</code></td></tr>
 <tr><td>PDCA.zip</td><td><code>153426BE8D236D45F59D903156F502A3CE0A813B0FE0A92079AF559601907F58</code></td></tr>
 </table>
+</details>
 <p>ชื่อไฟล์อาจถูก Browser เติมต่อท้าย เช่น <code>(2026-12)</code> ให้ยึด Hash เป็นหลัก ถ้า Hash ไม่ตรง <b>หยุด</b>และแจ้ง Engineering</p>
 
 <h2>3. Extract All</h2>
 <ol>
-<li>คลิกขวาที่ Artifact ZIP → <b>Extract All</b> ไปยัง Folder ถาวร เช่น <code>D:\Delivery\NV-EC01-RC2</code></li>
+<li>คลิกขวาที่ Artifact ZIP → <b>Extract All</b> ไปยัง Folder ถาวร เช่น <code>D:\Delivery\NV-EC01-RC3</code></li>
 <li>ตรวจว่ามีครบ 4 รายการ: <code>PDCA.zip</code>, <code>README4IT.html</code>, <code>SETUP.cmd</code>, <code>_support\</code></li>
 </ol>
 <div class="box stop"><b>ห้ามดับเบิลคลิก SETUP.cmd จากในไฟล์ ZIP</b> Windows จะแตกไฟล์ไปไว้ใน Temp ชั่วคราว และ Recommended folder จะชี้ไปที่ <code>AppData\Local\Temp</code> ซึ่ง Windows อาจล้างทิ้งพร้อมข้อมูล<br>
@@ -62,9 +65,11 @@ RC2 ขึ้นไปจะหยุดให้อัตโนมัติด�
 <tr><td>[1/4] Install folder</td><td>Path เต็ม เช่น <code>D:\Apps\THE NODE OF PDCA</code> แล้ว Enter (ไม่ใส่เครื่องหมายคำพูด) หรือ Enter เพื่อใช้ Recommended folder</td><td>Folder แม่ (<code>D:\Apps</code>) ต้องมีอยู่แล้ว · ต้องเป็น Folder ใหม่หรือว่าง · อยู่นอก Folder ชุดส่งมอบ · <b>ห้ามอยู่ใน Temp</b> · ห้ามมีอักขระ <code>% ! &amp; | &lt; &gt; ^ "</code></td></tr>
 <tr><td>[2/4] IP address</td><td>IP ของเครื่องนี้ที่ IT อนุมัติ</td><td>ไม่มีค่าเริ่มต้น IP ในตัวอย่าง (192.168.1.100) ใช้ไม่ได้ ถ้าใส่ IP ที่ไม่ใช่ของเครื่องจะได้ <code>EADDRNOTAVAIL</code></td></tr>
 <tr><td>[3/4] Port</td><td>Enter = 4175 หรือ Port ที่ IT อนุมัติ</td><td>ถ้า Port ถูกใช้อยู่จะได้ <code>EADDRINUSE</code></td></tr>
-<tr><td>[4/4] Confirm</td><td>พิมพ์ <code>GO</code> แล้ว Enter</td><td>กด Enter โดยไม่พิมพ์ GO = ยกเลิกก่อนสร้าง Config/Data</td></tr>
+<tr><td>[4/4] Confirm</td><td>พิมพ์ <code>GO</code> เพื่อสร้างข้อมูลตัวอย่าง หรือ <code>EMPTY</code> เพื่อสร้างฐานว่าง (เฉพาะ RC3) แล้วกด Enter</td><td>ตรวจ URL และสิทธิ์ NTFS ตาม A6 ก่อนยืนยัน กด Enter เปล่าหรือพิมพ์คำอื่นจะยกเลิกก่อนสร้าง Config และข้อมูล</td></tr>
 </table>
-<p>เมื่อสำเร็จจะเห็น <code>SETUP READY: …</code> และ <code>Ready: http://IP:Port</code> แล้ว Browser จะเปิดเอง ระบบจะ Backup ครั้งแรกทันที</p>
+<p>ยืนยันต่อเมื่อ IT อนุมัติการสร้างฐานและ ADOPT ใหม่ เครือข่ายและ ACL พร้อม และหยุดผู้เขียนเดิมแล้ว ทั้งสองตัวเลือกสร้าง Config, Workspace, Audit และ Pointer ใหม่ ระบบเรียก Status และเปิด Host อัตโนมัติ เมื่อสำเร็จจะเห็น <code>SETUP READY: …</code> และ <code>Ready: http://IP:Port</code> แล้ว Browser จะเปิดเอง ระบบจะเริ่ม Backup ครั้งแรก</p>
+<p><b>ตรวจชนิดฐานก่อนเปิดให้คนอื่นเข้า:</b> GO ต้องเห็นผัง DEMO 01–03 ส่วน EMPTY ต้องเห็น <code>projects: 0</code> ใน Status และไม่มีผังตัวอย่าง หากไม่ตรง ให้หยุด Host เก็บทุกไฟล์ไว้และแจ้ง IT อย่าลบผังตัวอย่างเพื่อเปลี่ยนเป็นฐานใช้งานจริง</p>
+<p>ใช้ข้อมูลสมมติจนผ่าน STOP/GO 1 และ IT กับ Owner อนุมัติ Pilot ขอบเขตข้อมูล และการเริ่มฐานหรือย้ายระบบ ระหว่างทดสอบให้ใช้โฟลเดอร์แยกจากฐานที่จะใช้จริง ซ้อมการหยุด Host เดิม ตรวจการเริ่มอัตโนมัติ พาธ สิทธิ์ และ Backup เมื่อเปลี่ยนฐาน ดู <a href="../../design/PILOT_VERIFY.md">เกณฑ์เปิดใช้</a></p>
 
 <h2>5. หลังติดตั้ง</h2>
 <ol>
@@ -73,7 +78,7 @@ RC2 ขึ้นไปจะหยุดให้อัตโนมัติด�
 <li><b>ตรวจ Status</b>: เปิด <code>Maintenance\RECOVERY.cmd</code> → ใส่ IT key (จาก <code>Configuration\host.env</code> ค่า <code>PDCA_IT_KEY</code>) → <code>1</code> Status ต้องไม่มี Error แล้ว <code>2</code> List Backup IDs ต้องเห็น Backup อย่างน้อย 1 ชุด</li>
 <li><b>ตั้ง Backup mirror</b> ไปยังดิสก์อื่นหรือ Network share ตาม <a href="03-backup-restore.html#mirror">A3</a> <span class="tag next">RC2 ขึ้นไป</span> สำหรับ RC1 ให้คัดลอกเองตาม <a href="03-backup-restore.html#manual">A3 คัดลอกด้วยตนเอง</a></li>
 <li><b>กำหนดสิทธิ์ Folder</b> ตาม <a href="06-security.html">A6</a></li>
-<li><b>เก็บชุดส่งมอบ</b>ไว้ใน Software Archive ตาม IT policy (ไม่ต้องใช้ในการเปิดระบบประจำวัน)</li>
+<li><b>เก็บชุดส่งมอบ</b>ทั้ง ZIP ชั้นนอกและบันทึกตรวจรุ่นแยกไว้ใน Software Archive ระบุผู้ดูแล สิทธิ์และระยะเวลาเก็บ ทดลองเรียกคืนแล้วตรวจ SHA-256 ทั้งสองชั้นก่อนที่สำเนาบน GitHub จะหมดอายุ</li>
 </ol>
 
 <h2>6. โครงสร้างหลังติดตั้ง</h2>
@@ -86,6 +91,6 @@ RC2 ขึ้นไปจะหยุดให้อัตโนมัติด�
 <p>ห้ามย้าย Folder ติดตั้ง เพราะ Configuration และ Pointer อ้างอิง Path เต็ม</p>
 
 <h2>7. ถ้า Setup หยุด</h2>
-<p>อ่านข้อความหลัง <code>STOP:</code> แล้วดู <a href="05-troubleshooting.html">A5</a> ถ้าหยุดก่อนพิมพ์ GO และมีเพียง <code>Configuration\</code> กับ <code>Data\</code> ที่ว่าง ให้เริ่มใหม่ที่เดิมได้ ถ้ามีไฟล์อื่นแล้ว ให้หยุดและแจ้ง IT/Engineering</p>
+<p>อ่านข้อความหลัง <code>STOP:</code> แล้วดู <a href="05-troubleshooting.html">A5</a> ถ้ายกเลิกก่อนยืนยันและมีเพียง <code>Configuration\</code> กับ <code>Data\</code> ที่ว่าง ให้ IT ตรวจแล้วเริ่มใหม่ที่เดิมได้ ถ้ามีไฟล์อื่นแล้ว ให้หยุดและแจ้ง IT/Engineering</p>
 </body>
 </html>

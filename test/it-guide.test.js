@@ -59,7 +59,7 @@ test('Recovery still uses authenticated existing menu; daily launch contains no 
 });
 
 test('Setup instructions explain defaults and choices before inputs without extra prompts',()=>{
-  const messages=['You will choose an install folder','[1/4] Choose where','Press Enter to use the recommended folder.','OR type or paste a full Windows folder path','must already exist','Install folder (Enter = recommended):','[2/4] Enter the IP address','There is no default IP.','IP address:','[3/4] Enter the network port','ONLY if IT has approved','Port (Enter = 4175):','[4/4] Review and confirm installation','Type GO and press Enter','Press Enter without GO to cancel','Confirm installation (GO = install):'];
+  const messages=['You will choose an install folder','[1/4] Choose where','Press Enter to use the recommended folder.','OR type or paste a full Windows folder path','must already exist','Install folder (Enter = recommended):','[2/4] Enter the IP address','There is no default IP.','IP address:','[3/4] Enter the network port','ONLY if IT has approved','Port (Enter = 4175):','[4/4] Review and confirm installation','Type GO and press Enter','Type EMPTY and press Enter','Press Enter without typing to cancel','Confirm installation (GO = demo, EMPTY = blank):'];
   let previous=-1;
   for(const message of messages){
     const pos=launcher.indexOf(message,previous+1);assert.ok(pos>previous,message);previous=pos;

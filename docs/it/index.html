@@ -22,12 +22,17 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <p>ชุดคู่มือ Offline สำหรับ IT ที่ดูแลเครื่อง Host ในโรงงาน ใช้ภาษาไทยปนคำศัพท์อังกฤษตามหน้าจอจริง เปิดด้วย Browser ได้โดยไม่ต้องต่อ Internet</p>
 
 <h2>ใช้กับรุ่นไหน</h2>
-<div class="box stop">ก่อนใช้ RC2 โปรดอ่าน <a href="RC2-erratum.html">ข้อแก้ไขคู่มือ RC2 พร้อม SHA-256 ทั้งสองชั้น</a> เก็บเอกสารแนบแยกจาก ZIP เดิม ใช้คู่มือ A1–A6 ฉบับแก้ไขนี้</div>
+<div class="box"><b>NV-EC01-RC3:</b> เลือกเส้นทางตามข้อมูลที่จะใช้ ตรวจ Source และ SHA-256 ทั้งสองชั้นกับบันทึกจาก Engineering ก่อนเริ่ม ถ้าข้อมูลรุ่นไม่ตรง ให้หยุด</div>
+<ul>
+<li>ติดตั้งใหม่: <a href="01-install.html">A1</a> เลือก <code>GO</code> สำหรับข้อมูลตัวอย่าง หรือ <code>EMPTY</code> สำหรับฐานใหม่ที่ว่าง</li>
+<li>ระบบที่มีข้อมูลอยู่แล้ว: <a href="../../deployment/PREBUILT_WINDOWS.md">อัปเดตเฉพาะแอป §6</a> ห้ามรัน SETUP ทับ</li>
+<li>ตรวจรับ: <a href="../../design/PILOT_VERIFY.md">แผนและตารางบันทึกผล</a> ใช้ไฟล์ชุดเดิมที่ผ่านการทดสอบและได้รับอนุมัติสำหรับแต่ละระยะ</li>
+</ul>
 <table>
 <tr><th>รุ่น</th><th>สถานะ</th><th>ใช้ส่วนใดของคู่มือ</th></tr>
-<tr><td><b>NV-EC01-RC2</b><br>source <code>8d0b4ba</code></td><td><b>Release Candidate สำหรับส่งมอบ IT</b> (Engineering accepted 2026-12-20; ยังไม่ใช่ Release)</td><td>ทุกหัวข้อ ยกเว้นข้อความเฉพาะ FIX-01</td></tr>
-<tr><td>NV-EC01-RC1<br>source <code>c3ff60c</code></td><td>รุ่นก่อนหน้า ถูกแทนด้วย RC2 ต้องให้ผู้ดูแลยืนยันการเก็บใน Archive</td><td>ยกเว้นส่วนที่ติดป้าย <span class="tag next">RC2 ขึ้นไป</span> และ FIX-01</td></tr>
-<tr><td>FIX-01</td><td>รุ่นทดสอบภายในของ Engineering</td><td>ข้อความที่ระบุ FIX-01 ใช้กับรุ่นนี้เท่านั้น ห้ามใช้ค่า Hash ของ RC2 ตรวจรุ่นนี้</td></tr>
+<tr><td><b>NV-EC01-RC3</b></td><td>รวม FIX-01 สำหรับตรวจรับ ตรวจสถานะจากบันทึก Owner และ IT</td><td>A1–A6 ฉบับนี้ รวมส่วน RC2 ขึ้นไปและ RC3</td></tr>
+<tr><td>NV-EC01-RC2<br>source <code>8d0b4ba</code></td><td>Engineering accepted 2026-12-20</td><td>ใช้ <a href="RC2-erratum.html">ข้อแก้ไข RC2</a> พร้อม A1–A6 ยกเว้นส่วน RC3 ไม่มี EMPTY</td></tr>
+<tr><td>NV-EC01-RC1<br>source <code>c3ff60c</code></td><td>รุ่นก่อนหน้า ถูกแทนด้วย RC2 ต้องยืนยันการเก็บใน Archive</td><td>ยกเว้นส่วน RC2 ขึ้นไปและ RC3 ไม่มี EMPTY</td></tr>
 </table>
 <p>ตรวจรุ่นที่ติดตั้งอยู่ได้จาก <code>Application\DEPLOYMENT_MANIFEST.json</code> ค่า <code>sourceCommit</code></p>
 

@@ -2,7 +2,9 @@
 
 **DRAFT — not approved for Factory deployment.** Same application package on laptop and IT server. No reverse proxy, Caddy, certificates, DNS or npm registry required by Direct LAN. HTTP is cleartext; IT must confirm allowed endpoints and data scope before LAN access. Keep earlier HTTPS package for rollback, not as a prerequisite.
 
-## 1. Prepare (IT only, synthetic data first)
+**Installed system:** Follow [README4IT](../README4IT.html) and [A1](../docs/it/01-install.html) for guided first installation. RC3 offers `GO` (demo) or `EMPTY` (blank). Use [§6 of the technical appendix](PREBUILT_WINDOWS.md) for an existing installation. Do not repeat manual Setup, Seed or ADOPT after guided setup. For unattended startup of the installed system see [A2](../docs/it/02-operations.html#boot).
+
+## 1. Manual synthetic verification only (IT alternative to guided installation)
 1. Stop and disable any previous PDCA Host, including old versions not participating in the new managed exclusion. Ensure one canonical local NTFS data root per dataset, no aliases/nested alternate roots, no network/mapped disk, and restrict config, data and operator keys with IT-controlled ACL. Never delete/replace .pdca-host-exclusion.sqlite; it is the persistent SQLite OS-lock coordination file, not Workspace or Audit. Do not share or copy it as data.
 2. Use the verified package and approved Node version. In a clean CMD without ambient PDCA_* variables, create an external config directory and an empty external data directory with restricted ACL. IT chooses a real assigned RFC1918 IP and an approved fixed port. Before Setup/ADOPT, confirm the exact endpoint can be bound on the intended Host (not just that it responds to ping or has no listed listener); if denied or occupied, STOP and have IT resolve the endpoint. Do not automatically modify OS reservations/firewall, retry ADOPT or bypass its independent port/lease checks. A preflight is point-in-time evidence only. CI may choose an OS-allocated available port for synthetic tests; this is not the Factory configuration procedure. Example only:
    ~~~cmd

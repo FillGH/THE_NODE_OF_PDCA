@@ -1,6 +1,6 @@
 # THE NODE OF PDCA · Lean Verification & Pilot Test Plan
 
-> **เอกสารนี้เป็น Test Plan/Evidence Matrix ไม่ใช่คู่มือติดตั้ง** สำหรับ Direct-IP Prebuilt ZIP ให้เริ่มที่ [README4IT.html](../README4IT.html); หลัง ADOPT ให้ใช้ `tools\direct\start.cmd` พร้อม external host.env เท่านั้นตามคู่มือ IT. ไม่ใช้ Developer/Demo Launcher บน Managed Host.
+> **แผนตรวจรับและบันทึกผล** เริ่มที่ [README4IT.html](../README4IT.html) หลังติดตั้งให้เปิด `START.cmd` ในระบบที่ติดตั้ง หรือใช้วิธีเปิดอัตโนมัติตาม [A2](../docs/it/02-operations.html#boot) ห้ามใช้ Developer/Demo Launcher เปิด Managed Host
 
 Roadmap ที่ Owner อนุมัติ 25 พฤศจิกายน 2026 · รวม Gate III/IV เป็น Phase 1 และ Pilot/Final Acceptance เป็น Phase 2 โดยรักษาเกณฑ์เดิมทั้งหมด เอกสารนี้ไม่ใช่การอนุมัติติดตั้ง Server หรือใช้ข้อมูลจริง
 
@@ -9,17 +9,25 @@ Roadmap ที่ Owner อนุมัติ 25 พฤศจิกายน 202
 | 1 — Server Readiness | ติดตั้ง Candidate ที่ Owner ตรวจรับแล้วบน Server เป้าหมายและตรวจ LAN ด้วยข้อมูลสมมติ ภายใต้ IT/Owner authorization | STOP/GO 1: ผ่านข้อบังคับก่อน Pilot และ IT/Owner อนุมัติการใช้ข้อมูลจริง/Official Pilot แยก |
 | 2 — Pilot & Final Acceptance | Hybrid Pilot 3 วันทำการบน Server ที่ตรวจรับแล้ว ตามเกณฑ์เดิม | STOP/GO 2: Owner ตัดสิน GO / REFINE & RETEST / NO-GO และ IT อนุมัติที่เกี่ยวข้อง ก่อนอนุมัติ Release/Production |
 
-ใช้ Server เป้าหมายโดยตรงหาก IT พร้อม ไม่ต้องทดสอบเต็มรูปแบบบน Laptop ซ้ำ หาก Server ยังไม่พร้อม Laptop เป็นทางเลือกชั่วคราวที่ต้องได้รับอนุญาตตามเดิม และต้องตรวจข้อที่ขึ้นกับ Server อีกครั้งภายหลัง ยังไม่มีหลักฐานว่า Server พร้อมหรือ IT อนุมัติจริง. เก็บหลักฐานในตารางเดียวตาม §5 ระบุ Candidate, Host, Runtime, Configuration, Dataset และขอบเขตการทดสอบ; ใช้ผลเดิมซ้ำได้เฉพาะเมื่อยังใช้ยืนยันข้อกำหนดนั้นได้จริง ไม่ใช้ผล CI/Laptop แทนข้อที่ต้องตรวจบน Server จริง. [ข้อกำหนดและเกณฑ์ตัดสิน](../PROJECT.md)
+ใช้ Server เป้าหมายโดยตรงหาก IT พร้อม ไม่ต้องทดสอบเต็มรูปแบบบน Laptop ซ้ำ หาก Server ยังไม่พร้อม Laptop เป็นทางเลือกชั่วคราวที่ต้องได้รับอนุญาตตามเดิม และต้องตรวจข้อที่ขึ้นกับ Server อีกครั้งภายหลัง เก็บหลักฐานในตารางเดียวตาม §5 ระบุ Candidate, Host, Runtime, Configuration, Dataset และขอบเขตการทดสอบ ใช้ผลเดิมซ้ำได้เฉพาะเมื่อยังใช้ยืนยันข้อกำหนดนั้นได้จริง ไม่ใช้ผล CI/Laptop แทนข้อที่ต้องตรวจบน Server จริง ดูข้อกำหนดและเกณฑ์ตัดสินใน `PROJECT.md` ของ Repository ต้นทาง
 
 ## Phase 1 — Server Readiness
 
-> **สถานะ 7 ธันวาคม 2026:** Owner ปิดงานพัฒนาและรายงาน IT ติดตั้ง/เปิดใช้งานได้แล้ว (27 พฤศจิกายน) แต่ยังไม่ยืนยันผลตรวจครบตาม STOP/GO 1–2. เก็บแผนและเกณฑ์นี้เป็น Operational Follow-up; ห้ามตีความการปิดงานพัฒนาเป็นการอนุมัติใช้ข้อมูลจริงหรือ PASS ในข้อที่ไม่มีหลักฐาน. ไม่ต้อง Rebuild หรือทดสอบ CI เดิมซ้ำ. รายละเอียดสถานะและข้อจำกัดอยู่ใน [PROJECT.md](../PROJECT.md).
+**ผูกหลักฐานกับชุดที่ตรวจรับ:** บันทึกชื่อรุ่น, Source เต็ม, Run ID, Artifact ID, SHA-256 ของ ZIP ชั้นนอกและ `PDCA.zip`, ที่เก็บและผลเรียกคืนจาก Software Archive ระบุผู้อนุมัติและวันที่แยกตามระยะ เก็บหลักฐานภายในตามนโยบาย IT ห้ามแนบ Key หรือข้อมูลจริงใน Repository
 
-**Entry:** Candidate ผ่าน Engineering และ Owner acceptance; IT และ Owner ยืนยัน Server/เครือข่าย/ขอบเขตข้อมูลสมมติที่อนุญาตก่อนติดตั้ง. การอนุมัติ Laptop เดิมไม่ใช่การอนุมัติ Server. Image Viewer Candidate `57c54860958b41479b4886883af3713370cfd909` ผ่าน Engineering และ Owner acceptance / FROZEN เป็น Baseline ปัจจุบัน ([Artifact 14971614509](https://github.com/FillGH/THE_NODE_OF_PDCA/actions/runs/45505656996/artifacts/14971614509)); เก็บ Frozen 5e0b877 เดิมและข้อมูลเดิมไว้ ระบุ Candidate ที่ใช้จริง ไม่ Rebuild หรือใช้รุ่นที่ยังไม่ผ่านตรวจรับ. เอกสารที่อยู่ใน ZIP เดิมเป็น snapshot ณ วัน Build; ใช้ Test Plan ฉบับปัจจุบันนี้สำหรับ Phase 1 โดยไม่แก้ ZIP.
+**Entry:** Candidate ผ่าน Engineering และ Owner acceptance; IT และ Owner ยืนยัน Server เครือข่าย และขอบเขตข้อมูลสมมติก่อนติดตั้ง ตรวจรุ่นที่ติดตั้งจริงก่อนวางแผน การรับรอง Image Viewer `57c5486` และรายงานติดตั้งเดิมเมื่อ 27 พฤศจิกายน 2026 ยังไม่ยืนยัน STOP/GO 1–2 หรือรุ่นที่รันอยู่ รักษาชุดเดิมและข้อมูลเดิมไว้
 
 ## 1. ชุด Demo ทดสอบ — Verified Prebuilt ZIP เท่านั้น
 
-สำหรับ Factory synthetic verification ให้ IT ใช้ Candidate ZIP ที่ผ่านตรวจรับและได้รับอนุมัติแยกตาม README4IT.html จาก Artifact ที่อนุมัติ เท่านั้น: ใช้ SETUP.cmd จากชุดส่งมอบแยก / START.cmd จาก Installed System เป็นขั้นตอนปกติ, ตรวจ Manifest อัตโนมัติหลังแตก ZIP, Setup, Seed ใน data root ว่าง, ADOPT, Status, Diagnose และ Start CMD. ไม่ต้อง clone, npm หรือ Registry บน Target. ห้าม seed ซ้ำหรือใช้ Demo Launcher เปิด Managed Host. ขั้นตอน Developer Source Checkout เดิมเก็บไว้ใน Git history และ README ส่วน Developer Local Test เท่านั้น ไม่ใช่ทางเลือกสำหรับ Factory IT. เปิด URL Direct HTTP ที่ Host แสดงจาก Edge ที่ได้รับอนุญาต และบันทึก Candidate source ตาม Manifest และ Approval Record (ไม่ต้องตรวจ ZIP SHA เอง).
+ตรวจชุดตาม [A1](../docs/it/01-install.html) ใช้เฉพาะ Artifact ที่อนุมัติและข้อมูลสมมติในพื้นที่แยก ไม่ต้อง clone, npm หรือ Registry บน Target เปิด URL Direct HTTP จาก Edge ที่ได้รับอนุญาต ตรวจ Source ใน Manifest ให้ตรงบันทึกทั้งก่อนและหลังการทดสอบ
+
+| เส้นทาง RC3 | สิ่งที่ต้องตรวจ |
+|---|---|
+| `SETUP.cmd` → `GO` | มีข้อมูลสมมติด้านล่าง เปิดผังและสำรองข้อมูลได้ |
+| `SETUP.cmd` → `EMPTY` ในโฟลเดอร์ใหม่แยก | กดยกเลิกก่อนแล้วตรวจว่าไม่มีไฟล์ข้อมูล ยืนยัน EMPTY ตรวจ Status `projects: 0` และ Backup แรก สร้างงานสมมติ เปิดใหม่ด้วย START ตรวจ ID เดิมและ Backup ถัดไป |
+| มีระบบเดิม | ซ้อมบนชุดสมมติที่ตรงรุ่นตาม [ขั้นตอนอัปเดต §6](../deployment/PREBUILT_WINDOWS.md) เทียบข้อมูลก่อนและหลังสลับ บันทึกเพิ่มแล้วซ้อมถอยแอปโดยยังเห็นงานใหม่ ห้ามใช้ Setup ทับข้อมูลเดิม |
+
+ก่อนเริ่ม Pilot ให้ IT แยกชุดทดสอบออกจากระบบใช้งาน หยุดและปิดการเริ่มอัตโนมัติของชุดทดสอบ ตรวจ URL, ACL, เส้นทางข้อมูล, ผู้เขียนรายเดียว, คู่ Workspace/Audit และ Backup ของระบบเป้าหมายอีกครั้งเมื่อได้รับอนุมัติ ห้ามใช้การลบผังตัวอย่างเพื่อเปลี่ยนฐานสาธิตเป็นฐานจริง
 
 | ผังตั้งต้น | สิ่งที่ใช้ตรวจ |
 | --- | --- |
@@ -33,7 +41,7 @@ Roadmap ที่ Owner อนุมัติ 25 พฤศจิกายน 202
 
 ## 2. ต่อ Server และ LAN ภายใต้การควบคุมของ IT — Direct Private-IP (ADR-001 rev 2)
 
-ใช้ [README4IT](../README4IT.html) และ [Direct operator guide](../deployment/DIRECT_PRIVATE_IP_CANDIDATE.md) เป็นขั้นตอนติดตั้งและ Recovery เท่านั้น. ไม่ใช้ proxy, DNS, certificate หรือ npm บน Target. หลัง Owner/IT อนุมัติ synthetic test ให้ IT ยืนยัน assigned IP/port, local NTFS/ACL, account/backup owners, HTTP risk and allowed data scope ตาม [IT-N01–N14](../deployment/IT_NETWORK_ACCEPTANCE_PHASE0.md). Host และ approved peer PC เปิด URL Direct เดียวกัน; ทดสอบ denied clients/guest/VPN/Internet/revocation กับหลักฐาน enforcement. ห้ามเปิด LAN หรือใช้ข้อมูลจริงจากผล CI เพียงอย่างเดียว. Task Scheduler ใช้ direct Start CMD + absolute external host.env; หยุด task/manual writer เดิมก่อน maintenance; ตรวจ reboot และ startup backup. HTTP ไม่เข้ารหัส; Display Name ไม่ใช่ authentication.
+หลัง Owner/IT อนุมัติ synthetic test ให้ IT ยืนยัน assigned IP/port, local NTFS/ACL, account/backup owners, HTTP risk and allowed data scope ตาม [IT-N01–N14](../deployment/IT_NETWORK_ACCEPTANCE_PHASE0.md) Host และ approved peer PC เปิด URL Direct เดียวกัน ทดสอบ denied clients/guest/VPN/Internet/revocation พร้อมหลักฐาน enforcement ห้ามเปิด LAN หรือใช้ข้อมูลจริงจากผล CI เพียงอย่างเดียว ใช้ `Maintenance\launcher.mjs` พร้อม `start --no-browser` ตาม A2 สำหรับ Task Scheduler หยุด task และ writer เดิมก่อน maintenance ตรวจ reboot และ startup backup HTTP ไม่เข้ารหัส Display Name ไม่ยืนยันตัวตน
 
 ## 3. ตารางตรวจรับ VERIFY
 
@@ -75,7 +83,7 @@ Roadmap ที่ Owner อนุมัติ 25 พฤศจิกายน 202
 - ทุกฟังก์ชัน in-scope และ Hard Gates เดิมต้องผ่าน รวม Node/Link persistence, ไม่มี silent lost/overwritten data, full-dataset Backup/Restore และ restricted factory access. ใช้หลักฐาน Phase 1 ที่ยังมีผลได้ ไม่ต้องทำซ้ำโดยไม่มีเหตุ; ตรวจผลใน Pilot และ retest ข้อที่ได้รับผลกระทบหรือหลักฐานใช้ไม่ได้. ไม่ลดเกณฑ์ recovery/load/security.
 - **STOP/GO 2 — Final Acceptance:** Owner ตัดสิน GO / REFINE & RETEST / NO-GO โดยมีหลักฐานครบและ IT/security approval ที่เกี่ยวข้อง (D-070/D-071). หากไม่ผ่าน ให้ Owner เลือก targeted retest พร้อม regression หรือ Pilot เต็มรอบ; Hard Gates ที่ไม่ผ่าน/ยังไม่ตรวจ/ใช้หลักฐานไม่ได้ต้องผ่านก่อน GO. เมื่ออนุมัติ GO และอนุมัติ Release แยกอย่างชัดเจนแล้ว จึง Merge/Release V1.0/Production Deploy และเปิดให้แผนกที่ได้รับอนุญาตใช้โดยสมัครใจ (D-072). ไม่ต้องเปิด Phase ตรวจรับอีกชุด.
 
-[เกณฑ์ Pilot และการวัดผล](../PROJECT.md#9-acceptance-criteria) · ใช้ตารางหลักฐาน §5 เดิมทั้งสอง Phase; Addenda ด้านล่างเป็นเกณฑ์เดิมของ Phase 1 และตรวจซ้ำตามผลกระทบใน Phase 2.
+ใช้ตาราง §5 ทั้งสองระยะ ตรวจเกณฑ์เพิ่มเติมด้านล่างตามผลกระทบ เมื่อผ่านเกณฑ์และได้รับอนุมัติครบ ให้ใช้ชุดส่งมอบเดิมทั้งชุด ตรวจ Source และ SHA-256 ทั้งสองชั้นซ้ำก่อนเปิดจริง เก็บผลอนุมัติแยกจาก ZIP ไม่ต้องสร้าง RC ใหม่เพื่อบันทึกผล หากเปลี่ยนไฟล์ในชุดส่งมอบ ต้องกำหนดรุ่นและตรวจใหม่ หากเปลี่ยนการตั้งค่า ข้อมูลหรือสภาพแวดล้อม ต้องทวนหลักฐานที่ได้รับผลกระทบก่อน GO การ Merge เข้า `main` ต้องมีคำสั่งแยก
 
 ## V-07 Addendum — Prebuilt Managed Recovery
 

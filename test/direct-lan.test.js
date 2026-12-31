@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, symlinkSync, linkSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, symlinkSync, linkSync, realpathSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -10,7 +11,9 @@ import { webcrypto } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { networkConfig, normalizeEnv, privateIPv4, pathUnderRoot } from '../src/network-config.js';
 import { acquireManagedLease, rejectUnmanagedManagedRoot } from '../src/host-exclusion.js';
-import { adoptActive, rollbackActive, readDeletionAudit } from '../src/active-db.js';
+import { adoptActive, rollbackActive, readDeletionAudit, activeStatus } from '../src/active-db.js';
+import { inspectWorkspaceFile, snapshotManifest } from '../src/recovery.js';
+import { initializeEmptyWorkspace } from '../tools/direct/empty-workspace.mjs';
 import { operationsConfig } from '../src/ops.js';
 import { openStore } from '../src/store.js';
 import { makeServer, startHost } from '../src/server.js';
@@ -24,14 +27,85 @@ async function freePort(ip) {
   const s=createServer();await new Promise((ok,fail)=>s.once('error',fail).listen(0,ip,ok));
   const p=s.address().port;await new Promise(ok=>s.close(ok));return p;
 }
-async function fixture(t, direct=false) {
-  const dir=root(t), bind=direct?assigned:'127.0.0.1', port=await freePort(bind);
+async function fixture(t, direct=false, empty=false) {
+  const dir=realpathSync.native(root(t)), bind=direct?assigned:'127.0.0.1', port=await freePort(bind);
   const minimal={PDCA_BIND_HOST:bind,PDCA_PORT:String(port),PDCA_DATA_ROOT:dir,PDCA_IT_KEY:it,PDCA_PHIL_KEY:phil};
   const env=direct?normalizeEnv(minimal):{...minimal,PDCA_DB:join(dir,'workspace.sqlite'),PDCA_AUDIT:join(dir,'workspace.sqlite.audit.sqlite'),PDCA_ACTIVE_DB_POINTER:join(dir,'active-db.json'),PDCA_BACKUP_DIR:join(dir,'backups'),PDCA_RESTORE_DIR:join(dir,'restore'),PDCA_OPS_LOG:join(dir,'operations.jsonl')};
-  const s=openStore(env.PDCA_DB,{auditFile:env.PDCA_AUDIT});s.create('Synthetic Direct IP');s.close();
+  if (empty) initializeEmptyWorkspace(dir);
+  else {
+    const s=openStore(env.PDCA_DB,{auditFile:env.PDCA_AUDIT});s.create('Synthetic Direct IP');s.close();
+  }
   await adoptActive(env,'IT','ADOPT');
   return {dir,env,minimal,bind,port};
 }
+
+test('RC3 EMPTY: reject aliases, partial or existing data and unrelated files without writing', t => {
+  const parent = root(t), target = realpathSync.native(root(t)), alias = join(parent, 'alias');
+  symlinkSync(target, alias, process.platform === 'win32' ? 'junction' : 'dir');
+  assert.throws(() => initializeEmptyWorkspace(alias), /canonical local/);
+  assert.throws(() => initializeEmptyWorkspace('Data'), /canonical local/);
+  assert.deepEqual(readdirSync(target), []);
+  for (const name of ['workspace.sqlite', 'workspace.sqlite.audit.sqlite', 'active-db.json', '.keep']) {
+    const data = realpathSync.native(root(t)), file = join(data, name);
+    const value = name === 'workspace.sqlite' ? '' : 'preserve this file';
+    writeFileSync(file, value);
+    assert.throws(() => initializeEmptyWorkspace(data), /empty Data/);
+    assert.deepEqual(readdirSync(data), [name]);
+    assert.equal(readFileSync(file, 'utf8'), value);
+  }
+});
+
+test('RC3 EMPTY: zero content, managed ADOPT, first save, restart and verified snapshots', async t => {
+  const { dir, env, port } = await fixture(t, false, true);
+  const status = await activeStatus(env, 'IT');
+  assert.equal(status.projects, 0);
+  assert.equal(status.serial, 1);
+  assert.equal(status.currentCut.seq, 0);
+  assert.equal(existsSync(join(dir, 'demo.json')), false);
+  assert.deepEqual((await readDeletionAudit(env, 'IT')).events, []);
+  const db = new DatabaseSync(env.PDCA_DB, { readOnly: true });
+  try {
+    for (const table of ['workspaces', 'workspace_categories', 'workspace_category_assignments',
+      'node_ids', 'images', 'scope_versions', 'save_receipts', 'history', 'trash']) {
+      assert.equal(db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n, 0, table);
+    }
+  } finally { db.close(); }
+
+  const origin = 'http://127.0.0.1:' + port;
+  async function request(path, token, body) {
+    const response = await fetch(origin + path, {
+      method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(5000),
+      headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+      body: JSON.stringify(body),
+    });
+    assert.equal(response.status, body ? 201 : 200);
+    return response.json();
+  }
+  let saved;
+  for (const count of [0, 1]) {
+    const host = await startHost(env);
+    try {
+      await host.backups.first;
+      const logs = readFileSync(env.PDCA_OPS_LOG, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+      const verified = logs.filter(e => e.event === 'backup-verified');
+      assert.equal(verified.length, count + 1);
+      const { id, sha256 } = verified.at(-1), folder = join(env.PDCA_BACKUP_DIR, id);
+      assert.equal((await snapshotManifest(folder, id)).sha256, sha256);
+      const snapshot = inspectWorkspaceFile(join(folder, 'workspace.sqlite'));
+      assert.deepEqual(snapshot.workspaces.map(w => w.id), count ? [saved.id] : []);
+      const { token } = await request('/api/session', null, { displayName: 'Synthetic first user' });
+      const list = await request('/api/pdca', token);
+      assert.deepEqual(list.map(w => w.id), count ? [saved.id] : []);
+      if (!count) saved = await request('/api/pdca', token, { title: 'First saved project' });
+      else assert.deepEqual(await request('/api/pdca/' + saved.id, token), saved);
+    } finally { await host.stop(); }
+    const files = [env.PDCA_ACTIVE_DB_POINTER, env.PDCA_DB, env.PDCA_AUDIT];
+    const before = files.map(file => readFileSync(file));
+    assert.throws(() => initializeEmptyWorkspace(dir), /empty Data/);
+    assert.deepEqual(files.map(file => readFileSync(file)), before);
+    assert.equal((await activeStatus(env, 'IT')).projects, 1);
+  }
+});
 
 test('DIRECT-01 exact assigned RFC1918, strict origin, explicit port and safe local default',()=>{
   const nic={lan:[{address:'192.168.1.50',internal:false}]};

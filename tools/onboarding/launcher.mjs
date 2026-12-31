@@ -1,8 +1,8 @@
-// Windows synthetic onboarding. Reuse existing managed Host and authenticated ops.
+// Windows first installation. Reuse existing managed Host and authenticated ops.
 import {spawn,spawnSync} from 'node:child_process';
 import {existsSync,lstatSync,mkdirSync,readdirSync,readFileSync,realpathSync,copyFileSync,constants} from 'node:fs';
 import {join,resolve,dirname,basename,relative,isAbsolute} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {parseEnv} from 'node:util';
 import {createInterface} from 'node:readline';
 import {createServer,isIPv4} from 'node:net';
@@ -98,7 +98,7 @@ async function setup(){
   const rl=createInterface({input:process.stdin,output:process.stdout,terminal:!!process.stdin.isTTY});
   const iterator=rl[Symbol.asyncIterator]();
   async function ask(prompt){process.stdout.write(prompt);const a=await iterator.next();if(a.done)fail('Input cancelled.');return a.value.trim();}
-  let ip,port;
+  let ip,port,choice;
   try{
     if(inTemp(deliveryRoot))fail('SETUP.cmd is running from a Temp folder (for example directly from inside the ZIP). Close this window, right-click the ZIP, choose Extract All to a permanent folder such as D:\\Delivery, then run SETUP.cmd from there.');
     const suggested=join(dirname(deliveryRoot),'THE NODE OF PDCA');
@@ -106,8 +106,8 @@ async function setup(){
     console.log(' THE NODE OF PDCA - First-time Setup');
     console.log('========================================');
     console.log('You will choose an install folder, enter an IP address and port,');
-    console.log('then confirm with GO. Setup will create a new synthetic dataset');
-    console.log('and start the application. Do not use Setup to update existing data.');
+    console.log('then choose GO for synthetic examples or EMPTY for a new blank workspace.');
+    console.log('Setup starts the application. Never use it to update or reset existing data.');
     console.log('\n[1/4] Choose where to install the application');
     console.log('  Recommended folder: '+suggested);
     console.log('  Press Enter to use the recommended folder.');
@@ -139,12 +139,14 @@ async function setup(){
     console.log('\n[4/4] Review and confirm installation');
     console.log('  Install folder: '+root);
     console.log('  Application URL: http://'+ip+':'+port);
-    console.log('  Data: new synthetic data only (no existing or real data).');
     console.log('IT must verify restricted NTFS permissions on:\n'+root+'\n'+cfg+'\n'+data);
     console.log('Confirm IT-approved endpoint/network, restricted ACL, stopped writers and fresh ADOPT authorization.');
-    console.log('  Type GO and press Enter to install and start the application.');
-    console.log('  Press Enter without GO to cancel before config/data creation.');
-    if(await ask('Confirm installation (GO = install): ')!=='GO')fail('Cancelled before config/data creation.');
+    console.log('  Type GO and press Enter for a new synthetic demo with sample projects.');
+    console.log('  Type EMPTY and press Enter for a new blank workspace with no sample projects.');
+    console.log('  Real data requires separate Owner and IT approval. Neither choice imports existing data.');
+    console.log('  Press Enter without typing to cancel before config/data creation.');
+    choice=await ask('Confirm installation (GO = demo, EMPTY = blank): ');
+    if(choice!=='GO'&&choice!=='EMPTY')fail('Cancelled before config/data creation.');
   }finally{rl.close();}
   console.log('\nInstalling the application. Please keep this window open.');
   freshRoot();
@@ -164,7 +166,13 @@ async function setup(){
   const fresh=readConfig();
   if(!/^[A-Za-z0-9_-]{32,}$/.test(fresh.PDCA_IT_KEY||''))fail('Fresh operator credential missing.');
   directory(data,true);
-  run([join(app,'demo/demo.mjs'),'seed','--existing-empty'],{PDCA_DEMO_DIR:data});
+  if(choice==='EMPTY'){
+    const {initializeEmptyWorkspace}=await import(pathToFileURL(join(app,'tools/direct/empty-workspace.mjs')));
+    initializeEmptyWorkspace(fresh.PDCA_DATA_ROOT);
+    console.log('EMPTY: new Workspace and Audit verified; no sample projects.');
+  }else{
+    run([join(app,'demo/demo.mjs'),'seed','--existing-empty'],{PDCA_DEMO_DIR:data});
+  }
   if(present(join(data,'active-db.json')))fail('Active pointer already exists; no automatic ADOPT.');
   run(['--env-file='+config,join(app,'src/ops.js'),'adopt','ADOPT'],{PDCA_OPERATOR_KEY:fresh.PDCA_IT_KEY});
   run(['--env-file='+config,join(app,'src/ops.js'),'status'],{PDCA_OPERATOR_KEY:fresh.PDCA_IT_KEY});
@@ -178,6 +186,7 @@ async function setup(){
 try{
   if(process.platform!=='win32'||process.arch!=='x64'||!/^24\.\d+\.\d+$/.test(process.versions.node)||Number(process.versions.node.split('.')[1])<11)fail('Use IT-approved Windows x64 Node 24.x (24.11.0 or newer).');
   if(!DELIVERY||!/^[a-f0-9]{40}$/.test(DELIVERY.source)||basename(DELIVERY.zip)!==DELIVERY.zip)fail('Use the delivered launcher.');
+  if(mode==='setup'&&process.argv.slice(3).some(arg=>arg!=='--no-browser'))fail('Only --no-browser is supported. Select the dataset at the final setup prompt.');
   if(Object.keys(process.env).some(k=>/^PDCA_/i.test(k)))fail('Open a clean console without PDCA_* variables.');
   localPath(deliveryRoot);directory(deliveryRoot);directory(base);
   if(mode==='setup'&&basename(base)==='_support')await setup();

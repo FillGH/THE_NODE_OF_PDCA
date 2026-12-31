@@ -6,13 +6,14 @@
 
 ## 1. Packaging Provenance & Dependency Boundary
 
-- WP-08/WP-09 are historical accepted candidates. For new changes, use PROJECT.md risk-based C0–C3 policy: record-only changes do not rebuild; a changed ZIP needs new identity, SHA-256, manifest, runtime/dependency equivalence and impact-based independent verification. Use the approved artifact and manifest source commit. For new Direct candidates the separate delivery contains PDCA.zip, README4IT.html, SETUP.cmd and _support (launcher and START/RECOVERY templates); installed root contains exactly START.cmd, Application, Configuration, Data and Maintenance; archive digest is CI evidence only, not an installation gate. Historical packages retain their original records.
+- WP-08/WP-09 are historical accepted candidates. For new changes, use PROJECT.md risk-based C0–C3 policy: record-only changes do not rebuild; a changed ZIP needs new identity, SHA-256, manifest, runtime/dependency equivalence and impact-based independent verification. Use the approved artifact and manifest source commit. For new Direct candidates the separate delivery contains PDCA.zip, README4IT.html, SETUP.cmd and _support (launcher and START/RECOVERY templates); installed root contains exactly START.cmd, Application, Configuration, Data and Maintenance. IT checks both archive hashes against a trusted external record before installation. Setup never prompts for a digest. Historical packages retain their original records.
 - Windows CI Node.js 24.11.0 builds the pinned package with locked dependencies; the separate regression workflow runs the full source suite for material source/packaging/CI changes. Package workflow independently verifies the archive and affected extracted runtime; independent Windows target has no source checkout, uses extracted node_modules, isolated Node runtime, verifies manifest and runs applicable Direct/Recovery regression and actual Edge. Historical LAN contracts remain source-level tests for lean Direct-IP packaging. No npm/Registry dependency on target. Not a physical airgap.
 - Allowlist packages app, dependencies, tools and docs only. Runtime data/config/keys external. SHA-256 is integrity, not source authentication; compare approved GitHub source/run/record.
 - Candidate artifact is NOT RELEASE until separate authorization. Historic proxy workflow artifacts do not authorize Direct deployment.
 
 ## 2. Runtime / Service Boundary
 
+- For a new RC3 installation, follow [A1](../docs/it/01-install.html). `GO` seeds synthetic fixtures. `EMPTY` exclusively creates an empty Workspace/Audit pair before authenticated ADOPT. Neither choice is an update, reset, migration or permission to use real data. Check `projects: 0` before the first write to an empty installation. For existing installations use §6.
 - Assigned RFC1918 IPv4 and fixed approved port; default loopback remains local only. Direct HTTP derives origin, no proxy/ingress key, no remote operator/audit/restore route. Local IT CLI/menu only.
 - HTTP is cleartext, display name not authentication; actual IT admission, denied unapproved/VPN/guest/Internet and data classification acceptance mandatory. If TLS required, STOP.
 - External config and canonical local NTFS data root with restricted ACL; one writable Host per dataset; managed lock held through Host/maintenance, never delete/replace lock file. See [Direct operator guide](DIRECT_PRIVATE_IP_CANDIDATE.md).
@@ -72,20 +73,22 @@ Operational Runbook: [Direct operator guide](DIRECT_PRIVATE_IP_CANDIDATE.md). Hi
 
 IT-only `activeStatus()` retries only SQLite `SQLITE_BUSY` / exact `database is locked` errors from the complete Active Workspace/Audit validation, with a nominal 5,000 ms retry window and 75 ms delay between attempts. Errors outside transient SQLite contention (including witness/ledger mismatch and missing database) are NEVER retried as success. A sustained writer may cause a clear nonzero `BUSY/RETRY` result; this is not proof of corruption and not a verified status. Existing managed Startup, Backup, Restore, and Rollback controls are unchanged. Test with concurrent writes on the target Windows runtime and record the observed latency/failure counts before accepting F-07.
 
-**F-07:** RC2 sets a 1,500 ms SQLite-native busy timeout on the Status inventory and application-ID reads. In the FIX-01 engineering build this timeout also covers native journal recovery for Status. One attached read transaction holds both files during the active inventory, cutoff and generation checks. The retry window covers transient SQLite contention; it does not bound inventory processing or access to a network share. Measure Status completion and writer cost on the intended Host.
+**F-07:** RC2 sets a 1,500 ms SQLite-native busy timeout on the Status inventory and application-ID reads. In RC3 (FIX-01) this timeout also covers native journal recovery for Status. One attached read transaction holds both files during the active inventory, cutoff and generation checks. The retry window covers transient SQLite contention; it does not bound inventory processing or access to a network share. Measure Status completion and writer cost on the intended Host.
 
-## 6. อัปเดตเฉพาะ Application ไปยัง NV-EC01-RC2
+## 6. อัปเดตเฉพาะโปรแกรมและถอยรุ่นโดยรักษาข้อมูลเดิม
 
-**ขอบเขต:** ขั้นตอนสำหรับ IT ซ้อมจากรุ่นที่ตรวจพบจริง เช่น `57c5486` หรือ RC1 ไปยัง RC2 ด้วยข้อมูลสมมติ ต้องได้รับอนุมัติแยกก่อนทำกับระบบจริง WP-04 ทดสอบการสลับ Application และกู้ข้อมูลบน loopback เท่านั้น การสลับ Launcher บน Private IP และการอัปเดต RC1 → RC2 ต้องซ้อมกับสำเนาแยกที่ IT อนุมัติ ตรวจความเข้ากันได้ของข้อมูลทั้งขาไปและขากลับก่อนเริ่ม RC2 ไม่เพิ่ม Schema หรือ Dependency จาก RC1 ส่วน FIX-01 ยังเป็นงานทดสอบภายใน
+**ขอบเขต:** ใช้กับระบบที่มีโครงสร้างติดตั้งตาม A1 พร้อม Managed Host และ Active Pointer ให้ IT ยืนยันรุ่นที่ติดตั้งจริงและซ้อมด้วยข้อมูลสมมติแยกทั้งขาไปและขากลับก่อนเริ่ม เช่น RC2 → RC3 → RC2 หากเป็นรุ่นอื่น เช่น `57c5486` อย่าใช้ผลซ้อมจาก RC2 แทน ให้ตรวจโครงสร้าง ความเข้ากันได้ของข้อมูล การตั้งค่า และวิธีถอยรุ่นสำหรับต้นทางนั้นก่อนเสมอ RC3 ไม่เปลี่ยน Schema หรือรุ่น Dependency จาก RC2 การใช้ระบบจริงต้องได้รับอนุมัติแยก
 
 **ห้าม:** ใช้ `SETUP.cmd` ทับระบบที่ติดตั้งอยู่, ADOPT ซ้ำ, แก้ `Configuration\host.env`, ย้ายหรือคัดลอก `Data\`, หรือ Restore ฐานข้อมูลเพียงเพื่อถอย Application
 
-ตัวอย่างด้านล่างใช้ `R` แทน Folder ที่ติดตั้ง ซึ่งมี `START.cmd`, `Application\`, `Configuration\`, `Data\` และ `Maintenance\` ส่วน `D` แทน Folder ชุดส่งมอบ RC2 ที่แตกไว้ ซึ่งมี `PDCA.zip`, `README4IT.html`, `SETUP.cmd` และ `_support\`
+ตัวอย่างด้านล่างใช้ `R` แทน Folder ที่ติดตั้ง ซึ่งมี `START.cmd`, `Application\`, `Configuration\`, `Data\` และ `Maintenance\` ส่วน `D` แทน Folder ชุดส่งมอบเป้าหมายที่แตกไว้ ซึ่งมี `PDCA.zip`, `README4IT.html`, `SETUP.cmd` และ `_support\`
+
+**อ้างอิงเฉพาะ RC2 เดิม:** Source `8d0b4ba640c790ffdc0b1fbf60114e56a2929a45` · Artifact ZIP `74226adc62c4861ca73f37020f1108376bf08bdbe0391cd90371438ad0252dc7` · `PDCA.zip` `a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e` · ใช้ [ข้อแก้ไข RC2](../docs/it/RC2-erratum.html) ประกอบ ห้ามใช้ค่าเหล่านี้ตรวจ RC3
 
 1. **ตรวจก่อนเริ่ม**
-   - ตรวจแหล่งที่มาผ่านช่องทางที่ IT เชื่อถือ ตรวจ SHA-256 ของ Artifact ZIP `74226adc62c4861ca73f37020f1108376bf08bdbe0391cd90371438ad0252dc7` ก่อน Extract All และตรวจ `D\PDCA.zip` `a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e` (RC2 เท่านั้น)
+   - ตรวจ Source เต็ม, Run ID, Artifact ID และ SHA-256 ทั้งสองชั้นจากบันทึกอนุมัติเทียบกับรุ่นที่จะใช้จริง ตรวจ Artifact ZIP ก่อน Extract All แล้วตรวจ `D\PDCA.zip` ตาม A1 ถ้าขาดหลักฐานให้หยุด
    - `R\Application\DEPLOYMENT_MANIFEST.json` ต้องเป็น `sourceCommit` ของรุ่นที่ติดตั้งอยู่
-   - เก็บชุดเดิมและเอกสารแก้ไขแยกจากระบบ บันทึกเวอร์ชัน Node และตรวจว่าไฟล์ START/RECOVERY ที่จะคงไว้ตรงกับชุดที่รองรับและผ่านการซ้อม ถ้ามี `Application.next`, `Application.prev`, `Application.failed` หรือ Launcher สำรองอยู่ก่อนแล้ว ให้หยุดและทบทวนกับ IT ห้ามเขียนทับ
+   - เรียกคืนชุดเดิมที่ตรวจแล้วจาก Archive ให้ได้ก่อนเริ่ม บันทึกเวอร์ชัน Node และตรวจว่าไฟล์ START/RECOVERY ที่จะคงไว้ตรงกับชุดที่รองรับและผ่านการซ้อม ถ้ามี `Application.next`, `Application.prev`, `Application.failed` หรือ Launcher/คู่มือสำรองอยู่ก่อนแล้ว ให้หยุดและทบทวนกับ IT ห้ามเขียนทับ
    - `Maintenance\RECOVERY.cmd` → 1 Status ต้องผ่าน
 2. **ปิดการใช้งาน** แจ้งให้ผู้ใช้จัดการฉบับร่าง บันทึกงานและปิด Browser ระงับการเริ่มงานอัตโนมัติชั่วคราวตามขั้นตอน IT หยุด Host ตาม A2 ตรวจว่าไม่มี Process ของแอปเหลืออยู่
 3. **Backup ขณะหยุดระบบ** เปิด PowerShell ใหม่ที่ไม่มีตัวแปร `PDCA_*` แล้วรัน:
@@ -105,13 +108,13 @@ IT-only `activeStatus()` retries only SQLite `SQLITE_BUSY` / exact `database is 
    }
    ```
    บันทึก Snapshot ID, SHA-256, serial และคู่ปัจจุบัน ถ้า Backup หรือ Status ไม่ผ่าน ให้หยุด ตรวจ `mirror.failed` แยกหากมี Mirror และยืนยันสำเนาและจุดกู้ตามนโยบาย IT
-4. **เตรียมรุ่นใหม่ไว้ข้างกัน** แตก `D\PDCA.zip` ไปที่ `R\Application.next` ซึ่งต้องอยู่นอก `Data\` และ `Configuration\` แล้วรัน `node "R\Application.next\tools\prebuilt\verify.mjs" "R\Application.next"` ผลต้องเป็น `PREBUILT VERIFY PASS` และ `sourceCommit` ต้องเป็น `8d0b4ba640c790ffdc0b1fbf60114e56a2929a45` ตรงกับ `DELIVERY.source` ใน `D\_support\launcher.mjs`
+4. **เตรียมรุ่นใหม่ไว้ข้างกัน** แตก `D\PDCA.zip` ไปที่ `R\Application.next` ซึ่งต้องอยู่นอก `Data\` และ `Configuration\` แล้วรัน `node "R\Application.next\tools\prebuilt\verify.mjs" "R\Application.next"` ผลต้องเป็น `PREBUILT VERIFY PASS` และ `sourceCommit` ต้องตรงกับบันทึกรุ่นเป้าหมาย, `DELIVERY.source` ใน `D\_support\launcher.mjs` และ Source ใน `D\README4IT.html`
 5. **สลับขณะหยุดระบบ** มีสองชุดคู่กัน ต้องสลับให้ครบทั้งสอง:
    - เปลี่ยนชื่อ `R\Application` เป็น `R\Application.prev` แล้วเปลี่ยนชื่อ `R\Application.next` เป็น `R\Application`
    - เปลี่ยนชื่อ `R\Maintenance\launcher.mjs` เป็น `launcher.prev.mjs` แล้วคัดลอก `D\_support\launcher.mjs` ไปไว้ที่ `R\Maintenance\launcher.mjs` ต้องทำขั้นนี้ด้วย เพราะ `launcher.mjs` ตัวเดิมยอมเปิดเฉพาะ `sourceCommit` เดิม หากไม่สลับ `START.cmd` จะแจ้ง "Wrong candidate"
-   - เก็บคู่มือเดิมและคัดลอก `D\README4IT.html` เข้า `R\Maintenance\` เก็บเอกสารแนบแก้ไข RC2 แยกจาก Application
+    - เก็บคู่มือเดิมเป็น `R\Maintenance\README4IT.prev.html` แล้วคัดลอก `D\README4IT.html` เข้า `R\Maintenance\` เก็บเอกสารแนบแก้ไข RC2 แยกจาก Application
    - `START.cmd`, `RECOVERY.cmd`, `Configuration\` และ `Data\` ไม่เปลี่ยน
-6. **ตรวจหลังสลับ** รัน `verify.mjs` กับ `R\Application` และ `R\Application.prev` จากแต่ละรุ่น แล้วรัน `RECOVERY.cmd` → 1 Status ต้องผ่านทั้งหมด ตรวจว่า serial และคู่ปัจจุบันยังตรงกับข้อ 3
+6. **ตรวจหลังสลับ** รัน `verify.mjs` กับ `R\Application` และ `R\Application.prev` จากแต่ละรุ่น ตรวจ Launcher และคู่มือให้ตรงชุด แล้วรัน `RECOVERY.cmd` → 1 Status ต้องผ่านทั้งหมด ตรวจว่า serial คู่ปัจจุบัน จำนวนผังและจุดตัด Audit ตรงกับข้อ 3 และ `host.env` กับ Pointer ไม่เปลี่ยน หากสลับไม่ครบให้ปิดบริการไว้จนกว่า IT จะยืนยันรุ่นที่ตรงกันได้
 7. **เปิดและทดสอบ** เปิด `START.cmd` แล้วตรวจ:
    - เข้าสู่ระบบ, การ์ดในหน้า Workspaces, Action Center และ Yokoten Library
    - เปิด Canvas, รูป, Export JSON/XLSX/PDF, History/Trash
@@ -123,7 +126,7 @@ IT-only `activeStatus()` retries only SQLite `SQLITE_BUSY` / exact `database is 
 **ถอยกลับเป็น Application เดิม:**
 1. หยุดระบบตามข้อ 2 รักษางานใหม่และสำรองจุดล่าสุด ตรวจว่ารุ่นเดิมอ่านข้อมูลและ Configuration ปัจจุบันได้ รวมถึงวิธีรักษาสำเนานอกเครื่องหากรุ่นเดิมไม่มี Mirror ถ้าไม่แน่ใจให้หยุด
 2. เปลี่ยนชื่อ `Application` เป็น `Application.failed` และ `Application.prev` เป็น `Application`
-3. แยก Launcher ที่ไม่ผ่านออกโดยเก็บไว้เป็นหลักฐาน ใส่ `Maintenance\launcher.prev.mjs` กลับเป็น `launcher.mjs` และคืนคู่มือที่ตรงรุ่น
+3. แยก Launcher และคู่มือของรุ่นที่ไม่ผ่านไว้เป็นหลักฐาน ใส่ `Maintenance\launcher.prev.mjs` กลับเป็น `launcher.mjs` และ `Maintenance\README4IT.prev.html` กลับเป็น `README4IT.html`
 4. ตรวจ `verify.mjs`, `sourceCommit` และ `RECOVERY.cmd` → 1 Status แล้วเปิด `START.cmd` ตรวจงานที่เพิ่มหลังอัปเดตและการสำรองก่อนคืนบริการ
 
 WP-04 U-7/U-8 มีผลซ้อมบนข้อมูลสมมติตามรุ่นที่ทดสอบเท่านั้น **ห้ามถอยฐานข้อมูล** เพื่อถอย Application

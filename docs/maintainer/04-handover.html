@@ -20,8 +20,8 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <h1>M4 · รับงานต่อ</h1>
 
 <h2>1. เริ่มต้น</h2>
-<p>คำสั่งนี้ใช้กับฐาน DOC-01 ที่เผยแพร่ใน Repository แล้วเท่านั้น งาน FIX-01 อยู่บน Branch ในเครื่องและยังไม่ได้ Push ตรวจสิทธิ์และรุ่นที่ต้องการก่อน Clone</p>
-<pre>git clone -b dev/nv-ec01-doc01 https://github.com/FillGH/THE_NODE_OF_PDCA.git
+<p>คำสั่งนี้ใช้กับสาขาเตรียม RC3 หลังตรวจว่าเผยแพร่แล้ว ตรวจสิทธิ์และรุ่นก่อน Clone ยึด Source เต็มของ Tag และ Manifest เป็นรุ่นที่ทดสอบ เพราะปลายสาขาอาจมีบันทึกผลเพิ่มเติม</p>
+<pre>git clone -b dev/nv-ec01-rc3 https://github.com/FillGH/THE_NODE_OF_PDCA.git
 cd THE_NODE_OF_PDCA
 git fetch --tags</pre>
 <ol>
@@ -39,6 +39,7 @@ git fetch --tags</pre>
 <tr><td><code>dev/nv-ec01-wp05</code></td><td>บันทึก WP-05 และการรับรอง RC1</td></tr>
 <tr><td><code>dev/nv-ec01-doc01</code></td><td>คู่มือนี้ + Setup Temp guard + Backup mirror + บันทึก RC2</td></tr>
 <tr><td><code>dev/nv-ec01-fix01</code></td><td>งานแก้ไขภายในจาก <code>b80d870</code> แยกจาก RC2 ตรวจ SHA ที่ทดสอบและหลักฐานใน PROJECT.md</td></tr>
+<tr><td><code>dev/nv-ec01-rc3</code></td><td>ต่อจาก FIX-01 <code>e8fdf30</code> สำหรับชุดเดียวที่ใช้ทดสอบและเสนออนุมัติ ตรวจ Tag <code>nv-ec01-rc3</code>, ผล CI, ค่า Hash และสถานะรับรองจริงใน PROJECT.md</td></tr>
 <tr><td><code>57c5486</code></td><td>รุ่นที่ติดตั้งก่อน NV-EC01 (Baseline สำหรับเทียบและการอัปเดต)</td></tr>
 </table>
 <p>Ref ที่ต้องป้องกัน (ห้ามแก้หรือ Force push) บันทึกไว้ใน PROJECT.md</p>
@@ -59,7 +60,7 @@ git fetch --tags</pre>
 <li>DEFER: WP-02B 1–4, คลิก Navigation ถูกทิ้งระหว่างคืนสิทธิ์แก้ไข, Mirror ข้าม Process (DOC-01 #3) และขั้นตอน Edge ที่หมดเวลาบางครั้งใน CI ของ RC2</li>
 <li>ตรวจการเปิดหลัง Reboot และ Logout, สิทธิ์เข้าใช้และเพิกถอน, เครื่องร่วม, HTTP และการใช้งานหลายเครื่องตามแผน IT ก่อนเปิด Pilot ดูข้อจำกัด FIX-01 ใน PROJECT.md</li>
 <li>Backlog ยังเป็น PROPOSED และยังไม่ได้ตัดสินเลขรุ่นอย่างเป็นทางการ</li>
-<li>IT: ทดสอบ Backup mirror กับดิสก์หรือ Share จริง และซ้อมอัปเดต RC1 → RC2 ถ้าเคยติดตั้ง RC1 ไว้</li>
+<li>IT: ทดสอบ Backup mirror กับดิสก์หรือ Share จริง ซ้อมอัปเดตจากรุ่นที่ติดตั้งจริงและถอยแอปโดยเก็บงานที่เขียนเพิ่ม สำหรับ RC3 ทดลองทั้ง GO และ EMPTY แยกกันตามแผนตรวจรับ</li>
 </ul>
 
 <h2>5. สิ่งที่ห้ามทำ</h2>

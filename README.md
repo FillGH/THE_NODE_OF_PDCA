@@ -8,6 +8,8 @@
 
 **สถานะสายพัฒนา NV-EC01 (20 ธันวาคม 2026):** Owner รับรอง WP-00, WP-01 (`15f7568`), WP-M01 (`aa0e0f9`) , WP-02 Workspaces + Action Center (`b7c508d`, UAT 16/16) และ WP-03 Yokoten Library (`310ed3b`, UAT 14/14) และ WP-04 Integrated Verification & Upgrade Readiness (ทดสอบรวมและซ้อมอัปเกรดใน Sandbox) และ WP-05 Release Candidate NV-EC01-RC1 แล้ว ต่อมา Owner รับรอง **NV-EC01-RC2** (tag `nv-ec01-rc2` → `8d0b4ba`, `PDCA.zip` SHA-256 `a64e11c4…e93e`; DOC-01 คู่มือ IT/Maintainer, Setup Temp guard, Backup mirror) ในขอบเขต Engineering ให้ใช้แทน RC1 ในการส่งมอบ IT (ยังไม่ใช่ Release) ยังไม่ได้รับอนุมัติให้ติดตั้ง
 
+**NV-EC01-RC3 (31 ธันวาคม 2026):** รุ่นสำหรับตรวจรับที่รวม FIX-01 และทางเลือกสร้างฐานว่าง ตรวจสถานะจริงจากบันทึก Owner/IT ตาม Source และ SHA-256 ของชุดส่งมอบทั้งสองชั้น การใช้ข้อมูลจริงและเปิด Production ยังต้องผ่าน [เกณฑ์ตรวจรับ](design/PILOT_VERIFY.md)
+
 ## ใช้งานอะไรได้บ้าง
 
 - Node 7 ประเภท: Problem, Fact, Assumption / Hypothesis, Action, Status & Result, Measures to be implemented, Link to document
@@ -29,7 +31,7 @@
 | รายละเอียดการสร้าง ZIP และ Recovery Safeguards | [deployment/PREBUILT_WINDOWS.md](deployment/PREBUILT_WINDOWS.md) |
 | Recovery Engine / Host Migration แบบเชิงลึก | [deployment/DIRECT_PRIVATE_IP_CANDIDATE.md](deployment/DIRECT_PRIVATE_IP_CANDIDATE.md) |
 
-**ผู้รับมอบระบบจาก IT:** เปิด **SETUP.cmd** จากชุดส่งมอบที่อนุมัติ เลือก Folder ติดตั้งแยก. เปิด START.cmd ใน Installed System สำหรับครั้งต่อไป; คู่มือใน Maintenance/README4IT.html. ไม่ต้อง npm
+**ติดตั้งครั้งแรกด้วย RC3:** IT ตรวจชุดส่งมอบและสิทธิ์ก่อนเปิด `SETUP.cmd` เลือก `GO` สำหรับตัวอย่าง หรือ `EMPTY` สำหรับฐานใหม่ที่ว่าง เปิด `START.cmd` ในระบบที่ติดตั้งแล้วสำหรับครั้งต่อไป หากมีระบบเดิมให้ใช้ [ขั้นตอนอัปเดต §6](deployment/PREBUILT_WINDOWS.md) รักษาข้อมูลเดิม ห้ามรัน SETUP ทับ
 
 ### สำหรับนักพัฒนาใน Source Repository
 
@@ -39,7 +41,7 @@
 
 ใช้คำสั่งต่อไปนี้เมื่อได้รับอนุมัติให้รันในสภาพแวดล้อมนั้นและตรวจข้อจำกัดที่เกี่ยวข้องแล้วเท่านั้น หากกำหนดให้ใช้ Sandbox หรือการติดตั้งแบบ Offline ให้ทำตามวิธีที่อนุมัติสำหรับงานนั้น ห้ามใช้ชุดคำสั่งทั่วไปนี้แทน
 
-ต้องมี Node.js **24.x** ใช้ข้อมูลสมมติเท่านั้น:
+ต้องมี Node.js **24.x รุ่นเสถียรตั้งแต่ 24.11.0** ใช้ข้อมูลสมมติเท่านั้น:
 
 ~~~powershell
 npm.cmd ci

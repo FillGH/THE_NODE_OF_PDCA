@@ -96,3 +96,22 @@ test('FIX01 F6: operator guide distinguishes the manual backup command from the 
   assert.match(read('docs/it/03-backup-restore.html'), /id="backup-command"[\s\S]*ops\.js" backup[\s\S]*finally[\s\S]*Remove-Item Env:PDCA_OPERATOR_KEY/);
   assert.match(read('docs/maintainer/04-handover.html'), /Q01-B[^<]*Clipboard/);
 });
+
+test('RC3 guides separate synthetic, blank and existing installations and bind promotion to both archives', () => {
+  const install = read('docs/it/01-install.html');
+  for (const guide of [read('README4IT.html'), install, read('docs/it/index.html')]) {
+    assert.match(guide, /RC3/);
+    assert.match(guide, /<code>GO<\/code>[^<]*ตัวอย่าง/);
+    assert.match(guide, /<code>EMPTY<\/code>[^<]*ว่าง/);
+    assert.match(guide, /ห้ามรัน SETUP/);
+    assert.match(guide, /SHA-256 ทั้งสองชั้น/);
+  }
+  assert.match(install, /<details>.*ห้ามใช้ตรวจ RC3[\s\S]+A64E11C4[\s\S]+<\/details>/);
+  assert.doesNotMatch(install, /ใช้ตัวนี้|ข้อมูลสมมติชุดใหม่<\/b>เสมอ/);
+  const update = read('deployment/PREBUILT_WINDOWS.md').split('## 6.')[1];
+  assert.match(update, /RC2 → RC3 → RC2/);
+  assert.match(update, /Application\.next[\s\S]*launcher\.prev\.mjs[\s\S]*README4IT\.prev\.html/);
+  assert.match(update, /ตรวจงานที่เพิ่มหลังอัปเดต/);
+  const plan = read('design/PILOT_VERIFY.md');
+  assert.match(plan, /STOP\/GO 1[\s\S]*STOP\/GO 2[\s\S]*SHA-256 ทั้งสองชั้น[\s\S]*ไม่ต้องสร้าง RC ใหม่/);
+});

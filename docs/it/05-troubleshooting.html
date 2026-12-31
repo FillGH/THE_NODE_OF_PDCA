@@ -35,6 +35,8 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><td><code>Not a safe local directory</code></td><td>Folder เป็น Junction/Symlink/Share หรือไม่ใช่ Folder จริง</td><td>เลือก Folder จริงบนดิสก์ NTFS ในเครื่อง</td></tr>
 <tr><td><code>Existing installation or unrelated files; select a separate fresh folder.</code></td><td>Folder ติดตั้งมีไฟล์อยู่แล้ว</td><td>เลือก Folder ใหม่ ห้ามลบไฟล์เดิมเพื่อให้ผ่าน</td></tr>
 <tr><td><code>Existing config/data; never overwrite or seed again</code></td><td><code>Configuration\</code> หรือ <code>Data\</code> ไม่ว่าง</td><td>อาจเป็นระบบที่ติดตั้งแล้ว ห้ามใช้ Setup ซ้ำ</td></tr>
+<tr><td><code>Cancelled before config/data creation.</code></td><td>ยกเลิกหรือคำยืนยันไม่ตรง</td><td>ตรวจว่าเหลือเพียงสองโฟลเดอร์ว่างตาม A1 ก่อนลองใหม่ ใน RC3 ใช้ GO สำหรับตัวอย่าง หรือ EMPTY สำหรับฐานว่าง</td></tr>
+<tr><td><code>Empty setup requires …</code> / <code>Unexpected content in new Workspace/Audit</code></td><td>พาธ Data ไม่ปลอดภัยหรือพบข้อมูลขณะเริ่มฐานว่าง</td><td>หยุด เก็บไฟล์และ Configuration ทั้งหมดไว้ ให้ IT ตรวจสอบ ห้ามรันซ้ำหรือ ADOPT เอง</td></tr>
 <tr><td><code>Program ZIP missing or ambiguous …</code></td><td>ไม่มี PDCA.zip หรือมี ZIP มากกว่า 1 ไฟล์ในชุดส่งมอบ</td><td>Extract ชุดส่งมอบใหม่ให้มี ZIP เดียว</td></tr>
 <tr><td><code>Use IT-approved Windows x64 Node 24.x (24.11.0 or newer).</code></td><td>Node ไม่มีหรือรุ่นไม่ถูก</td><td>ติดตั้ง Node.js 24 ตาม IT policy</td></tr>
 <tr><td><code>Open a clean console without PDCA_* variables.</code></td><td>มีตัวแปร <code>PDCA_*</code> ค้างใน Environment</td><td>เปิดหน้าต่างใหม่ หรือลบตัวแปรนั้นออกจาก System/User environment</td></tr>
