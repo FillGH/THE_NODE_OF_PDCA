@@ -19,12 +19,13 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <body>
 <nav><a href="index.html">คู่มือ IT</a><a href="02-operations.html">A2</a><a href="04-restore-drill.html">A4</a><a href="05-troubleshooting.html">A5</a><a href="06-security.html">A6</a></nav>
 <h1>A3 · Backup และ Restore</h1>
+<div class="box stop"><b>จุดกู้ของงานทั่วไปคือ Snapshot ที่ตรวจผ่าน</b> งานที่สร้างหรือแก้ภายหลังอาจหายเมื่อกู้ฐานข้อมูล ต้องมี Audit คู่ที่ถูกต้องด้วย อ่าน <a href="RC2-erratum.html">ข้อแก้ไขสำหรับ RC2</a> ก่อนซ้อมหรือใช้งาน</div>
 
 <h2>1. ข้อมูลเก็บอย่างไร</h2>
 <table>
 <tr><th>ส่วน</th><th>ไฟล์ใน <code>Data\</code></th><th>หน้าที่</th></tr>
-<tr><td>Workspace</td><td><code>workspace.sqlite</code></td><td>งาน PDCA ทั้งหมด (การ์ด, เส้น, รูป, History, Trash)</td></tr>
-<tr><td>Audit</td><td><code>workspace.sqlite.audit.sqlite</code></td><td>บันทึกทุกการเปลี่ยนแปลงต่อเนื่อง ใช้ตรวจความถูกต้องและเติมข้อมูลตอน Restore</td></tr>
+<tr><td>Workspace</td><td><code>workspace.sqlite</code> เมื่อเริ่มติดตั้ง</td><td>การ์ด เส้น รูป History และ Trash หลังสลับฐานให้ดูพาธจริงที่ Status → <code>current.workspace</code></td></tr>
+<tr><td>Audit</td><td><code>workspace.sqlite.audit.sqlite</code> เมื่อเริ่มติดตั้ง</td><td>ตรวจจุดตัดและรุ่นของคู่ไฟล์ ใช้ทวนเฉพาะ Delete / Restore / Purge หลัง Snapshot ดู <code>current.audit</code> สำหรับพาธจริง</td></tr>
 <tr><td>Pointer</td><td><code>active-db.json</code></td><td>บอกว่าระบบใช้ Workspace/Audit คู่ไหน ถ้าหายหรือเสีย ระบบจะไม่ยอมเปิด</td></tr>
 <tr><td>Backup</td><td><code>backups\&lt;Snapshot ID&gt;\</code></td><td>แต่ละชุดมี <code>workspace.sqlite</code> และ <code>snapshot.json</code> (SHA-256 และจุดตัด Audit)</td></tr>
 <tr><td>Restore</td><td><code>restore\&lt;Stage ID&gt;\</code></td><td>พื้นที่แยกสำหรับกู้ข้อมูล ไม่แตะข้อมูลจริง</td></tr>
@@ -37,14 +38,22 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <li>ทุกชุดถูกตรวจ SHA-256 และความถูกต้องของ SQLite ก่อนนับว่าสำเร็จ</li>
 <li>เก็บ 30 วัน แล้วลบอัตโนมัติ</li>
 <li>Backup ทำงานเฉพาะตอนระบบเปิดอยู่</li>
+<li>ใน RC2 ถ้าเก็บกวาดไฟล์เก่าไม่ได้ อาจมี Snapshot เพิ่มทุก 5 นาที ให้ตรวจ <code>backup-retention-failed</code> และพื้นที่ทันที รุ่นแก้ไข FIX-01 แยกรอบลองลบซ้ำออกจากรอบสร้าง Snapshot</li>
 </ul>
 <h3>Backup ด้วยตนเอง (เช่น ก่อนอัปเดต)</h3>
 <p>เปิด PowerShell ใหม่ที่ไม่มีตัวแปร <code>PDCA_*</code> แล้วรัน (แทน <code>R</code> ด้วย Folder ติดตั้ง):</p>
-<pre>$k = Read-Host 'IT operator key' -AsSecureString
-$env:PDCA_OPERATOR_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($k))
-node --env-file="R\Configuration\host.env" "R\Application\src\ops.js" backup
-Remove-Item Env:PDCA_OPERATOR_KEY</pre>
-<p>ผลลัพธ์แสดง <code>id</code> ของ Snapshot ให้จดไว้ ถ้าตั้ง Mirror ไว้ ผลจะมี <code>mirror</code> ด้วย <span class="tag next">RC2 ขึ้นไป</span></p>
+<pre>$R = 'D:\Apps\THE NODE OF PDCA'
+if (Get-ChildItem Env:PDCA_*) { throw 'Use a clean console' }
+$k = Read-Host 'IT operator key' -AsSecureString
+try {
+  $env:PDCA_OPERATOR_KEY = [PSCredential]::new('IT',$k).GetNetworkCredential().Password
+  node.exe "--env-file=$R\Configuration\host.env" "$R\Application\src\ops.js" backup
+  if ($LASTEXITCODE -ne 0) { throw 'Backup failed' }
+} finally {
+  Remove-Item Env:PDCA_OPERATOR_KEY -ErrorAction SilentlyContinue
+  $k.Dispose()
+}</pre>
+<p>จด <code>id</code>, <code>capturedAt</code> และ SHA-256 ห้ามจด Key ถ้าตั้ง Mirror ไว้ให้ตรวจ <code>mirror</code> ด้วย <span class="tag next">RC2 ขึ้นไป</span> เมื่อ <code>mirror.failed=true</code> ให้เก็บ <code>reason</code> และแก้ปลายทาง การสำรองในเครื่องยังสำเร็จ (Exit 0) แต่สำเนานอกเครื่องยังไม่ผ่าน หลีกเลี่ยงการรันซ้อนกับรอบอัตโนมัติ</p>
 
 <h2 id="mirror">3. Backup mirror ไปนอกเครื่อง <span class="tag next">RC2 ขึ้นไป</span></h2>
 <div class="box warn">ถ้าไม่ตั้ง Mirror Backup ทั้งหมดอยู่บนดิสก์เดียวกับข้อมูลจริง ถ้าดิสก์เสียหรือเครื่องหาย Backup จะหายไปด้วย</div>
@@ -56,7 +65,7 @@ Remove-Item Env:PDCA_OPERATOR_KEY</pre>
 <li>ให้สิทธิ์เขียนกับ Windows user ที่รัน START.cmd และจำกัดสิทธิ์ผู้อื่น (Backup ไม่ได้เข้ารหัส)</li>
 <li>ปิดระบบ แล้วเพิ่มบรรทัดนี้ใน <code>R\Configuration\host.env</code>:
 <pre>PDCA_BACKUP_MIRROR_DIR="E:\PDCA-Backup"</pre></li>
-<li>เปิด START.cmd แล้วตรวจ RECOVERY.cmd → 1 Status: <code>backupMirror.configured=true</code>, <code>reachable=true</code>, <code>upToDate=true</code></li>
+<li>เปิด START.cmd รอให้รอบสำรองจบ แล้วตรวจ RECOVERY.cmd → 1 Status: <code>backupMirror.configured=true</code>, <code>reachable=true</code>, <code>upToDate=true</code> ตรวจเนื้อหาตามด้านล่างด้วย</li>
 </ol>
 <table>
 <tr><th>กฎของค่า PDCA_BACKUP_MIRROR_DIR</th></tr>
@@ -68,10 +77,12 @@ Remove-Item Env:PDCA_OPERATOR_KEY</pre>
 <ul>
 <li>หลัง Backup ทุกรอบ ระบบคัดลอก Snapshot ที่ยังไม่มีที่ปลายทาง (อายุไม่เกิน 30 วัน) ใหม่สุดก่อน</li>
 <li>คัดลอกลง <code>.pending-&lt;ID&gt;</code> ตรวจ SHA-256 ให้ตรงกับ <code>snapshot.json</code> แล้วจึงเปลี่ยนชื่อเป็น <code>&lt;ID&gt;</code></li>
-<li>ที่ปลายทาง ระบบลบเฉพาะ Folder ที่ตั้งชื่อแบบ Snapshot ID และเก่ากว่า 30 วัน ไฟล์อื่นของ IT ไม่ถูกแตะ</li>
-<li>การคัดลอกทำงานเบื้องหลังทีละรอบ ไม่หน่วงรอบ Backup ในเครื่อง ถ้า Share ค้าง การปิดระบบ (Ctrl+C) จะรอไม่เกินประมาณ 5 วินาที แล้วปิดต่อ ชุดที่คัดลอกค้างจะถูกคัดลอกใหม่รอบถัดไป</li>
+<li>ใช้ Folder สำหรับระบบนี้โดยเฉพาะ การลบตามอายุที่ปลายทางครอบคลุม Folder ชื่อ Snapshot ID และ <code>.pending-&lt;ID&gt;</code> เมื่อครบ 30 วัน งานคัดลอกที่ค้างใน .pending อาจถูกสร้างใหม่ก่อนครบกำหนด</li>
+<li>ระบบคัดลอกเบื้องหลังทีละรอบในแต่ละ Process เมื่อปิด Host ตัวจัดตารางรอ Mirror ประมาณ 5 วินาทีเป็นอย่างมาก คำสั่ง I/O ของระบบปฏิบัติการอาจค้างนานกว่านั้น ให้ตรวจว่า Process จบจริงก่อนทำ Maintenance</li>
 <li>ถ้าปลายทางใช้ไม่ได้ (Drive ถูกถอด, Share ล่ม) Backup ในเครื่องยังทำต่อ ระบบบันทึก <code>backup-mirror-failed</code> และลองคัดลอกใหม่ทุก 5 นาที เมื่อกลับมาใช้ได้จะคัดลอกชุดที่ค้างให้ครบ</li>
 </ul>
+<div class="box warn"><b>ข้อจำกัด RC2:</b> Status เปรียบเทียบชื่อ Folder ล่าสุด และรอบคัดลอกอาจข้าม manifest เสียหรือเชื่อชื่อ Folder ที่มีอยู่เดิม ตรวจทั้งรายการที่ขาดและเนื้อหาเป็นระยะ เทียบ <code>snapshot.json</code> ของสองฝั่ง (ID, เวลา, จุดตัดและ SHA-256) แล้วใช้ <code>Get-FileHash -Algorithm SHA256 -LiteralPath 'พาธเต็มของ workspace.sqlite ภายใน Snapshot'</code> ทั้งสองฝั่งเทียบกับค่าอ้างอิงที่เก็บตอนสำรอง หากไม่ตรงให้แยกหลักฐานและแจ้ง IT ห้ามทับชุดเดิม ซ้อมกู้จากสำเนาตาม A4 ก่อนเชื่อว่ากู้ได้</div>
+<p><b>เฉพาะ FIX-01 (ทดสอบภายใน):</b> Mirror และ Status ตรวจชุดที่ยังอยู่ในช่วงเก็บรักษาทั้งสองฝั่ง รวม SHA-256 ของไฟล์เดิม การตรวจจึงอ่านข้อมูลจำนวนมาก หากเจอชุดเสีย ขาดสำเนา หรือมีชุดที่อยู่ปลายทางเพียงฝั่งเดียว ให้ตรวจ ID ใน <code>warning</code> หรือ <code>reason</code> แล้วรักษาชุดเดิมไว้ให้ IT ตรวจ ระบบยังคัดลอกชุดอื่นได้ การตรวจสำเนานี้ไม่รับรองว่า Audit พร้อมกู้</p>
 
 <h2 id="manual">4. คัดลอกออกนอกเครื่องด้วยตนเอง (RC1 หรือเมื่อไม่ได้ตั้ง Mirror)</h2>
 <pre>robocopy "R\Data\backups" "E:\PDCA-Backup" /E /XD .pending-*</pre>
@@ -86,21 +97,21 @@ Remove-Item Env:PDCA_OPERATOR_KEY</pre>
 <table>
 <tr><th>เมนู</th><th>ขั้น</th><th>Key</th><th>ระบบต้อง</th><th>ผลลัพธ์</th></tr>
 <tr><td>2</td><td>List Backup IDs</td><td>IT</td><td>เปิดหรือปิดก็ได้</td><td>เลือก Snapshot ID</td></tr>
-<tr><td>4</td><td>Restore to staging</td><td>IT หรือ Phil</td><td>เปิดหรือปิดก็ได้</td><td>คัดลอก Snapshot ไป <code>restore\&lt;Stage ID&gt;</code> ตรวจ Hash แล้ว<b>เติมการเปลี่ยนแปลงจาก Audit หลัง Snapshot</b>จนถึงล่าสุด สถานะ <code>awaiting-it-review</code> ข้อมูลจริงไม่ถูกแตะ</td></tr>
-<tr><td>5</td><td>Prepare candidate</td><td>IT</td><td>ไม่ควรมีการแก้ไขระหว่างนี้</td><td>สร้าง Candidate ถ้า Audit จริงเปลี่ยนหลัง Restore จะปฏิเสธ (<code>Audit has advanced</code>) ให้ Restore ใหม่</td></tr>
+<tr><td>4</td><td>Restore to staging</td><td>IT หรือ Phil</td><td>แนะนำให้หยุดเขียน</td><td>คัดลอก Snapshot ไป <code>restore\&lt;Stage ID&gt;</code> ตรวจ Hash และทวนเฉพาะเหตุการณ์ Delete / Restore / Purge จาก Audit งานทั่วไป เช่น ข้อความ รูป สถานะ และ PDCA ใหม่หลัง Snapshot จะไม่ถูกเติม สถานะ <code>awaiting-it-review</code> ให้ตรวจ <code>from</code>, <code>through</code>, <code>applied</code>, Inventory และรายการงานที่อาจสูญเสีย ถ้า <code>held</code> ให้หยุด</td></tr>
+<tr><td>5</td><td>Prepare candidate</td><td>IT</td><td>หยุดเขียน</td><td>สร้าง Candidate และ Preview Audit แยก ถ้าจุดตัด Audit เลื่อนไป (<code>Audit has advanced</code>) ให้ทบทวนแล้วทำ Restore ใหม่ การ Prepare ผ่านยังไม่รับรองว่าข้อมูลตรงกับฐานปัจจุบัน</td></tr>
 <tr><td>6</td><td>ACTIVATE</td><td>IT</td><td><b>ปิด</b></td><td>สลับ Pointer ไปใช้ Candidate คู่เดิมยังเก็บไว้ เปิด START.cmd แล้วตรวจข้อมูล</td></tr>
 <tr><td>7</td><td>ROLLBACK</td><td>IT</td><td><b>ปิด</b></td><td>กลับไปคู่ก่อนหน้า ถูกปฏิเสธถ้ามีการบันทึกงานหลัง ACTIVATE</td></tr>
 </table>
 <h3>ACTIVATE กับ ACTIVATE-RECOVERY</h3>
 <ul>
 <li>พิมพ์ <code>ACTIVATE</code>: ใช้ได้เมื่อ Candidate ตรงกับข้อมูลจริง ถ้าข้อมูลจริงมีการเขียนใหม่หรืออ่านไม่ได้ ระบบปฏิเสธ (<code>Candidate differs from live data … use explicit ACTIVATE-RECOVERY</code>)</li>
-<li>พิมพ์ <code>ACTIVATE-RECOVERY</code>: <b>ยอมเสียข้อมูลที่เขียนหลังจุดนั้น</b> ใช้เมื่อ IT อนุมัติ Recovery Point เป็นลายลักษณ์อักษรแล้วเท่านั้น</li>
+<li><code>ACTIVATE-RECOVERY</code>: <b>เสี่ยงสูญเสียงานที่อยู่นอกจุดกู้</b> หยุดและเก็บฐานปัจจุบันก่อน ต้องผ่านการประเมินความสูญเสียและให้ IT อนุมัติ Recovery Point เป็นลายลักษณ์อักษรโดยเฉพาะ ห้ามใช้ข้ามผลปฏิเสธในการซ้อม A4 หรือคาดว่าจะ ROLLBACK ได้เสมอ</li>
 </ul>
 <div class="box">การลบงานโดยผู้ใช้กู้คืนจาก <b>Trash/History ในแอป</b> ไม่ใช่ Restore เพราะ Restore เติมการเปลี่ยนแปลงจาก Audit รวมถึงการลบนั้นด้วย Restore เหมาะกับกรณีไฟล์ Workspace เสียหาย</div>
 
 <h3>กู้จาก Mirror</h3>
 <p>ที่ทดสอบแล้ว: ถ้า Snapshot ในเครื่องหายแต่ยังมีใน Mirror ให้คัดลอก Folder <code>&lt;Snapshot ID&gt;</code> จาก Mirror กลับเข้า <code>R\Data\backups\</code> แล้วทำ Restore ตามตารางข้างบน ระบบตรวจ SHA-256 ก่อนใช้เสมอ</p>
-<div class="box warn">กรณีดิสก์เสียทั้งลูกหรือไฟล์ Audit หาย <b>ยังไม่มีขั้นตอนที่ทดสอบแล้ว</b> ต้องวางแผนร่วมกับ Engineering และซ้อมก่อนใช้จริง</div>
+<div class="box stop"><b>Mirror มีเฉพาะ Workspace Snapshot และ manifest</b> ไม่มี Audit, Pointer หรือ Configuration เมื่อ Audit คู่ที่ถูกต้องหาย เสีย หรือมีช่องว่างจนพิสูจน์จุดกู้ไม่ได้ ให้หยุด เก็บหลักฐานและติดต่อ IT/Engineering ห้ามสร้าง Audit เปล่าหรือ ADOPT ซ้ำ การกู้จาก Mirror อย่างเดียวไม่รองรับและรับประกัน RPO ไม่ได้</div>
 
 <h2>6. อัปเดต Application ไม่ใช่การ Restore</h2>
 <p>การเปลี่ยนรุ่นแอปหรือถอยรุ่นแอป สลับเฉพาะ <code>Application\</code> และ <code>Maintenance\launcher.mjs</code> ตาม <a href="../../deployment/PREBUILT_WINDOWS.md">PREBUILT_WINDOWS.md หัวข้อ 6</a> ห้าม Restore ฐานข้อมูลเพื่อถอยรุ่นแอป</p>

@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   categoryNames, documentLink, edgeColors, statuses, widthsDefault,
 } from '../web/model.js';
-import { applyGraphOps, graphSnapshot, scope } from '../web/changes.js';
+import { applyGraphOps, graphSnapshot, guardedRevision, scope } from '../web/changes.js';
 import { actionRows, actionSummary as summarizeActions, bangkokDate, summarizeRows } from '../web/action-metrics.js';
 import { advanceWorkspaceWitness, attachAudit, auditPath, stagedApplicationId, transaction as sqliteTransaction } from './audit.js';
 
@@ -182,6 +182,7 @@ function graphChanges(previous, next, record) {
       record('node-category', node.id, categoryNames[before.cat], categoryNames[node.cat]);
     }
     // A draft can change an Action field and then reclassify before the batch saves.
+    if (node.cat !== 3 && before?.cat !== 3) continue;
     for (const [field, kind, defaultValue] of [
       ['status', 'action-status', 'Not Started'], ['due', 'action-due-date', ''],
     ]) {
@@ -242,9 +243,24 @@ function removePurged(db, id, subject, saved, graph) {
     .run(JSON.stringify(graph), saved.revision + 1, id);
 }
 
+const versionWriter = db => db.prepare(`INSERT INTO scope_versions VALUES (?, ?, ?)
+  ON CONFLICT(pdca_id, scope) DO UPDATE SET revision = excluded.revision`);
+
+function fenceVisibility(setVersion, graph, id, subject, revision) {
+  if (subject === id) {
+    setVersion.run(id, 'lifecycle', revision);
+    return;
+  }
+  for (const prefix of ['content:', 'position:']) setVersion.run(id, prefix + subject, revision);
+  for (const edge of graph.edges) {
+    if (edge.from === subject || edge.to === subject) setVersion.run(id, 'edge:' + edge.id, revision);
+  }
+}
+
 export function reconcileWorkspace(db, { events, tip }) {
   const workspace = db.prepare('SELECT graph, revision FROM workspaces WHERE id = ?');
   const trash = db.prepare('SELECT deleted, expires FROM trash WHERE pdca_id = ? AND subject_id = ?');
+  const setVersion = versionWriter(db);
   const counts = { delete: 0, restore: 0, purge: 0, absent: 0 };
   return sqliteTransaction(db, () => {
     for (const { pdca_id: id, subject_id: subject, event, at, expires, kind } of events) {
@@ -270,6 +286,7 @@ export function reconcileWorkspace(db, { events, tip }) {
           db.prepare('DELETE FROM trash WHERE pdca_id = ? AND subject_id = ?').run(id, subject);
         }
         db.prepare('UPDATE workspaces SET revision = revision + 1, last_save_id = NULL WHERE id = ?').run(id);
+        fenceVisibility(setVersion, graph, id, subject, saved.revision + 1);
       }
       counts[event]++;
     }
@@ -341,8 +358,7 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
 
   const getVersion = db.prepare('SELECT revision FROM scope_versions WHERE pdca_id = ? AND scope = ?');
-  const setVersion = db.prepare(`INSERT INTO scope_versions VALUES (?, ?, ?)
-    ON CONFLICT(pdca_id, scope) DO UPDATE SET revision = excluded.revision`);
+  const setVersion = versionWriter(db);
   const getReceipt = db.prepare('SELECT digest, revision FROM save_receipts WHERE pdca_id = ? AND session_id = ? AND save_id = ?');
   const addReceipt = db.prepare('INSERT INTO save_receipts VALUES (?, ?, ?, ?, ?)');
 
@@ -412,6 +428,19 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
     });
   }
 
+  // Count only retained links. A link remains hidden until both Nodes are active.
+  function restoreEdges(id, subject, graph) {
+    if (id === subject) return undefined;
+    const hidden = new Set(trashFor.all(id).map(item => item.subject_id));
+    let total = 0, available = 0;
+    for (const edge of graph.edges) {
+      if (edge.from !== subject && edge.to !== subject) continue;
+      total++;
+      if (!hidden.has(edge.from === subject ? edge.to : edge.from)) available++;
+    }
+    return { total, available };
+  }
+
   function setVisibility(id, subject, expected, restore, actor) {
     return transaction(() => {
       const saved = row(id, true);
@@ -422,22 +451,15 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
       const item = getTrash.get(id, subject);
       const time = now();
       if (restore && item?.expires <= time) throw missing('รายการนี้หมดเวลากู้แล้ว');
-      if (!!item === !restore) return { revision: saved.revision };
+      if (!!item === !restore) return { revision: saved.revision, changed: false };
       if (expected !== saved.revision) throw new RequestError(409, 'ผังเปลี่ยนแล้ว กรุณาตรวจรายการอีกครั้ง');
       const revision = saved.revision + 1;
       if (restore) removeTrash.run(id, subject);
       else setTrash.run(id, subject, time, time + trashLifetime);
       audit(randomUUID(), id, subject, restore ? 'restore' : 'delete', time, item?.expires ?? time + trashLifetime, actor);
       putWorkspace.run(saved.graph, revision, null, id);
-      if (subject !== id) {
-        for (const scope of ['content:', 'position:']) setVersion.run(id, scope + subject, revision);
-        for (const edge of graph.edges.filter(edge => edge.from === subject || edge.to === subject)) {
-          setVersion.run(id, 'edge:' + edge.id, revision);
-        }
-      }
-      // Whole-PDCA visibility changes invalidate every old scoped write.
-      if (subject === id) setVersion.run(id, 'lifecycle', revision);
-      return { revision };
+      fenceVisibility(setVersion, graph, id, subject, revision);
+      return { revision, changed: true, ...(restore && subject !== id && { edges: restoreEdges(id, subject, graph) }) };
     });
   }
 
@@ -447,7 +469,8 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
       if (subject !== id && getTrash.get(id, id)) return [];
       const saved = row(id, true), graph = JSON.parse(saved.graph);
       const title = subject === id ? graph.title : graph.nodes.find(node => node.id === subject)?.title;
-      return [{ id, subject, title, pdcaTitle: graph.title, deleted, expires, revision: saved.revision }];
+      return [{ id, subject, title, pdcaTitle: graph.title, deleted, expires, revision: saved.revision,
+        ...(subject !== id && { edges: restoreEdges(id, subject, graph) }) }];
     });
   }
 
@@ -589,8 +612,8 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
           throw new RequestError(409, 'รายการนี้มีการเปลี่ยนแปลงหลังฉบับที่คุณเปิด');
         }
       }
-      authorize(input);
-      if (input.ops.some(op => op.kind === 'layout') || input.ops.filter(op => op.kind === 'position').length > 1) {
+      authorize(input, saved.revision);
+      if (guardedRevision(input.ops, saved.revision) !== null) {
         requireValue(Number.isInteger(input.guard), 'ต้องระบุฉบับผังก่อนจัดผัง');
       }
       if (input.guard != null && input.guard !== saved.revision) {
@@ -745,7 +768,7 @@ export function openStore(file, { now = Date.now, auditFile = auditPath(file) } 
       const id = randomUUID();
       const graph = {
         title: requiredText(title, 'กรุณากรอกชื่อ PDCA'), nodes: [], edges: [],
-        mode: 'snap', widths: widthsDefault, collapsed: categoryNames.map(() => false), lastActionNumber: 0,
+        mode: 'snap', widths: [...widthsDefault], collapsed: categoryNames.map(() => false), lastActionNumber: 0,
       };
       return transaction(() => {
         addWorkspace.run(id, JSON.stringify(graph));

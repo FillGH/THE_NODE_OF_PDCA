@@ -199,6 +199,37 @@ test('B4-04 held cases for missing Audit, gap, altered tail, unprovable cutoff a
   assert.equal(inspectPair(f.file, f.auditFile).workspaces[0].trash.length, 1);
 });
 
+test('FIX01 F2: replay reproduces live visibility versions and rejects stale Node, edge and PDCA writes', async t => {
+  const f = fixture(t, 'replay-fences');
+  const store = openStore(f.file, f);
+  f.cleanup(() => store.close());
+  const { graph, recovered, edge } = populate(store);
+  const other = populate(store).graph;
+  const snapshot = await createSnapshot(f);
+  for (const [id, subject] of [[graph.id, recovered.id], [other.id, other.id]]) {
+    visibility(store, id, subject, false, 1);
+    visibility(store, id, subject, true, 2);
+  }
+  const report = await restoreSnapshot({ ...f, id: snapshot.id, role: 'IT' });
+  assert.equal(report.status, 'awaiting-it-review', report.reason);
+  assert.deepEqual(report.applied, { delete: 2, restore: 2, purge: 0, absent: 0 });
+  const { candidate, previewAudit } = await prepareRestore({ ...f, stageId: report.stageId, role: 'IT' });
+  const preview = openStore(candidate, { auditFile: previewAudit });
+  f.cleanup(() => preview.close());
+  const write = (id, op, base) => preview.apply(id,
+    { saveId: randomUUID(), uploads: [], ops: [{ ...op, base }] }, actor, () => {});
+  for (const op of [
+    { kind: 'content', id: recovered.id, value: { ...recovered, title: 'stale' } },
+    { kind: 'position', id: recovered.id, value: { ...recovered, snapY: 500 } },
+    { kind: 'edge-remove', id: edge.id, value: null },
+  ]) assert.throws(() => write(graph.id, op, 1), { status: 409 });
+  const rename = { kind: 'rename', id: null, value: { title: 'fresh' } };
+  assert.throws(() => write(other.id, rename, 1), { status: 409, code: 'TRASHED' });
+  assert.deepEqual(report.inventory, inspectWorkspaceFile(f.file));
+  assert.deepEqual(write(other.id, rename, 3), { revision: 4 });
+  assert.equal(store.load(other.id).title, 'Fictional PDCA');
+});
+
 test('B4-05 first backup, two-hour cadence, disk alerts, retry and rolling retention', async t => {
   const f = fixture(t, 'timer');
   const store = openStore(f.file, f);

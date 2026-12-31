@@ -21,7 +21,8 @@ td.fill{width:24%;min-width:120px}
 <nav><a href="index.html">คู่มือ IT</a><a href="03-backup-restore.html">A3</a><a href="05-troubleshooting.html">A5</a></nav>
 <h1>A4 · Checklist ซ้อม Restore และวัด RPO/RTO</h1>
 <div class="box stop">ซ้อมบน<b>เครื่องทดสอบที่ติดตั้งด้วยข้อมูลสมมติ</b> หรือสำเนาที่แยกไว้ซึ่ง IT อนุมัติเท่านั้น ห้ามซ้อมบนระบบที่ใช้งานจริงโดยไม่ได้รับอนุมัติ</div>
-<p>Checklist นี้ทำตามเส้นทางที่ Engineering ทดสอบแล้ว (WP-04 U-9): Backup → แก้ไขต่อ → Restore → Prepare → ACTIVATE → ตรวจ → ROLLBACK พิมพ์หน้านี้แล้วกรอกด้วยมือได้</p>
+<p>ซ้อมสองกรณีแยกกัน: A ยืนยันการกู้และถอยกลับเมื่อข้อมูลตรงกัน และ B ยืนยันการป้องกันงานใหม่ ห้ามใช้ <code>ACTIVATE-RECOVERY</code> ในการซ้อมทั้งสองกรณี</p>
+<p>ใช้เวลาและเขตเวลาเดียวกันตลอดรอบ จดผลจากเมนู <code>Maintenance\RECOVERY.cmd</code> ด้วยสิทธิ์ IT เลือกชุดข้อมูลที่ไม่มี Trash ครบอายุระหว่างทดสอบ หยุดการเปิด Host อัตโนมัติระหว่าง Maintenance ตามแผน IT ตรวจพื้นที่ว่างและตรวจว่ามี Audit คู่ที่ถูกต้องก่อนเริ่ม</p>
 
 <h2>ข้อมูลการซ้อม</h2>
 <table>
@@ -29,37 +30,44 @@ td.fill{width:24%;min-width:120px}
 <tr><td>วันที่ / ผู้ซ้อม / ผู้ตรวจ</td><td class="fill">&nbsp;</td></tr>
 <tr><td>เครื่อง และ Folder ติดตั้ง</td><td class="fill">&nbsp;</td></tr>
 <tr><td><code>sourceCommit</code> (จาก <code>Application\DEPLOYMENT_MANIFEST.json</code>)</td><td class="fill">&nbsp;</td></tr>
-<tr><td>ขนาด <code>Data\workspace.sqlite</code></td><td class="fill">&nbsp;</td></tr>
-<tr><td>RTO เป้าหมายของ IT/Owner (ถ้ามี)</td><td class="fill">&nbsp;</td></tr>
+<tr><td>เมนู 1 Status: serial, current, currentCut, ขนาด Workspace/Audit และพื้นที่ว่าง</td><td class="fill">&nbsp;</td></tr>
+<tr><td>เป้าหมาย: RPO ≤ 4 ชั่วโมง · RTO ≤ 1 วันทำงาน (บันทึกช่วงเวลาทำงานที่ IT ใช้)</td><td class="fill">&nbsp;</td></tr>
 </table>
 
-<h2>ขั้นตอน</h2>
+<h2>A · กู้ข้อมูลที่ตรงกับฐานปัจจุบัน</h2>
 <table>
 <tr><th>#</th><th>ทำ</th><th>ผลที่ต้องเห็น</th><th>เวลา / ค่าที่จด</th><th>ผ่าน</th></tr>
-<tr><td>1</td><td>เปิด START.cmd สร้างการ์ดชื่อ <code>DRILL-BEFORE</code></td><td>บันทึกสำเร็จ</td><td class="fill">T1 =</td><td>☐</td></tr>
-<tr><td>2</td><td>Backup ด้วยตนเองตาม <a href="03-backup-restore.html">A3</a> (หรือรอรอบอัตโนมัติ)</td><td>ได้ Snapshot ID</td><td class="fill">ID =</td><td>☐</td></tr>
-<tr><td>3</td><td>สร้างการ์ด <code>DRILL-AFTER</code> (หลัง Backup)</td><td>บันทึกสำเร็จ</td><td class="fill">T3 =</td><td>☐</td></tr>
-<tr><td>4</td><td>แจ้งผู้ใช้ แล้วปิดระบบ (Ctrl+C) <b>เริ่มจับเวลา RTO</b></td><td>ไม่มี Process ค้าง</td><td class="fill">T_stop =</td><td>☐</td></tr>
+<tr><td>1</td><td>สร้างการ์ด <code>DRILL-BEFORE</code> พร้อมรูป เส้นและข้อความ ตรวจฉบับบันทึกจากอีกแท็บ หยุดการแก้ไขทั้งหมด</td><td>บันทึกสำเร็จ จด ID, Revision และเวลาบันทึกล่าสุดที่ยืนยันได้</td><td class="fill">T_saved =</td><td>☐</td></tr>
+<tr><td>2</td><td>Backup ตาม <a href="03-backup-restore.html">A3</a> หรือรอรอบอัตโนมัติ เก็บ ID ที่ตรวจผ่านไว้ <b>ห้ามเขียนเพิ่ม</b></td><td>มี <code>backup-verified</code> หรือผลสำรองด้วยตนเอง ตรวจ SHA-256, <code>capturedAt</code> และ Mirror แยกกัน</td><td class="fill">ID, T_snapshot =</td><td>☐</td></tr>
+<tr><td>3</td><td>จำลองเริ่มเหตุขัดข้อง แจ้งหยุดระบบ <b>เริ่มจับเวลา RTO</b> แล้วปิด Host ตาม A2</td><td>ไม่มี Process ค้าง</td><td class="fill">T_incident =</td><td>☐</td></tr>
+<tr><td>4</td><td>เมนู 1 และ 2 เทียบคู่ไฟล์กับก่อนเริ่มและหา ID จากข้อ 2</td><td>มีทั้ง Workspace และ Audit ตรงคู่ ระบุ Snapshot ได้</td><td class="fill">&nbsp;</td><td>☐</td></tr>
 <tr><td>5</td><td>RECOVERY.cmd → <code>4</code> Restore ใส่ Snapshot ID จากข้อ 2</td><td><code>status: awaiting-it-review</code> จด <code>stageId</code></td><td class="fill">Stage =</td><td>☐</td></tr>
-<tr><td>6</td><td>เมนู <code>5</code> Prepare ใส่ Stage ID</td><td>ไม่มี Error</td><td class="fill">&nbsp;</td><td>☐</td></tr>
+<tr><td>6</td><td>เทียบรายการใน <code>restore.json</code> กับข้อ 1 ตรวจจุดตัดและจำนวนเหตุการณ์ก่อนเลือก <code>5</code> Prepare ใส่ Stage ID</td><td>ไม่มี Error ได้ Candidate และ Preview Audit แยก</td><td class="fill">&nbsp;</td><td>☐</td></tr>
 <tr><td>7</td><td>เมนู <code>6</code> ใส่ Stage ID แล้วพิมพ์ <code>ACTIVATE</code></td><td>สำเร็จ Pointer เปลี่ยน</td><td class="fill">&nbsp;</td><td>☐</td></tr>
 <tr><td>8</td><td>เมนู <code>1</code> Status</td><td><code>current</code> เป็นคู่ใหม่ <code>previous</code> เป็นคู่เดิม</td><td class="fill">&nbsp;</td><td>☐</td></tr>
-<tr><td>9</td><td>เปิด START.cmd เข้าแอปตรวจว่ามีทั้ง <code>DRILL-BEFORE</code> และ <code>DRILL-AFTER</code> (Audit เติมให้) <b>หยุดจับเวลา RTO</b></td><td>ข้อมูลครบ</td><td class="fill">T_ready =</td><td>☐</td></tr>
+<tr><td>9</td><td>เปิด START.cmd ตรวจ <code>DRILL-BEFORE</code>, ข้อความ รูป เส้น History และ Revision จากเครื่องที่อนุญาต ตรวจ Status และรอบสำรองแรก <b>หยุดจับเวลา RTO เมื่อพร้อมใช้จริง</b></td><td>ข้อมูลตรงข้อ 1 และบริการพร้อมใช้</td><td class="fill">T_ready =</td><td>☐</td></tr>
 <tr><td>10</td><td>ปิดระบบโดย<b>ไม่แก้ไขอะไร</b> แล้วเมนู <code>7</code> พิมพ์ <code>ROLLBACK</code></td><td>กลับไปคู่เดิม</td><td class="fill">&nbsp;</td><td>☐</td></tr>
 <tr><td>11</td><td>เปิด START.cmd ตรวจข้อมูล แล้ว Status</td><td>ข้อมูลครบ ไม่มี Error</td><td class="fill">&nbsp;</td><td>☐</td></tr>
 </table>
 
-<h3>ทางเลือก: ทดสอบการป้องกัน</h3>
-<p>หลังข้อ 6 ถ้าเปิดระบบแล้วแก้ไขข้อมูลก่อน ACTIVATE เมนู 6 แบบ <code>ACTIVATE</code> ต้องถูกปฏิเสธ (<code>Candidate differs from live data</code>) และข้อมูลใหม่ต้องยังอยู่ ห้ามใช้ <code>ACTIVATE-RECOVERY</code> ในการซ้อมนี้ ถ้าต้องการซ้อมอีกรอบ ให้เริ่มจากข้อ 5 ใหม่</p>
+<h2>B · ทดสอบว่าระบบป้องกันการทับงานใหม่</h2>
+<ol>
+<li>เริ่มรอบใหม่ สร้าง Snapshot ที่ตรวจผ่าน จด ID และเวลา จากนั้นสร้าง PDCA ใหม่ชื่อ <code>DRILL-AFTER</code> จด ID และเวลาที่บันทึกสำเร็จ ตรวจว่าเปิดซ้ำได้ จด Status แล้วปิด Host</li>
+<li>ใช้เมนู 4 กับ Snapshot ก่อนสร้าง PDCA นี้เท่านั้น ตรวจ <code>inventory.workspaces</code> ในรายงาน: <b>ต้องไม่มี ID ของ DRILL-AFTER</b> เพราะ Audit ทวนเฉพาะ Delete / Restore / Purge จากนั้นเมนู 5 Prepare ด้วย Stage ID ใหม่นี้</li>
+<li>เมนู 6 พิมพ์ <code>ACTIVATE</code> ต้องถูกปฏิเสธด้วย <code>Candidate differs from live data</code> หยุดทันทีถ้าสลับได้หรือผิดพลาดด้วยเหตุอื่น เก็บหลักฐานและแจ้ง IT</li>
+<li>เมนู 1 ต้องแสดง <code>serial</code> และ <code>current</code> เดิม เปิด Host อีกครั้งและยืนยันว่า <code>DRILL-AFTER</code> ยังอยู่ในฐานเดิม การกู้ซ้ำจาก Snapshot เดิมไม่ทำให้งานนี้กลับมาใน Candidate</li>
+</ol>
+<p>ผล B: ☐ ผ่าน ☐ ไม่ผ่าน · Snapshot ID / Stage ID / เวลา / ข้อความปฏิเสธ / ผู้ตรวจ: _______________________</p>
 
 <h2>ผลลัพธ์</h2>
 <table>
 <tr><th>ค่า</th><th>วิธีคิด</th><th>ผล</th></tr>
-<tr><td><b>RTO ที่วัดได้</b></td><td>T_ready − T_stop</td><td class="fill">&nbsp;</td></tr>
-<tr><td><b>RPO เมื่อ Audit ยังอยู่</b></td><td><code>DRILL-AFTER</code> กลับมาหรือไม่ (ถ้ากลับมา ข้อมูลหายเกือบเป็นศูนย์)</td><td class="fill">&nbsp;</td></tr>
-<tr><td>RPO เมื่อ Audit หาย</td><td>สูงสุดประมาณรอบ Backup (2 ชั่วโมง + เวลาลองใหม่) <b>ยังไม่มีขั้นตอนซ้อมที่ทดสอบแล้ว</b></td><td>ไม่ได้วัด</td></tr>
+<tr><td><b>เวลาคืนบริการกรณี A</b></td><td>T_ready − T_incident รวมเวลาแจ้งเหตุ ตรวจและคืนบริการ เทียบเป้า RTO</td><td class="fill">&nbsp;</td></tr>
+<tr><td><b>อายุจุดกู้กรณี A</b></td><td>T_incident − T_snapshot (<code>capturedAt</code> คือเวลาเริ่มสำรอง) จด T_saved ของงานล่าสุดที่ยืนยันว่ากู้ได้ด้วย เทียบเป้า RPO</td><td class="fill">&nbsp;</td></tr>
+<tr><td>ทดสอบ RPO ภายใต้ภาระจริง</td><td>ใช้ข้อมูลสมมติและรอบสำรองอัตโนมัติบนเครื่องเป้าหมาย ตรวจกรณีใกล้ครบรอบและหลังสำรองล้มเหลว เทียบเวลางานล่าสุดที่กู้ได้กับเวลาเกิดเหตุและรายการบันทึกที่ขาด การซ้อม A ทันทีหลังสำรองด้วยมือยังไม่ยืนยันกรณีเลวร้ายที่สุด</td><td class="fill">&nbsp;</td></tr>
+<tr><td>Audit หายหรือพิสูจน์จุดตัดไม่ได้</td><td>หยุด ไม่รองรับการกู้จาก Snapshot เพียงอย่างเดียว ห้ามสรุป RPO/RTO จากรอบ Backup</td><td>BLOCKED</td></tr>
 <tr><td>สรุป</td><td>ผ่าน / ไม่ผ่าน และสิ่งที่ต้องแก้</td><td class="fill">&nbsp;</td></tr>
 </table>
-<p>เก็บผลการซ้อมไว้ตาม IT policy ห้ามแนบ Key หรือไฟล์ข้อมูล ถ้าขั้นใดไม่ผ่าน ให้เก็บข้อความ Error และดู <a href="05-troubleshooting.html">A5</a></p>
+<p>หากไม่ผ่านให้หยุด เก็บข้อความ Error และดู <a href="05-troubleshooting.html">A5</a> เมื่อ IT ยืนยันคู่ไฟล์และสภาพบริการแล้วจึงคืนการตั้งค่าเปิด Host ตามเดิม เก็บผลไว้ตามนโยบาย IT ห้ามแนบ Key หรือไฟล์ข้อมูล</p>
 </body>
 </html>

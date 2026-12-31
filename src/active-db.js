@@ -5,8 +5,8 @@ import { copyFile, mkdir, open, readFile, rename, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { auditSuffix, inspectWitnessPair, resealWitness } from './audit.js';
-import { inspectWorkspaceFile } from './recovery.js';
+import { auditSuffix, pairedWitness, readPair, resealWitness } from './audit.js';
+import { inspectWorkspace, inspectWorkspaceFile } from './recovery.js';
 import { openStore } from './store.js';
 import { normalizeEnv, networkConfig, pathUnderRoot } from './network-config.js';
 import { acquireManagedLease } from './host-exclusion.js';
@@ -45,30 +45,25 @@ function pair(config, value) {
 
 // Native SQLite hot-journal rollback may require a writable connection after abrupt exit.
 // Never create a missing Workspace or Audit. Strict read-only checks run AFTER rollback.
-export function recoverExistingJournals(file, auditFile) {
+export function recoverExistingJournals(file, auditFile, busyTimeoutMs = 3000) {
   requireState(existsSync(file) && existsSync(auditFile),
     'Workspace or Audit missing; native crash recovery must not create a database');
-  const workspace = new DatabaseSync(file, { create: false });
+  const workspace = new DatabaseSync(file, { create: false, timeout: busyTimeoutMs });
   try {
-    workspace.exec('PRAGMA busy_timeout = 3000');
     workspace.prepare('ATTACH DATABASE ? AS audit').run(auditFile);
     workspace.prepare('SELECT count(*) AS n FROM main.sqlite_schema').get();
     workspace.prepare('SELECT count(*) AS n FROM audit.sqlite_schema').get();
   } finally { workspace.close(); }
 }
 
-export function inspectActivePair(file, auditFile, { busyTimeoutMs = 0 } = {}) {
-  recoverExistingJournals(file, auditFile);
-  const inventory = inspectWorkspaceFile(file, { busyTimeoutMs });
-  const db = new DatabaseSync(file, { readOnly: true, timeout: busyTimeoutMs });
-  try {
+export function inspectActivePair(file, auditFile, { busyTimeoutMs } = {}) {
+  recoverExistingJournals(file, auditFile, busyTimeoutMs);
+  return readPair(file, auditFile, db => {
     requireState(db.prepare('PRAGMA application_id').get().application_id === 0,
       'Cannot activate an isolated snapshot (prepare it first)');
-  } finally { db.close(); }
-  requireState(auditSuffix(auditFile, inventory.cut).events.length === 0,
-    'Workspace/Audit mismatch: Audit has newer events; recover instead of selecting a stale database');
-  inspectWitnessPair(file, auditFile);
-  return inventory;
+    pairedWitness(db);
+    return inspectWorkspace(db);
+  }, busyTimeoutMs);
 }
 
 export function readActiveState(env) {

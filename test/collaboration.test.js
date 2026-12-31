@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -9,8 +10,9 @@ import { test } from 'node:test';
 import { collaboration } from '../src/collaboration.js';
 import { makeServer } from '../src/server.js';
 import { openStore } from '../src/store.js';
-import { diffGraph, graphSnapshot } from '../web/changes.js';
+import * as changes from '../web/changes.js';
 
+const { diffGraph, graphSnapshot } = changes;
 const node = cat => ({
   id: randomUUID(), cat, title: cat === 1 ? 'Fact' : 'Action', sideNote: 'r1', pic: '', due: '',
   status: 'Not Started', snapY: 100, freeX: null, freeY: null, freeW: 200, freeH: 100,
@@ -199,4 +201,181 @@ test('C-11: ordered edge uniqueness, reverse edge, non-overlapping merges and st
   assert.equal(h.snapshot().edges.length, 2);
   assert.throws(() => h.commit(h.A, h.change(a, base, graph => { graph.nodes[0].snapY = 300; })), /หลังฉบับที่คุณเปิด/);
   assert.throws(() => h.commit(h.A, h.change(a, base, graph => { graph.widths[0] = 280; }, base.revision)), /ผังมีฉบับใหม่/);
+});
+
+test('FIX01 F3: overlapping HTTP saves create exactly one ordered edge, event and receipt', async t => {
+  const h = setup(t);
+  const server = makeServer(h.store, h.sessions).listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const base = h.snapshot();
+  const target = 'http://127.0.0.1:' + server.address().port + '/api/pdca/' + h.id;
+  const attempts = [[h.A, h.A1], [h.B, h.B1]].map(([actor, tab]) => {
+    const edge = { id: randomUUID(), from: h.fact.id, to: h.action.id, color: 'slate', label: tab.slice(0, 8) };
+    return { actor, edge, body: h.change(h.edit(actor, tab), base, graph => graph.edges.push(edge)) };
+  });
+  // Withhold both final bytes until both requests have actually entered the server.
+  const pending = [], inbound = [];
+  server.prependListener('request', req => {
+    inbound.push(req);
+    if (inbound.length === 2) for (const client of pending) client.end('}');
+  });
+  const results = await Promise.all(attempts.map(({ actor, body }) => new Promise((resolve, reject) => {
+    const client = request(target, { method: 'PUT', agent: false, signal: AbortSignal.timeout(10_000),
+      headers: { Authorization: 'Bearer ' + actor.token, 'Content-Type': 'application/json' } }, res => {
+      let text = '';
+      res.setEncoding('utf8').on('data', chunk => { text += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode, text }));
+    });
+    pending.push(client);
+    client.on('error', reject);
+    client.write(JSON.stringify(body).slice(0, -1));
+  })));
+  assert.equal(inbound.length, 2);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  const winner = results.findIndex(r => r.status === 200);
+  assert.equal(JSON.parse(results[winner].text).previousRevision, base.revision);
+  assert.deepEqual(h.snapshot().edges, [attempts[winner].edge]);
+  assert.equal(h.snapshot().revision, base.revision + 1);
+  assert.deepEqual(h.history().filter(row => row.kind === 'edge-created').map(row => row.subject_id),
+    [attempts[winner].edge.id]);
+  assert.deepEqual(attempts.map(({ actor, body }) => h.store.receipt(h.id, actor, body.saveId)),
+    attempts.map((_, i) => i === winner ? { revision: base.revision + 1 } : null));
+  t.diagnostic(`Requests entered before either body completed: ${inbound.length}; responses: ${results.map(r => r.status)}`);
+});
+
+test('FIX01 F3: HTTP reports the actual merge base, never promotes a replay or a peer revision', async t => {
+  const h = setup(t);
+  const server = makeServer(h.store, h.sessions).listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const target = `http://127.0.0.1:${server.address().port}/api/pdca/${h.id}`;
+  const send = async (body, expected = 200) => {
+    const res = await fetch(target, { method: 'PUT', body: JSON.stringify(body),
+      headers: { Authorization: 'Bearer ' + h.A.token, 'Content-Type': 'application/json' } });
+    const result = await res.json();
+    assert.equal(res.status, expected, JSON.stringify(result));
+    return result;
+  };
+  const a = h.edit(h.A, h.A1, h.fact.id), b = h.edit(h.B, h.B1, h.action.id);
+  const base = h.snapshot();
+  const rename = h.change(a, base, graph => { graph.title = 'A'; });
+  const first = await send(rename);
+  assert.deepEqual(first, { previousRevision: 1, revision: 2 });
+  const known = changes.acknowledgedRevision(base.revision, first);
+  const next = h.snapshot();
+  const positions = h.change(a, next, graph => graph.nodes.forEach(n => { n.snapY += 20; }), known);
+  const second = await send(positions);
+  assert.deepEqual(second, { previousRevision: 2, revision: 3 });
+  const common = changes.acknowledgedRevision(known, second);
+  const r3 = h.snapshot();
+  h.commit(h.B, h.change(b, r3, graph => { graph.nodes[1].title = 'Peer'; }));
+  const replay = await send(positions);
+  assert.deepEqual(replay, { revision: 3 });
+  assert.equal(changes.acknowledgedRevision(known, replay), known);
+  const same = await send(h.change(a, r3, () => {}));
+  assert.deepEqual(same, { previousRevision: 4, revision: 4 });
+  assert.equal(changes.acknowledgedRevision(common, same), common);
+  const merged = await send(h.change(a, r3, graph => { graph.nodes[0].title = 'Local'; }));
+  assert.deepEqual(merged, { previousRevision: 4, revision: 5 });
+  const guard = changes.acknowledgedRevision(common, merged);
+  assert.equal(guard, 3);
+  const layout = h.change(a, r3, graph => { graph.widths[0] = 280; }, guard);
+  await send(layout, 409);
+  assert.equal(h.store.receipt(h.id, h.A, layout.saveId), null);
+  assert.deepEqual(h.snapshot().nodes.map(n => n.title), ['Local', 'Peer']);
+  assert.deepEqual(h.snapshot().widths, base.widths);
+  assert.equal(h.snapshot().revision, 5);
+});
+
+test('FIX01 F3: either spelling of whole-PDCA Trash invalidates every tab and Node lease', async t => {
+  const h = setup(t);
+  const server = makeServer(h.store, h.sessions).listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const target = `http://127.0.0.1:${server.address().port}/api/pdca/${h.id}/trash`;
+  for (const suffix of ['', '/' + h.id]) {
+    h.edit(h.A, h.A1, h.fact.id);
+    h.edit(h.B, h.B1, h.action.id);
+    let revision = h.snapshot().revision;
+    for (const method of ['POST', 'DELETE']) {
+      const res = await fetch(target + suffix, { method, body: JSON.stringify({ revision }),
+        headers: { Authorization: 'Bearer ' + h.A.token, 'Content-Type': 'application/json' } });
+      assert.equal(res.status, 200);
+      assert.equal((await res.json()).revision, ++revision);
+      for (const [actor, tab] of [[h.A, h.A1], [h.B, h.B1]]) {
+        assert.deepEqual(h.sessions.state(actor, h.id, tab, false), { editTab: null, locks: [] });
+      }
+    }
+    const next = h.edit(h.B, h.B1, h.fact.id);
+    const retry = await fetch(target + suffix, { method: 'DELETE', body: JSON.stringify({ revision: revision - 1 }),
+      headers: { Authorization: 'Bearer ' + h.A.token, 'Content-Type': 'application/json' } });
+    assert.deepEqual(await retry.json(), { revision, changed: false });
+    const after = h.sessions.state(h.B, h.id, h.B1, false);
+    assert.equal(after.editTab.token, next.tabToken);
+    assert.equal(after.locks[0].token, next.nodeTokens[h.fact.id]);
+    h.sessions.releaseTab(h.B, h.id, h.B1, next.tabToken);
+  }
+});
+
+test('FIX01 F5: session JSON has a dedicated size limit; display names are bounded and single-line', async t => {
+  const h = setup(t);
+  const server = makeServer(h.store, h.sessions).listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}/api/session`;
+  const login = displayName => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName }) });
+  assert.equal((await login('ก'.repeat(1500))).status, 413);
+  for (const invalid of [' ', 'A\nB', 'A\0B', 'A\u0085B', 'ก'.repeat(121)]) {
+    assert.equal((await login(invalid)).status, 400);
+  }
+  const actors = await Promise.all(Array.from({ length: 10 }, async () => {
+    const res = await login('ก'.repeat(120));
+    assert.equal(res.status, 201);
+    return res.json();
+  }));
+  assert.equal(new Set(actors.map(a => a.token)).size, 10);
+});
+
+test('FIX01 F5: session burst limit expires, preserves existing editors and separates clients', t => {
+  const h = setup(t);
+  const first = h.sessions.create('same', 'client-a');
+  for (let i = 1; i < 60; i++) h.sessions.create('same', 'client-a');
+  assert.throws(() => h.sessions.create('same', 'client-a'), { status: 429 });
+  assert.ok(h.sessions.create('same', 'client-b').token);
+  assert.equal(h.sessions.authenticate(first.token).id, first.id);
+  h.advance(60_000);
+  assert.ok(h.sessions.create('same', 'client-a').token);
+});
+
+test('FIX01 F5: HTTP counts successful starts by socket peer over a rolling minute', async t => {
+  const h = setup(t);
+  const server = makeServer(h.store, h.sessions).listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}/api/session`;
+  const start = async (name, expected, extra = '') => {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: name }) + extra });
+    const result = await res.json();
+    assert.equal(res.status, expected);
+    return result;
+  };
+  const pad = 4096 - Buffer.byteLength(JSON.stringify({ displayName: 'A' }));
+  await start('A', 413, ' '.repeat(pad + 1));
+  await start('A\nB', 400);
+  const actor = await start('A', 201, ' '.repeat(pad));
+  h.advance(30_000);
+  for (let i = 1; i < 60; i++) await start('Test ' + i, 201);
+  h.advance(29_999);
+  await start('A', 429);
+  const live = await fetch(url, { headers: { Authorization: 'Bearer ' + actor.token } });
+  assert.equal(live.status, 200);
+  assert.equal((await live.json()).id, actor.id);
+  h.advance(1);
+  await start('A', 201);
+  await start('A', 429);
+  h.advance(30_000);
+  await start('A', 201);
 });

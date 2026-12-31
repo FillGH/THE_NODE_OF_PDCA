@@ -26,6 +26,7 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><th>รายการ</th><th>ข้อกำหนด</th><th>วิธีตรวจ</th></tr>
 <tr><td>ระบบปฏิบัติการ</td><td>Windows x64</td><td>Settings → System → About</td></tr>
 <tr><td>Node.js</td><td>24.x ตั้งแต่ 24.11.0 ขึ้นไป ติดตั้งโดย IT ตาม Patch policy (Package ไม่มี Node ในตัว)</td><td><code>node --version</code></td></tr>
+<tr><td>Browser</td><td>Desktop Browser ที่ IT อนุมัติและรองรับ dialog, inert, BroadcastChannel, structuredClone, AbortSignal.timeout และ crypto.getRandomValues</td><td>ตรวจบนรุ่นจริงทั้งการแก้ไข การเปิดหลายแท็บ การเลือกรูปและวันที่ หากไม่มี showPicker ใน FIX-01 ให้คลิกช่องอีกครั้งหลังได้สิทธิ์แก้ไข</td></tr>
 <tr><td>ดิสก์</td><td>NTFS ภายในเครื่อง (ไม่ใช่ Network share, Junction หรือ Symlink) มีพื้นที่พอสำหรับ Backup 30 วัน (ดู <a href="02-operations.html#disk">A2 พื้นที่ดิสก์</a>)</td><td><code>Get-Volume</code></td></tr>
 <tr><td>IP address</td><td>Private IPv4 (10.x, 172.16–31.x, 192.168.x) ที่ <b>ไม่เปลี่ยน</b>: ใช้ DHCP reservation หรือ Static IP</td><td><code>Get-NetIPAddress -AddressFamily IPv4</code></td></tr>
 <tr><td>Port</td><td>Port ที่ IT อนุมัติ (ค่าเริ่มต้น 4175, ช่วง 1024–65535) และยังไม่มีโปรแกรมอื่นใช้</td><td><code>Get-NetTCPConnection -LocalPort 4175</code></td></tr>
@@ -34,7 +35,7 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <div class="box warn"><b>IP ต้องไม่เปลี่ยน</b> IP ถูกบันทึกใน <code>Configuration\host.env</code> ถ้า DHCP แจก IP ใหม่ ระบบจะเปิดไม่ได้และแจ้ง <code>PDCA_BIND_HOST must be an assigned RFC1918 IPv4 on this Host</code></div>
 
 <h2>2. ตรวจ Package ก่อนใช้</h2>
-<p>ไฟล์ที่ได้จาก Engineering มี 2 ชั้น: Artifact ZIP จาก CI และ <code>PDCA.zip</code> ข้างใน ตรวจ SHA-256 ทั้งสองชั้นใน PowerShell:</p>
+<p>อ้างอิง <a href="RC2-erratum.html">ข้อแก้ไข RC2</a> และบันทึกจากช่องทางที่ IT ไว้ใจ ตรวจ Artifact ZIP ก่อน Extract All ตามข้อ 3 แล้วตรวจ <code>PDCA.zip</code> ข้างในก่อนเปิด SETUP ตารางนี้ใช้กับสองรุ่นที่ระบุเท่านั้น</p>
 <pre>Get-FileHash "D:\Incoming\Direct-Candidate-NOT-RELEASE.zip"
 Get-FileHash "D:\Delivery\NV-EC01-RC2\PDCA.zip"</pre>
 <table>

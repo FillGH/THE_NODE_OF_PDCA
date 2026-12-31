@@ -1,5 +1,8 @@
 # THE NODE OF PDCA — IT Quick Start
 
-แตกชุดส่งมอบใน Folder แยก แล้วเปิด **SETUP.cmd** เลือก Folder ติดตั้งใหม่, IP/Port ที่ IT อนุมัติ และยืนยัน GO หลังตรวจ ACL. ข้อมูลสมมติเท่านั้น. Installed root มี START.cmd, Application, Configuration, Data, Maintenance. เปิด **START.cmd** ใน Folder ติดตั้งครั้งต่อไป; ไม่ต้องใช้ชุดส่งมอบอีก. เก็บชุดส่งมอบใน Software Archive. ไม่ต้อง npm หรือกรอก SHA.
+**NV-EC01-RC2** (`8d0b4ba`) เป็น Candidate ที่รับรองด้านวิศวกรรมเพื่อให้ IT ตรวจต่อ โปรดใช้ [เอกสารแก้ไข RC2](docs/it/RC2-erratum.html) พร้อม [คู่มือ IT ฉบับแก้ไข](docs/it/index.html) จาก Engineering สำเนาใน ZIP เดิมยังระบุ RC1 และมีคำแนะนำซ้อมกู้ที่ผิด ชุดทดสอบ FIX-01 แยกจาก RC2 การใช้ข้อมูลจริง Production และ Official Pilot ยังไม่ได้รับอนุมัติ
 
-[README4IT.html](README4IT.html) เป็นคู่มือหลัก (สำเนาใน Maintenance). ห้าม Setup ทับข้อมูลเดิมหรือย้าย Installed System เอง. Recovery: Maintenance/RECOVERY.cmd. อัปเดตเฉพาะ Application จากรุ่นที่ติดตั้งอยู่ (NV-EC01-RC1, Candidate ยังไม่ใช่คำสั่งอนุมัติ): deployment/PREBUILT_WINDOWS.md หัวข้อ 6 ซึ่งต้องสลับ Maintenance\launcher.mjs คู่กับ Application. คู่มือ IT ฉบับเต็ม (HTML): docs/it/index.html ซึ่งอยู่ใน Package ที่ Application\docs\it\index.html ตั้งแต่รุ่นถัดจาก RC1 Production/Real Data/Official Pilot ยังไม่อนุมัติ.
+- **ติดตั้งใหม่**: ดู [README4IT.html](README4IT.html) ตรวจแหล่งที่มาและ SHA-256 ทั้งสองชั้นตาม A1 ใช้ Extract All นอก Temp และเปิด `SETUP.cmd` เฉพาะการติดตั้งใหม่ด้วยข้อมูลสมมติ ตรวจ ACL, IP และ Port ก่อนยืนยัน GO เก็บชุดส่งมอบเดิมใน Software Archive
+- **เปิดใช้งาน**: ใช้ `START.cmd` ใน Folder ติดตั้ง หรือขั้นตอนเปิดอัตโนมัติใน A2 หลัง IT อนุมัติและทดสอบแล้ว
+- **กู้ข้อมูล**: ใช้ `Maintenance\RECOVERY.cmd` ดู A3–A5 ต้องมี Audit คู่ที่ถูกต้อง งานทั่วไปหลัง Snapshot จะไม่ถูกเติมจาก Audit
+- **อัปเดตหรือถอยรุ่นแอป**: ดู [PREBUILT_WINDOWS.md §6](deployment/PREBUILT_WINDOWS.md) สลับ `Application` คู่กับ `Maintenance\launcher.mjs` รักษาข้อมูลที่บันทึกเพิ่ม ห้าม Setup ทับหรือย้ายระบบเอง

@@ -1,6 +1,6 @@
 # ข้อความให้ Phil ใช้ประสาน IT
 
-> **Historical Requirements/Handoff Record (8 Nov 2026)** ไม่ใช่ IT Installation Guide ล่าสุด. สำหรับการส่งมอบ Prebuilt ZIP, การติดตั้ง และ Recovery Menu ให้ใช้ [README4IT.md](../README4IT.md) เป็นหลัก
+> **Historical Requirements/Handoff Record (8 Nov 2026)** สำหรับการส่งมอบ Prebuilt ZIP การติดตั้ง และ Recovery Menu ให้ใช้ [README4IT.html](../README4IT.html) พร้อม [คู่มือ IT ฉบับแก้ไข](../docs/it/index.html) และ [เอกสารแนบ RC2](../docs/it/RC2-erratum.html) จาก Engineering
 
 **สถานะ 8 พฤศจิกายน 2026** · Phil รับรองแบบ DESIGN · ส่งต่อทีม IT สำหรับเตรียมการตั้งค่าและ VERIFY
 

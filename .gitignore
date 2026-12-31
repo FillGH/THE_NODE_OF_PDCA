@@ -1,2 +1,15 @@
 /.pdca-dev/
 /node_modules/
+
+# Local Host data, credentials and evidence must stay outside source control.
+host.env
+.env
+*.sqlite
+*.sqlite-*
+active-db.json
+operations.jsonl
+*.pfx
+*.key
+*.pem
+/Data/
+/evidence/

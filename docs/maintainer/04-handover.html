@@ -20,6 +20,7 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <h1>M4 · รับงานต่อ</h1>
 
 <h2>1. เริ่มต้น</h2>
+<p>คำสั่งนี้ใช้กับฐาน DOC-01 ที่เผยแพร่ใน Repository แล้วเท่านั้น งาน FIX-01 อยู่บน Branch ในเครื่องและยังไม่ได้ Push ตรวจสิทธิ์และรุ่นที่ต้องการก่อน Clone</p>
 <pre>git clone -b dev/nv-ec01-doc01 https://github.com/FillGH/THE_NODE_OF_PDCA.git
 cd THE_NODE_OF_PDCA
 git fetch --tags</pre>
@@ -37,14 +38,16 @@ git fetch --tags</pre>
 <tr><td><code>nv-ec01-rc1</code> → <code>c3ff60c</code></td><td>RC ก่อนหน้า ถูกแทนด้วย RC2 (เก็บไว้อ้างอิงและถอยกลับ)</td></tr>
 <tr><td><code>dev/nv-ec01-wp05</code></td><td>บันทึก WP-05 และการรับรอง RC1</td></tr>
 <tr><td><code>dev/nv-ec01-doc01</code></td><td>คู่มือนี้ + Setup Temp guard + Backup mirror + บันทึก RC2</td></tr>
+<tr><td><code>dev/nv-ec01-fix01</code></td><td>งานแก้ไขภายในจาก <code>b80d870</code> แยกจาก RC2 ตรวจ SHA ที่ทดสอบและหลักฐานใน PROJECT.md</td></tr>
 <tr><td><code>57c5486</code></td><td>รุ่นที่ติดตั้งก่อน NV-EC01 (Baseline สำหรับเทียบและการอัปเดต)</td></tr>
 </table>
 <p>Ref ที่ต้องป้องกัน (ห้ามแก้หรือ Force push) บันทึกไว้ใน PROJECT.md</p>
 
 <h2>3. หลักฐาน</h2>
 <ul>
-<li>หลักฐาน Runtime ของแต่ละ WP อยู่นอก Repository บนเครื่องของ Lead (<code>D:\Nexus-*</code>) <b>Clone จะไม่ได้ไฟล์เหล่านี้</b> ต้องขอสำเนาจาก Software Archive</li>
-<li>Artifact ของ CI อยู่บน GitHub ชั่วคราว (14 วัน) สำเนาที่ตรวจแล้วของ RC2 อยู่ที่ <code>D:\Nexus-RC2</code> และของ RC1 อยู่ที่ <code>D:\Nexus-WP05\CI</code></li>
+<li>หลักฐาน Runtime ของแต่ละ WP อยู่นอก Repository บนเครื่องของ Lead (<code>D:\Nexus-*</code>) <b>Clone จะไม่ได้ไฟล์เหล่านี้</b> ติดต่อเจ้าของหลักฐานตามช่องทางที่ได้รับอนุมัติ</li>
+<li>Artifact ชุดส่งมอบ RC2 บน GitHub หมดอายุ 2027-01-03 สำเนาที่ตรวจแล้วอยู่ที่ <code>D:\Nexus-RC2</code> และของ RC1 อยู่ที่ <code>D:\Nexus-WP05\CI</code> ยังต้องยืนยันผู้ดูแล ตำแหน่ง สิทธิ์ การเก็บและการเรียกคืนจาก Software Archive (S14)</li>
+<li>แนบ <a href="../it/RC2-erratum.html">เอกสารแก้ไข RC2</a> และให้ IT ใช้ A2–A5 ฉบับแก้ไข เก็บแยกจาก ZIP เดิม ห้ามสร้าง RC2 ใหม่ทับชุดที่รับรองแล้ว</li>
 <li>PROJECT.md บันทึก Path, Hash และผลของทุกรอบ</li>
 </ul>
 
@@ -52,7 +55,8 @@ git fetch --tags</pre>
 <ul>
 <li>Gate: G-01 FAIL, G-02 และ G-03 UNCONFIRMED, Q01-A FAIL</li>
 <li>หลักฐานบนเครื่องโรงงาน: Private NIC, F-07, Restore drill (RPO/RTO) และการซ้อมอัปเดตตาม PREBUILT_WINDOWS.md หัวข้อ 6</li>
-<li>DEFER: WP-02B 1–4 และคลิก Navigation ถูกทิ้งระหว่างคืนสิทธิ์แก้ไข</li>
+<li>DEFER: WP-02B 1–4, คลิก Navigation ถูกทิ้งระหว่างคืนสิทธิ์แก้ไข, Mirror ข้าม Process (DOC-01 #3) และขั้นตอน Edge ที่หมดเวลาบางครั้งใน CI ของ RC2</li>
+<li>ตรวจการเปิดหลัง Reboot และ Logout, สิทธิ์เข้าใช้และเพิกถอน, เครื่องร่วม, HTTP และการใช้งานหลายเครื่องตามแผน IT ก่อนเปิด Pilot ดูข้อจำกัด FIX-01 ใน PROJECT.md</li>
 <li>Backlog ยังเป็น PROPOSED และยังไม่ได้ตัดสินเลขรุ่นอย่างเป็นทางการ</li>
 <li>IT: ทดสอบ Backup mirror กับดิสก์หรือ Share จริง และซ้อมอัปเดต RC1 → RC2 ถ้าเคยติดตั้ง RC1 ไว้</li>
 </ul>

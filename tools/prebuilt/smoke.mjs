@@ -19,11 +19,9 @@ const port = await new Promise((done, fail) => {
   });
 });
 const base = 'http://127.0.0.1:' + port;
-const env = { ...process.env, PDCA_PORT: String(port), PDCA_DEMO_DIR: dataDir };
-for (const key of [
-  'PDCA_ORIGIN', 'PDCA_INGRESS_KEY', 'PDCA_IT_KEY', 'PDCA_PHIL_KEY', 'PDCA_DB',
-  'PDCA_AUDIT', 'PDCA_BACKUP_DIR', 'PDCA_RESTORE_DIR', 'PDCA_OPS_LOG',
-]) delete env[key];
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^PDCA_/i.test(key)));
+env.PDCA_PORT = String(port);
+env.PDCA_DEMO_DIR = dataDir;
 let server;
 let output = '';
 async function start() {

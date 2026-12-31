@@ -50,6 +50,9 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <ul>
 <li>ระบบรับการเชื่อมต่อเฉพาะ IP และ Port ที่กำหนด ผ่าน HTTP ซึ่ง<b>ไม่เข้ารหัส</b></li>
 <li>Display Name ที่ผู้ใช้กรอกไม่ใช่การยืนยันตัวตน</li>
+<li>ทุกเครื่องที่เข้าถึง Direct ได้อาจเปิด Session ได้ ต้องให้ IT ทดสอบการอนุญาต การปฏิเสธ และการเพิกถอนสิทธิ์จริงก่อนใช้งาน การเปิดเฉพาะวง LAN ยังไม่พิสูจน์สิทธิ์ของแต่ละเครื่อง</li>
+<li>แท็บใน Browser profile เดียวกันอาจใช้ Session และฉบับร่างร่วมกัน ให้ใช้เครื่องแยก จบ Session และปิดทุกแท็บก่อนส่งต่อเครื่อง ห้ามใช้เครื่องร่วมจนกว่า IT จะยืนยันวิธีแยกผู้ใช้</li>
+<li>เฉพาะ FIX-01: ชื่อบรรทัดเดียวไม่เกิน 120 หน่วย UTF-16 คำขอเปิด Session ไม่เกิน 4 KiB และเปิดสำเร็จได้ 60 ครั้งต่อ 60 วินาทีต่อ IP ที่ Host เห็น ถ้าได้ HTTP 429 ให้รอหนึ่งนาทีแล้วตรวจการเปิดซ้ำ ระบบยังรับชื่อซ้ำและไม่ตัด Session เดิม</li>
 <li>เปิด Firewall เฉพาะ Port นี้ เฉพาะวงเครือข่ายที่อนุมัติ ห้ามเปิด Guest, VPN หรือ Internet และห้ามใช้ <code>0.0.0.0</code></li>
 <li>ห้ามปิด Firewall หรือเปลี่ยน Policy เพื่อให้ระบบใช้งานได้ ถ้า IT กำหนดว่าต้องใช้ TLS ให้หยุดและแจ้ง Owner</li>
 </ul>
@@ -58,7 +61,7 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <ul>
 <li>ติดตั้ง Node.js และ Windows patch ตาม IT policy</li>
 <li>ใช้หน้าต่าง Console ที่ไม่มีตัวแปร <code>PDCA_*</code> ระบบจะปฏิเสธถ้ามี</li>
-<li>ตรวจว่าไฟล์ใน <code>Application\</code> ไม่ถูกแก้ด้วย <code>node "R\Application\tools\prebuilt\verify.mjs" "R\Application"</code> ผลต้องเป็น <code>PREBUILT VERIFY PASS</code> Setup ตรวจให้ตอนติดตั้ง แต่ START.cmd ไม่ได้ตรวจทุกครั้ง (ตรวจเฉพาะ <code>sourceCommit</code>) ให้รันเองหลังอัปเดตหรือเมื่อสงสัย</li>
+<li>หลังอัปเดตตรวจชุดจากช่องทางที่ไว้ใจด้วย <code>node "R\Application\tools\prebuilt\verify.mjs" "R\Application"</code> ผลต้องเป็น <code>PREBUILT VERIFY PASS</code> พร้อม Source ที่คาดไว้ Setup ตรวจให้ตอนติดตั้ง ส่วน START.cmd ตรวจ <code>profile</code>, <code>sourceCommit</code> และการตั้งค่า ถ้าสงสัยว่าไฟล์ถูกแก้ให้หยุดและใช้ตัวตรวจจากสำเนาที่ IT ยืนยันแล้ว</li>
 <li>เก็บชุดส่งมอบและค่า SHA-256 ไว้ใน Software Archive เพื่อใช้ตรวจและถอยรุ่น</li>
 </ul>
 </body>

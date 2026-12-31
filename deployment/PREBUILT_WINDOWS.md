@@ -2,7 +2,7 @@
 
 **IT เริ่มจาก [README4IT.html](../README4IT.html) ก่อนเสมอ** — ไฟล์นี้มีรายละเอียดทางเทคนิคเพื่อใช้ตรวจสอบความถูกต้องและจัดการ Failure ไม่ใช่ชุดคำสั่งติดตั้งที่ IT ต้องอ่านตั้งแต่ต้น
 
-**สถานะ:** Implementation ผ่าน Windows CI ตาม GitHub Workflow ของ Commit ที่บรรจุใน Artifact เท่านั้น; ยังต้องผ่าน IT Review และ Factory LAN V-01..V-08. Source of Truth = [PROJECT.md](https://github.com/FillGH/THE_NODE_OF_PDCA/blob/codex/direct-private-ip-implementation/PROJECT.md).
+**สถานะ:** อ้างผล Windows CI ได้เฉพาะ Commit และ Artifact ที่บันทึกใน `PROJECT.md` ของ Repository ต้นทาง ยังต้องผ่าน IT Review และ Factory LAN V-01..V-08 สำหรับ RC2 ใช้ [เอกสารแนบฉบับแก้ไข](../docs/it/RC2-erratum.html) จาก Engineering ประกอบเสมอ
 
 ## 1. Packaging Provenance & Dependency Boundary
 
@@ -72,52 +72,61 @@ Operational Runbook: [Direct operator guide](DIRECT_PRIVATE_IP_CANDIDATE.md). Hi
 
 IT-only `activeStatus()` retries only SQLite `SQLITE_BUSY` / exact `database is locked` errors from the complete Active Workspace/Audit validation, with a nominal 5,000 ms retry window and 75 ms delay between attempts. Errors outside transient SQLite contention (including witness/ledger mismatch and missing database) are NEVER retried as success. A sustained writer may cause a clear nonzero `BUSY/RETRY` result; this is not proof of corruption and not a verified status. Existing managed Startup, Backup, Restore, and Rollback controls are unchanged. Test with concurrent writes on the target Windows runtime and record the observed latency/failure counts before accepting F-07.
 
-**F-07 target-only refinement:** The administrative Status path also sets a 1,500 ms SQLite-native Busy Timeout on its read-only Integrity Check / application-id connections (supported by Node.js 24.11.0), in addition to the bounded overall retry. Other call sites use the original default timeout. Full `PRAGMA integrity_check`, Audit and Witness checks are unchanged; the heavy-write benchmark must be measured again for both Status completion and writer cost before acceptance.
+**F-07:** RC2 sets a 1,500 ms SQLite-native busy timeout on the Status inventory and application-ID reads. In the FIX-01 engineering build this timeout also covers native journal recovery for Status. One attached read transaction holds both files during the active inventory, cutoff and generation checks. The retry window covers transient SQLite contention; it does not bound inventory processing or access to a network share. Measure Status completion and writer cost on the intended Host.
 
-## 6. อัปเดตเฉพาะ Application จากรุ่นที่ติดตั้งอยู่ (NV-EC01-RC1)
+## 6. อัปเดตเฉพาะ Application ไปยัง NV-EC01-RC2
 
-**สถานะ:** Candidate เท่านั้น ยังไม่ใช่คำสั่งที่ IT อนุมัติ ขั้นตอนนี้ซ้อมแล้วใน WP-04 บนสำเนาที่แยกไว้แบบ loopback ใน Sandbox ด้วยข้อมูล Synthetic ซึ่งใช้ Pointer, Backup, Restore และ ACTIVATE/ROLLBACK ชุดเดียวกับระบบจริง **ยังไม่ได้ซ้อม** การสลับ `Maintenance\launcher.mjs` กับ `START.cmd` บน Private IP จริง ดังนั้นต้องให้ IT ซ้อมบนสำเนาที่แยกไว้และได้รับอนุมัติก่อนทำกับระบบจริง ไม่มี Schema Migration และไม่มี Dependency ใหม่ (`package-lock.json` และ `node_modules` เหมือนรุ่น `57c5486` ทุกไฟล์)
+**ขอบเขต:** ขั้นตอนสำหรับ IT ซ้อมจากรุ่นที่ตรวจพบจริง เช่น `57c5486` หรือ RC1 ไปยัง RC2 ด้วยข้อมูลสมมติ ต้องได้รับอนุมัติแยกก่อนทำกับระบบจริง WP-04 ทดสอบการสลับ Application และกู้ข้อมูลบน loopback เท่านั้น การสลับ Launcher บน Private IP และการอัปเดต RC1 → RC2 ต้องซ้อมกับสำเนาแยกที่ IT อนุมัติ ตรวจความเข้ากันได้ของข้อมูลทั้งขาไปและขากลับก่อนเริ่ม RC2 ไม่เพิ่ม Schema หรือ Dependency จาก RC1 ส่วน FIX-01 ยังเป็นงานทดสอบภายใน
 
 **ห้าม:** ใช้ `SETUP.cmd` ทับระบบที่ติดตั้งอยู่, ADOPT ซ้ำ, แก้ `Configuration\host.env`, ย้ายหรือคัดลอก `Data\`, หรือ Restore ฐานข้อมูลเพียงเพื่อถอย Application
 
-ตัวอย่างด้านล่างใช้ `R` แทน Folder ที่ติดตั้ง ซึ่งมี `START.cmd`, `Application\`, `Configuration\`, `Data\` และ `Maintenance\` ส่วน `D` แทน Folder ชุดส่งมอบ RC1 ที่แตกไว้ ซึ่งมี `PDCA.zip`, `README4IT.html`, `SETUP.cmd` และ `_support\`
+ตัวอย่างด้านล่างใช้ `R` แทน Folder ที่ติดตั้ง ซึ่งมี `START.cmd`, `Application\`, `Configuration\`, `Data\` และ `Maintenance\` ส่วน `D` แทน Folder ชุดส่งมอบ RC2 ที่แตกไว้ ซึ่งมี `PDCA.zip`, `README4IT.html`, `SETUP.cmd` และ `_support\`
 
 1. **ตรวจก่อนเริ่ม**
-   - SHA-256 ของ `D\PDCA.zip` ต้องตรงกับค่าที่บันทึกจาก CI ของ RC1
+   - ตรวจแหล่งที่มาผ่านช่องทางที่ IT เชื่อถือ ตรวจ SHA-256 ของ Artifact ZIP `74226adc62c4861ca73f37020f1108376bf08bdbe0391cd90371438ad0252dc7` ก่อน Extract All และตรวจ `D\PDCA.zip` `a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e` (RC2 เท่านั้น)
    - `R\Application\DEPLOYMENT_MANIFEST.json` ต้องเป็น `sourceCommit` ของรุ่นที่ติดตั้งอยู่
+   - เก็บชุดเดิมและเอกสารแก้ไขแยกจากระบบ บันทึกเวอร์ชัน Node และตรวจว่าไฟล์ START/RECOVERY ที่จะคงไว้ตรงกับชุดที่รองรับและผ่านการซ้อม ถ้ามี `Application.next`, `Application.prev`, `Application.failed` หรือ Launcher สำรองอยู่ก่อนแล้ว ให้หยุดและทบทวนกับ IT ห้ามเขียนทับ
    - `Maintenance\RECOVERY.cmd` → 1 Status ต้องผ่าน
-2. **ปิดการใช้งาน** แจ้งผู้ใช้ให้บันทึกงานให้เสร็จและปิด Browser แล้วกด Ctrl+C ในหน้าต่าง `START.cmd` ตรวจให้แน่ใจว่าไม่มี Process ของแอปเหลืออยู่ (ระบบต้องมีผู้เขียนข้อมูลเพียงรายเดียว)
+2. **ปิดการใช้งาน** แจ้งให้ผู้ใช้จัดการฉบับร่าง บันทึกงานและปิด Browser ระงับการเริ่มงานอัตโนมัติชั่วคราวตามขั้นตอน IT หยุด Host ตาม A2 ตรวจว่าไม่มี Process ของแอปเหลืออยู่
 3. **Backup ขณะหยุดระบบ** เปิด PowerShell ใหม่ที่ไม่มีตัวแปร `PDCA_*` แล้วรัน:
    ```powershell
+   $R = 'D:\Apps\THE NODE OF PDCA'
+   if (Get-ChildItem Env:PDCA_*) { throw 'Use a clean console' }
    $k = Read-Host 'IT operator key' -AsSecureString
-   $env:PDCA_OPERATOR_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($k))
-   node --env-file="R\Configuration\host.env" "R\Application\src\ops.js" backup
-   node --env-file="R\Configuration\host.env" "R\Application\src\ops.js" status
-   Remove-Item Env:PDCA_OPERATOR_KEY
+   try {
+     $env:PDCA_OPERATOR_KEY = [PSCredential]::new('IT',$k).GetNetworkCredential().Password
+     node.exe "--env-file=$R\Configuration\host.env" "$R\Application\src\ops.js" backup
+     if ($LASTEXITCODE -ne 0) { throw 'Backup failed' }
+     node.exe "--env-file=$R\Configuration\host.env" "$R\Application\src\ops.js" status
+     if ($LASTEXITCODE -ne 0) { throw 'Status failed' }
+   } finally {
+     Remove-Item Env:PDCA_OPERATOR_KEY -ErrorAction SilentlyContinue
+     $k.Dispose()
+   }
    ```
-   บันทึก Snapshot ID ไว้ ถ้า Backup หรือ Status ไม่ผ่าน ให้หยุด
-4. **เตรียมรุ่นใหม่ไว้ข้างกัน** แตก `D\PDCA.zip` ไปที่ `R\Application.next` ซึ่งต้องอยู่นอก `Data\` และ `Configuration\` แล้วรัน `node "R\Application.next\tools\prebuilt\verify.mjs" "R\Application.next"` ผลต้องเป็น `PREBUILT VERIFY PASS` และ `sourceCommit` ต้องเป็นของ RC1
+   บันทึก Snapshot ID, SHA-256, serial และคู่ปัจจุบัน ถ้า Backup หรือ Status ไม่ผ่าน ให้หยุด ตรวจ `mirror.failed` แยกหากมี Mirror และยืนยันสำเนาและจุดกู้ตามนโยบาย IT
+4. **เตรียมรุ่นใหม่ไว้ข้างกัน** แตก `D\PDCA.zip` ไปที่ `R\Application.next` ซึ่งต้องอยู่นอก `Data\` และ `Configuration\` แล้วรัน `node "R\Application.next\tools\prebuilt\verify.mjs" "R\Application.next"` ผลต้องเป็น `PREBUILT VERIFY PASS` และ `sourceCommit` ต้องเป็น `8d0b4ba640c790ffdc0b1fbf60114e56a2929a45` ตรงกับ `DELIVERY.source` ใน `D\_support\launcher.mjs`
 5. **สลับขณะหยุดระบบ** มีสองชุดคู่กัน ต้องสลับให้ครบทั้งสอง:
    - เปลี่ยนชื่อ `R\Application` เป็น `R\Application.prev` แล้วเปลี่ยนชื่อ `R\Application.next` เป็น `R\Application`
    - เปลี่ยนชื่อ `R\Maintenance\launcher.mjs` เป็น `launcher.prev.mjs` แล้วคัดลอก `D\_support\launcher.mjs` ไปไว้ที่ `R\Maintenance\launcher.mjs` ต้องทำขั้นนี้ด้วย เพราะ `launcher.mjs` ตัวเดิมยอมเปิดเฉพาะ `sourceCommit` เดิม หากไม่สลับ `START.cmd` จะแจ้ง "Wrong candidate"
-   - ถ้าต้องการ ให้คัดลอก `D\README4IT.html` ไปแทนสำเนาใน `R\Maintenance\` ด้วย
+   - เก็บคู่มือเดิมและคัดลอก `D\README4IT.html` เข้า `R\Maintenance\` เก็บเอกสารแนบแก้ไข RC2 แยกจาก Application
    - `START.cmd`, `RECOVERY.cmd`, `Configuration\` และ `Data\` ไม่เปลี่ยน
-6. **ตรวจหลังสลับ** รัน `verify.mjs` กับ `R\Application` และ `R\Application.prev` แล้วรัน `RECOVERY.cmd` → 1 Status ต้องผ่านทั้งหมด
+6. **ตรวจหลังสลับ** รัน `verify.mjs` กับ `R\Application` และ `R\Application.prev` จากแต่ละรุ่น แล้วรัน `RECOVERY.cmd` → 1 Status ต้องผ่านทั้งหมด ตรวจว่า serial และคู่ปัจจุบันยังตรงกับข้อ 3
 7. **เปิดและทดสอบ** เปิด `START.cmd` แล้วตรวจ:
    - เข้าสู่ระบบ, การ์ดในหน้า Workspaces, Action Center และ Yokoten Library
    - เปิด Canvas, รูป, Export JSON/XLSX/PDF, History/Trash
    - ผู้ใช้สองคนบันทึกพร้อมกัน
    - เมนู 2 แสดง Backup ที่สร้างตอนเปิดระบบ
 
-   เมื่อผ่านทั้งหมดแล้วจึงเปิดให้ผู้ใช้กลับมาใช้งาน
+   ทดสอบการคืนค่าการเปิดอัตโนมัติและการหยุด Host ตามแผนที่ซ้อมไว้ ตรวจสิทธิ์และผลสำรอง ให้ IT และ Owner พิจารณาก่อนเปิดใช้งาน
 
 **ถอยกลับเป็น Application เดิม:**
-1. หยุดระบบ
+1. หยุดระบบตามข้อ 2 รักษางานใหม่และสำรองจุดล่าสุด ตรวจว่ารุ่นเดิมอ่านข้อมูลและ Configuration ปัจจุบันได้ รวมถึงวิธีรักษาสำเนานอกเครื่องหากรุ่นเดิมไม่มี Mirror ถ้าไม่แน่ใจให้หยุด
 2. เปลี่ยนชื่อ `Application` เป็น `Application.failed` และ `Application.prev` เป็น `Application`
-3. ใส่ `Maintenance\launcher.prev.mjs` กลับเป็น `launcher.mjs`
-4. รัน `RECOVERY.cmd` → 1 Status แล้วเปิด `START.cmd`
+3. แยก Launcher ที่ไม่ผ่านออกโดยเก็บไว้เป็นหลักฐาน ใส่ `Maintenance\launcher.prev.mjs` กลับเป็น `launcher.mjs` และคืนคู่มือที่ตรงรุ่น
+4. ตรวจ `verify.mjs`, `sourceCommit` และ `RECOVERY.cmd` → 1 Status แล้วเปิด `START.cmd` ตรวจงานที่เพิ่มหลังอัปเดตและการสำรองก่อนคืนบริการ
 
-ข้อมูลที่บันทึกหลังอัปเดตจะยังอยู่ (ซ้อมแล้วใน WP-04 U-7/U-8) **ห้ามถอยฐานข้อมูล** เพราะการถอย Application ไม่ต้องใช้
+WP-04 U-7/U-8 มีผลซ้อมบนข้อมูลสมมติตามรุ่นที่ทดสอบเท่านั้น **ห้ามถอยฐานข้อมูล** เพื่อถอย Application
 
 **กู้ฐานข้อมูล (แยกจากการอัปเดต):** ใช้เฉพาะเส้นทางเดิม คือ `RECOVERY.cmd` → 4 Restore → 5 Prepare → 6 ACTIVATE หากข้อมูลจริงมีการเขียนใหม่หลัง Snapshot ระบบจะปฏิเสธ ACTIVATE แบบปกติ ส่วน ACTIVATE-RECOVERY ต้องได้รับอนุมัติ Recovery Point จาก IT (ซ้อมแล้วใน WP-04 U-9)
 

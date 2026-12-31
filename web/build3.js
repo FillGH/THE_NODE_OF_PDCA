@@ -1,6 +1,7 @@
 import { categoryNames, statuses } from './model.js';
 import { escapeHTML as html } from './workspaces.js';
 import { actionRows, bangkokDate } from './action-metrics.js';
+import { confirmAction } from './dialogs.js';
 
 const $ = id => document.getElementById(id);
 
@@ -119,9 +120,15 @@ export function installRecords(session, workspace, openNode) {
         if (['node-text', 'node-category', 'edge-deleted'].includes(entry.kind)) {
           const restore = document.createElement('button');
           restore.className = 'btn';
-          restore.textContent = 'กู้รายการนี้';
+          const text = entry.kind === 'node-text';
+          const target = text ? `Title: ${entry.after.title}\nContent: ${entry.after.content}` : describe(entry.before);
+          restore.textContent = text ? `กู้ข้อความฉบับ r${entry.revision}` :
+            entry.kind === 'node-category' ? `คืนประเภทเป็น ${entry.before}` : 'กู้เส้นที่ลบ';
           restore.onclick = async () => {
             restore.disabled = true;
+            const confirmed = await confirmAction(`${restore.textContent}\n${target}\n\nบันทึกเป็นฉบับปัจจุบันและเก็บประวัติเดิมไว้?`, 'ยืนยันการกู้');
+            if (view !== panel || !dialog.open || workspace() !== ws) return;
+            if (!confirmed) { restore.disabled = false; return; }
             if (await session.restoreHistory(entry, result.revision, () => view === panel && dialog.open)) {
               if (view === panel && dialog.open) showHistory(nodeId);
             } else if (view === panel) {
@@ -136,8 +143,14 @@ export function installRecords(session, workspace, openNode) {
     } catch (failure) { if (view === panel) fail(failure); }
   }
 
-  async function showTrash() {
+  async function showTrash(message = '') {
     const panel = show('Trash · กู้คืนภายใน 7 วัน', 'trash');
+    if (message) {
+      const result = document.createElement('p');
+      result.setAttribute('role', 'status');
+      filters.append(result);
+      result.textContent = message;
+    }
     try {
       const records = await session.request('/api/trash');
       if (view !== panel || !dialog.open) return;
@@ -147,16 +160,26 @@ export function installRecords(session, workspace, openNode) {
         row.innerHTML = '<h3>' + html(item.title || 'Node ไม่มีชื่อ') + '</h3><p>' +
           html((item.id === item.subject ? 'PDCA' : 'Node · ' + item.pdcaTitle) + ' · ' + item.subject) +
           '</p><p>หมดอายุ ' + html(displayTime(item.expires)) + '</p>';
+        if (item.edges) {
+          const { available, total } = item.edges;
+          const note = document.createElement('p');
+          note.textContent = `กู้ได้ ${available} จาก ${total} เส้น` +
+            (available < total ? ' · ปลายอีกด้านยังอยู่ใน Trash' : '');
+          row.append(note);
+        }
         const restore = document.createElement('button');
         restore.className = 'btn';
         restore.textContent = 'กู้คืน';
         restore.onclick = async () => {
           restore.disabled = true;
           try {
-            await session.request('/api/pdca/' + item.id + '/trash' +
+            const result = await session.request('/api/pdca/' + item.id + '/trash' +
               (item.id === item.subject ? '' : '/' + item.subject), 'DELETE', { revision: item.revision });
             session.refreshSearch();
-            if (view === panel) showTrash();
+            const edges = result.edges;
+            const restored = result.changed ? 'กู้คืนแล้ว' : 'รายการนี้ถูกกู้คืนก่อนหน้านี้แล้ว';
+            if (view === panel && dialog.open) showTrash(`${restored} · ${item.title || item.subject}` +
+              (edges ? ` · แสดง ${edges.available} จาก ${edges.total} เส้น` : ''));
           } catch (failure) { if (view === panel) { fail(failure); restore.disabled = false; } }
         };
         row.append(restore);
@@ -166,7 +189,7 @@ export function installRecords(session, workspace, openNode) {
   }
 
   $('showHistory').addEventListener('click', () => showHistory());
-  $('showTrash').addEventListener('click', showTrash);
+  $('showTrash').addEventListener('click', () => showTrash());
   $('showAudit').addEventListener('click', async () => {
     const panel = show('Deletion Audit · IT', 'audit');
     try {

@@ -1,7 +1,7 @@
 import { uuidV4 } from './uuid.js';
 import { ApiError, autosave } from './autosave.js';
 import { categoryNames } from './model.js';
-import { applyGraphOps, diffGraph, graphSnapshot, scope } from './changes.js';
+import { acknowledgedRevision, applyGraphOps, diffGraph, graphSnapshot, guardedRevision, scope } from './changes.js';
 import { browserSession } from './session.js';
 import { confirmAction } from './dialogs.js';
 import { installActionCenter, metricMarkup, sortCards } from './action-center.js';
@@ -29,7 +29,8 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   const drafts = new Map();
   const versions = new Map();
   const uploads = new Map();
-  const imageLoads = new Set();
+  const imageLoads = new Map();
+  const failedImages = new Set();
   const uncertainNodes = new Map();
   const identity = $('identityDialog'), reviewDialog = $('draftDialog'), nameDialog = $('pdcaDialog');
   const control = browserSession({ onEnter, onExit, onLogin, onMessage });
@@ -306,7 +307,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       snapshot() {
         const local = graphSnapshot(current);
         const ops = diffGraph(baseline, local).map(op => ({ ...op, base: versions.get(scope(op)) ?? initialRevision }));
-        const guard = forceGuard ?? (layoutGuard || ops.some(op => op.kind === 'layout') ? initialRevision : null);
+        const guard = forceGuard ?? guardedRevision(ops, initialRevision, layoutGuard);
         layoutGuard = false;
         const ids = new Set(local.nodes.flatMap(node => node.images));
         const body = { ...credentials(), ops, guard, saveId: uuidV4(),
@@ -320,6 +321,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       },
       acknowledge(batch, result) {
         baseline = batch.local;
+        initialRevision = acknowledgedRevision(initialRevision, result);
         for (const op of batch.body.ops) {
           versions.set(scope(op), result.revision);
           if (op.kind === 'node-add') {
@@ -345,7 +347,9 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   }
 
   async function readState(full = false) {
-    const query = '?tab=' + control.tabId + (tab?.token ? '' : '&renew=0') +
+    // A blocked draft (including an open review) must not hold a Node indefinitely.
+    const renew = tab?.token && !needsReview() && !review;
+    const query = '?tab=' + control.tabId + (renew ? '' : '&renew=0') +
       (full ? '' : '&revision=' + committed.revision);
     return request(url('/state') + query, 'GET', undefined, { timeout: 2500 });
   }
@@ -788,6 +792,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       // Fence every old write, including edge and layout changes, before
       // querying the receipt and presenting the authoritative revision.
       await takeTab(true);
+      const reviewLease = tab.token;
       uncertainNodes.delete(current.id);
       editing = undefined;
       const latest = (await readState(true)).workspace;
@@ -805,6 +810,10 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
         editing = id;
       }
       const info = await readState(true);
+      if (info.editTab?.token !== reviewLease ||
+          ops.some(op => op.kind === 'content' && !info.locks.some(lock => lock.nodeId === op.id && lock.mine))) {
+        throw new Error('สิทธิ์เปลี่ยนระหว่างตรวจ กรุณาเปิดฉบับร่างอีกครั้ง');
+      }
       tab = info.editTab;
       locks = info.locks;
       committed = info.workspace;
@@ -938,6 +947,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     for (const objectUrl of imageUrls.values()) URL.revokeObjectURL(objectUrl);
     imageUrls.clear();
     imageLoads.clear();
+    failedImages.clear();
     $('workspaceCards').replaceChildren();
     categories = [];
     categoryFilter.innerHTML = '<option value="">ทุกหมวด</option>';
@@ -953,7 +963,8 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     $('routeStatus').textContent = '';
     $('tooltip').textContent = '';
     $('figureImage').removeAttribute('src');
-    for (const id of ['figureCaption', 'reviewLatest', 'reviewLocal', 'edgeFrom', 'edgeTo', 'editorName']) {
+    for (const id of ['figureCaption', 'reviewLatest', 'reviewLocal', 'reviewError', 'edgeFrom', 'edgeTo',
+      'editorName', 'confirmMessage', 'recordTitle', 'recordFilters', 'recordList', 'recordError']) {
       $(id).textContent = '';
     }
     for (const id of ['pdcaName', 'createTitle', 'edgeLabel', 'search']) $(id).value = '';
@@ -998,15 +1009,27 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     queue();
     return saver.flush();
   }
-  function fetchImage(id) {
-    if (imageUrl(id) || uploads.has(id) || imageLoads.has(id) || !control.active()) return;
-    imageLoads.add(id);
-    request('/api/images/' + encodeURIComponent(id), 'GET', undefined, { binary: true })
-      .then(blob => {
-        if (!control.active()) return;
-        imageUrls.set(id, URL.createObjectURL(blob));
-        onImagesSaved();
-      }).catch(() => {}).finally(() => imageLoads.delete(id));
+  async function fetchImage(id) {
+    if (imageUrl(id) || uploads.has(id) || imageLoads.has(id) || failedImages.has(id) || !control.active()) return;
+    const load = request('/api/images/' + encodeURIComponent(id), 'GET', undefined, { binary: true });
+    imageLoads.set(id, load);
+    let objectUrl;
+    try {
+      const blob = await load;
+      if (imageLoads.get(id) !== load) return;
+      objectUrl = URL.createObjectURL(blob);
+      const image = new Image();
+      image.src = objectUrl;
+      await image.decode();
+      if (imageLoads.get(id) !== load) { URL.revokeObjectURL(objectUrl); return; }
+      imageUrls.set(id, objectUrl);
+    } catch {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (imageLoads.get(id) !== load) return;
+      failedImages.add(id);
+    }
+    imageLoads.delete(id);
+    onImagesSaved();
   }
 
   $('home').addEventListener('click', () => navigate(showHome));
@@ -1197,5 +1220,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       markNode(node.id);
     },
     imageAvailable(id) { fetchImage(id); return !!imageUrl(id); },
+    imageFailed: id => failedImages.has(id),
+    retryImage(id) { if (failedImages.delete(id)) fetchImage(id); },
   };
 }

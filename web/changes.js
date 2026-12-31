@@ -24,6 +24,20 @@ export function graphSnapshot(workspace) {
 export const scope = ({ kind, id }) => kind === 'edge-add' || kind === 'edge-remove'
   ? 'edge:' + id : id ? kind + ':' + id : kind;
 
+export function guardedRevision(ops, revision, force = false) {
+  let positions = 0;
+  for (const op of ops) {
+    if (op.kind === 'layout' || (op.kind === 'position' && ++positions > 1)) return revision;
+  }
+  return force ? revision : null;
+}
+
+// An acknowledgement of our own write cannot stand in for a peer's unseen edits.
+// Replayed receipts also lack the original pre-write revision.
+export function acknowledgedRevision(known, { previousRevision, revision }) {
+  return previousRevision === known && revision === known + 1 ? revision : known;
+}
+
 export function diffGraph(before, after) {
   const ops = [];
   const compare = (kind, id, a, b, keys) => {
@@ -65,10 +79,13 @@ export function applyGraphOps(graph, ops) {
     switch (kind) {
       case 'rename': Object.assign(next, pick(value, ['title'])); break;
       case 'layout': Object.assign(next, pick(value, fields.layout)); break;
-      case 'node-add':
+      case 'node-add': {
         if (get(nodes)) throw new Error('Node นี้มีอยู่แล้ว');
-        nodes.push({ id, ...pick(value, [...fields.content, ...fields.position]) });
+        const node = { id, ...pick(value, [...fields.content, ...fields.position]) };
+        if (node.status === undefined) node.status = 'Not Started';
+        nodes.push(node);
         break;
+      }
       case 'content':
       case 'position': {
         const node = get(nodes);

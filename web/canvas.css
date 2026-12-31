@@ -186,6 +186,7 @@
 dialog { color: var(--ink); border: 0; padding: 0; background: transparent; max-width: min(94vw, 780px); }
 dialog::backdrop { background: #10203c72; }
 dialog .modal { width: min(90vw, 430px); }
+#confirmMessage { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 55vh; overflow: auto; }
 dialog h2 { font-size: 18px; margin: 0 0 15px; }
 #identityTitle { margin-top: 15px; }
 #editorName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; color: var(--muted); }
@@ -245,6 +246,7 @@ dialog .draft-panel { width: min(93vw, 760px); max-width: none; }
 .record-panel table { width: 100%; border-collapse: collapse; text-align: left; }
 .record-panel th, .record-panel td { border-bottom: 1px solid var(--line); padding: 8px; }
 .record-actions, #recordFilters { margin-bottom: 12px; }
+#recordFilters [role="status"] { overflow-wrap: anywhere; max-height: 12vh; overflow: auto; }
 .record-actions button, #recordList > button { margin-inline-end: 6px; }
 
 @font-face { font-family: Sarabun; src: url('/fonts/sarabun.ttf') format('truetype'); font-display: swap; }

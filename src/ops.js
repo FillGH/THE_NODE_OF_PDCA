@@ -1,10 +1,13 @@
 import { timingSafeEqual } from 'node:crypto';
 import { networkConfig, normalizeEnv } from './network-config.js';
-import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { auditPath, auditSuffix } from './audit.js';
-import { assertMirrorOutside, canonicalPath, createSnapshot, inspectWorkspaceFile, mirrorSnapshots, prepareRestore, restoreSnapshot } from './recovery.js';
+import { auditPath, readPair } from './audit.js';
+import {
+  assertMirrorOutside, canonicalPath, createSnapshot, inspectWorkspace, isSnapshotId, mirrorSnapshots,
+  prepareRestore, restoreSnapshot, snapshotIds, snapshotManifest, verifyMirrorEntry,
+} from './recovery.js';
 import { selectedFiles, adoptActive, prepareLegacyAdoption, activeStatus, activatePrepared, rollbackActive, inspectActivePair, readDeletionAudit } from './active-db.js';
 
 export function secretMatches(value, secret) {
@@ -13,7 +16,6 @@ export function secretMatches(value, secret) {
   return input.length === expected.length && timingSafeEqual(input, expected);
 }
 
-const snapshotName = /^\d{13}-[a-f0-9-]{36}$/;
 function contains(parent, child) {
   const rel = relative(parent.toLowerCase(), child.toLowerCase());
   return rel === '' || (rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel));
@@ -43,22 +45,37 @@ export function mirrorGuarded(env, { file, root, recoveryRoot }) {
   return [root, recoveryRoot, env.PDCA_DATA_ROOT || dirname(file)];
 }
 
-async function latestSnapshot(dir) {
-  const names = (await readdir(dir, { withFileTypes: true }))
-    .filter(entry => entry.isDirectory() && snapshotName.test(entry.name)).map(entry => entry.name).sort();
-  return names.at(-1) || null;
-}
-
 export async function backupMirrorStatus(env, config) {
   if (!config.mirror) return { configured: false,
     warning: 'Off-machine backup copy is not configured (PDCA_BACKUP_MIRROR_DIR); backups exist only on this disk' };
-  const latestLocal = await latestSnapshot(config.root).catch(() => null);
-  const status = { configured: true, mirror: config.mirror, latestLocal, reachable: false, latestMirrored: null };
+  const time = Date.now();
+  const status = { configured: true, mirror: config.mirror, latestLocal: null,
+    reachable: false, latestMirrored: null, upToDate: false };
+  let local, remote;
   try {
-    status.latestMirrored = await latestSnapshot(config.mirror);
+    local = await snapshotIds(config.root, time);
+    status.latestLocal = local.latest;
+    if (!local.retained.length) status.warning = 'No retained local snapshot';
+  } catch (error) { status.warning = 'Cannot list local backups: ' + error.message; }
+  try {
+    remote = await snapshotIds(config.mirror, time);
+    status.latestMirrored = remote.latest;
     status.reachable = true;
-    status.upToDate = !!latestLocal && status.latestMirrored === latestLocal;
-  } catch (error) { status.warning = 'Backup mirror unreachable: ' + error.message; }
+  } catch (error) { status.warning = [status.warning, 'Backup mirror unreachable: ' + error.message].filter(Boolean).join('; '); }
+  if (local?.retained.length && remote) {
+    const present = new Set(remote.retained);
+    for (const id of local.retained) {
+      try {
+        if (!present.delete(id)) throw new Error('Missing mirror copy');
+        await verifyMirrorEntry(config.root, config.mirror, id);
+      } catch (error) {
+        status.warning = id + ': ' + error.message;
+        break;
+      }
+    }
+    if (!status.warning && present.size) status.warning = present.values().next().value + ': No matching local snapshot';
+    status.upToDate = !status.warning;
+  }
   const drive = p => /^[A-Za-z]:/.test(p) ? p[0].toUpperCase() : null;
   const data = drive(canonicalPath(env.PDCA_DATA_ROOT || dirname(config.file)));
   if (data && drive(canonicalPath(config.mirror)) === data) {
@@ -99,9 +116,8 @@ export function operationsConfig(env, { skipPointer = false } = {}) {
 }
 
 export function inspectPair(file, auditFile) {
-  const inventory = inspectWorkspaceFile(file);
-  if (auditSuffix(auditFile, inventory.cut).events.length) throw new Error('Workspace is behind the Audit ledger');
-  return inventory;
+  // Preview candidates can legitimately have a different witness from LIVE.
+  return readPair(file, auditFile, inspectWorkspace);
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
@@ -122,10 +138,10 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
       const records = [];
       await mkdir(config.root, { recursive: true });
       for (const dir of await readdir(config.root, { withFileTypes: true })) {
-        if (!dir.isDirectory() || !/^\d{13}-[a-f0-9-]{36}$/.test(dir.name)) continue;
+        if (!isSnapshotId(dir.name)) continue;
         try {
-          const item = JSON.parse(await readFile(resolve(config.root, dir.name, 'snapshot.json'), 'utf8'));
-          if (item.id === dir.name) records.push({ id: item.id, capturedAt: item.capturedAt,
+          const item = await snapshotManifest(resolve(config.root, dir.name), dir.name);
+          records.push({ id: item.id, capturedAt: item.capturedAt,
             cut: item.cut, integrity: 'NOT VERIFIED — restore validates before use' });
         } catch { records.push({ id: dir.name, integrity: 'INVALID MANIFEST' }); }
       }
@@ -133,7 +149,8 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     }
     else if (command === 'restore') result = await restoreSnapshot({ ...config, id, role });
     else if (command === 'prepare') result = await prepareRestore({ ...config, stageId: id, role });
-    else if (command === 'inspect' && role === 'IT') result = inspectPair(config.file, config.auditFile);
+    else if (command === 'inspect' && role === 'IT') result = env.PDCA_ACTIVE_DB_POINTER
+      ? inspectActivePair(config.file, config.auditFile) : inspectPair(config.file, config.auditFile);
     else if (command === 'backup' && role === 'IT') {
       if (env.PDCA_ACTIVE_DB_POINTER) inspectActivePair(config.file, config.auditFile);
       await mkdir(config.root, { recursive: true });

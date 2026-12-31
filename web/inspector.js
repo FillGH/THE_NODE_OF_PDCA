@@ -1,7 +1,7 @@
 import { documentLink, statuses } from './model.js';
 import { escapeHTML as html, imageUrl } from './workspaces.js';
 
-export function inspectorFields(node, cats, imageAvailable, overdue) {
+export function inspectorFields(node, cats, overdue) {
   return `
     <span class="drawer-kind" style="--c:${cats[node.cat].c}"><i></i>${html(cats[node.cat].kind)}</span>
     <div class="card-size-control">
@@ -31,8 +31,8 @@ export function inspectorFields(node, cats, imageAvailable, overdue) {
     <div class="field"><label for="nodeImage">รูปหลักฐาน</label>
       <input type="file" id="nodeImage" accept="image/png,image/jpeg,image/gif,image/webp">
       <div class="attachment-list">${node.images.map(image => `<div class="attachment-row">
-        <button type="button" class="btn attachment-name" data-preview-image="${image.id}" ${imageAvailable(image.id) ? '' : 'disabled'}>
-          ${html(image.name)}</button>
+        <button type="button" class="btn attachment-name" data-preview-image="${image.id}" disabled>
+          ${html(image.name)}<span role="status"></span></button>
         <button type="button" class="btn" data-remove-image="${image.id}" aria-label="เอารูป ${html(image.name)} ออก">×</button>
       </div>`).join('')}</div></div>
     <div class="field"><label for="documentUrl">ลิงก์เอกสาร</label>

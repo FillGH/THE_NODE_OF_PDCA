@@ -20,10 +20,13 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <h1>M3 · การทดสอบ</h1>
 
 <h2>1. รันชุดทดสอบ</h2>
-<pre>npm ci                      # ติดตั้งตาม package-lock.json เท่านั้น
-node --test --test-concurrency=1 test/*.test.js</pre>
+<p>รันเฉพาะในสภาพแวดล้อมที่อนุมัติและผ่านการตรวจตาม AGENTS.md ใช้ชุด Dependency ที่ตรวจแล้วแบบ Offline ใน Sandbox</p>
+<pre>npm ci --offline --ignore-scripts --no-audit --no-fund
+npm test</pre>
 <ul>
-<li>ใช้ Node 24 (CI ใช้ 24.14.1 สำหรับ Regression และ 24.11.0/24.14.1 สำหรับ clean-target)</li>
+<li>ใช้ Node.js 24.x ที่เสถียร ตั้งแต่ 24.11.0 บน Windows x64 (CI ของ RC2 ใช้ 24.14.1 สำหรับ Regression และ 24.11.0/24.14.1 สำหรับ clean-target)</li>
+<li>FIX-01 ใช้ <code>node --test --test-concurrency=1 "test/*.test.js"</code> เพื่อแยกไฟล์ที่ใช้ Port คงที่ ตรวจผลรวมจากรอบที่รันจริง ห้ามรันหลายชุดในเครื่องเดียวพร้อมกันโดยไม่ได้แยกทรัพยากร</li>
+<li>RC2 บันทึกผล CI 99/99 ตามเดิม การตรวจซ้ำบนฐาน <code>b80d870</code> พบว่า <code>node --test</code> นับ <code>test/fixtures/wp01.js</code> เป็นอีกหนึ่งรายการ เมื่อระบุไฟล์ <code>*.test.js</code> จะได้ 98 การทดสอบบนฐานนั้น</li>
 <li>บางชุดรันเฉพาะ Windows (เช่น <code>setup-temp</code>, Launcher) และ DIRECT-06/07/12 ต้องมี Private IPv4 จริงบนเครื่อง ถ้าไม่มีจะ <code>SKIP</code></li>
 <li>ทดสอบใช้ข้อมูลสมมติใน Folder ชั่วคราวเท่านั้น ห้ามชี้ไปที่ข้อมูลจริง</li>
 </ul>
@@ -35,7 +38,8 @@ node --test --test-concurrency=1 test/*.test.js</pre>
 <tr><td><code>build3.test.js</code>, <code>polish.test.js</code></td><td>Export และพฤติกรรม UI/Server ทั่วไป</td></tr>
 <tr><td><code>build4.test.js</code>, <code>recovery-operator.test.js</code></td><td>Snapshot, Restore, Prepare, ACTIVATE, ROLLBACK, Backup scheduler</td></tr>
 <tr><td><code>backup-mirror.test.js</code></td><td>Backup mirror: ค่า Config, คัดลอก/ตรวจ, ล้มเหลวแล้วลองใหม่, Prune, Status, กู้จาก Mirror</td></tr>
-<tr><td><code>direct-lan.test.js</code>, <code>laptop-lan.test.js</code></td><td>Direct LAN, Path rules, Private NIC (DIRECT-06/07/12)</td></tr>
+<tr><td><code>direct-lan.test.js</code></td><td>Direct LAN, Path rules, Private NIC (DIRECT-06/07/12) การทดสอบ HTTP บน loopback ไม่ยืนยันการอนุญาตเครื่องในโรงงาน</td></tr>
+<tr><td><code>laptop-lan.test.js</code></td><td>ตรวจข้อความและการตั้งค่า Proxy รุ่นเดิมเท่านั้น</td></tr>
 <tr><td><code>it-guide.test.js</code>, <code>setup-temp.test.js</code></td><td>README4IT, Launcher, Setup Temp guard</td></tr>
 <tr><td><code>docs.test.js</code></td><td>คู่มือ HTML: Offline-safe, ลิงก์ภายใน, ชื่อค่าตรงกับโค้ด</td></tr>
 <tr><td><code>wp01-*.test.js</code>, <code>wp02.test.js</code>, <code>wp03.test.js</code></td><td>Metrics, Action Center, Yokoten (AC01, AC05, AC07)</td></tr>

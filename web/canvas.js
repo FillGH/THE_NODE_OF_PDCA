@@ -675,7 +675,8 @@ function renderDrawer() {
     '<span id="nodeLockLabel" role="status" hidden></span>' +
     '<div class="record-actions"><button class="btn" data-record-action="history" data-node="' + node.id +
       '">History</button><button class="btn" data-record-action="trash" data-node="' + node.id +
-      '">ย้าย Node เข้า Trash</button></div>' + inspectorFields(node, cats, session.imageAvailable, overdue(node)) + inspectorLinks(node);
+      '">ย้าย Node เข้า Trash</button></div>' + inspectorFields(node, cats, overdue(node)) + inspectorLinks(node);
+  if (open) updateImageButtons();
   updateAccess();
 }
 
@@ -1398,7 +1399,7 @@ async function activateField(field, event) {
     return;
   }
   active.focus({ preventScroll: true });
-  if (active.matches('select, input[type=date], input[type=file]')) {
+  if (typeof active.showPicker === 'function' && active.matches('select, input[type=date], input[type=file]')) {
     try { active.showPicker(); }
     catch (error) {
       if (!['NotAllowedError', 'NotSupportedError', 'SecurityError'].includes(error.name)) throw error;
@@ -1454,7 +1455,11 @@ async function onInspectorClick(event) {
     renderAll();
     return;
   } else if (target.dataset.previewImage) {
-    openFigure(node, target.dataset.previewImage);
+    const id = target.dataset.previewImage;
+    if (session.imageFailed(id)) {
+      session.retryImage(id);
+      updateImageButtons();
+    } else openFigure(node, id);
     return;
   } else if (target.dataset.traceNode) {
     const peer = find(target.dataset.traceNode);
@@ -1471,8 +1476,16 @@ async function onInspectorClick(event) {
 function refreshImages() {
   if (page !== 'canvas') return;
   if (!drag && !edgeDrag) { redrawCanvas(); updateAccess(); }
+  if (drawerOpen) updateImageButtons();
+}
+
+function updateImageButtons() {
   for (const button of $('drawerContent').querySelectorAll('[data-preview-image]')) {
-    button.disabled = !session.imageAvailable(button.dataset.previewImage);
+    const id = button.dataset.previewImage;
+    const failed = session.imageFailed(id);
+    button.disabled = !failed && !session.imageAvailable(id);
+    button.querySelector('[role="status"]').textContent = failed ? ' · โหลดรูปไม่สำเร็จ กดเพื่อลองอีกครั้ง' :
+      button.disabled ? ' · กำลังโหลด…' : '';
   }
 }
 

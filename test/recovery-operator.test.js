@@ -150,13 +150,15 @@ test('R-05 unlogged edits reject ordinary activation and reject destructive roll
   await adoptActive(f.env, 'IT', 'ADOPT');
   const snapshot = await createSnapshot(f);
   const live = openStore(f.file, { auditFile: f.auditFile });
-  live.create('New unlogged work');
+  const later = live.create('New unlogged work');
   live.close();
   const report = await restoreSnapshot({ ...f, id: snapshot.id, role: 'IT' });
   assert.equal(report.status, 'awaiting-it-review');
+  assert.equal(report.inventory.workspaces.some(row => row.id === later.id), false);
   const prepared = await prepareRestore({ ...f, stageId: report.stageId, role: 'IT' });
   await assert.rejects(activatePrepared(f.env, 'IT', report.stageId, 'ACTIVATE'), /differs from live data/);
   assert.equal(operationsConfig(f.env).file, f.file);
+  assert.ok(inspectActivePair(f.file, f.auditFile).workspaces.some(row => row.id === later.id));
   const activated = await activatePrepared(f.env, 'IT', report.stageId, 'ACTIVATE-RECOVERY');
   assert.notEqual(activated.current.workspace, prepared.candidate);
   await assert.rejects(rollbackActive(f.env, 'IT', 'ROLLBACK'), /lose post-cutover changes/);
@@ -406,5 +408,27 @@ test('R-15 F-07 IT Status retries transient SQLite busy but never bypasses full 
   } finally {
     clearTimeout(timeout);
     assert.equal(await ended, 0, stderr);
+  }
+});
+
+test('FIX01 F2: live inspection holds both SQLite read locks across inventory and generation checks', t => {
+  const f = setup(t);
+  const writers = [f.file, f.auditFile].map(file => new DatabaseSync(file, { timeout: 0 }));
+  const prepare = DatabaseSync.prototype.prepare;
+  let challenged = false;
+  t.mock.method(DatabaseSync.prototype, 'prepare', function (sql) {
+    if (!challenged && sql.includes('FROM workspaces ORDER BY id')) {
+      challenged = true;
+      // Request a real exclusive lock at a known point between the inventory reads.
+      for (const db of writers) assert.throws(() => db.exec('BEGIN EXCLUSIVE; ROLLBACK'), /locked/);
+    }
+    return prepare.call(this, sql);
+  });
+  try {
+    assert.equal(inspectActivePair(f.file, f.auditFile).workspaces.length, 1);
+    assert.equal(challenged, true);
+    for (const db of writers) db.exec('BEGIN EXCLUSIVE; ROLLBACK');
+  } finally {
+    writers.forEach(db => db.close());
   }
 });

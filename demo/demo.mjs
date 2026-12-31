@@ -244,7 +244,10 @@ async function serve() {
   await stat(file);
   await stat(auditFile);
   const host = await startHost(env, { demoEvidence: true });
-  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => host.stop());
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => host.stop().catch(error => {
+    console.error('Demo shutdown failed:', error.message);
+    process.exitCode = 1;
+  }));
   console.log('PDCA LAN Test Demo · ' + appUrl);
 }
 

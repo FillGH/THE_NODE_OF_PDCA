@@ -3,13 +3,13 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=24.11.0 <25"
   },
   "scripts": {
     "start": "node src/server.js",
     "demo:seed": "node demo/demo.mjs seed",
     "demo:start": "node demo/demo.mjs serve",
-    "test": "node --test"
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\""
   },
   "dependencies": {
     "exceljs": "4.4.0",

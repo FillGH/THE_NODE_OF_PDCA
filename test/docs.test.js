@@ -61,3 +61,26 @@ test('DOC-01 guides quote names that exist in the code', () => {
   assert.match(read('PROJECT.md'), /a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e/);
   assert.match(it, /A64E11C4F2C483624C0AC7F46143BB3B0C35CA525D228D6566F72801D406E93E/);
 });
+
+test('FIX01 F6: frozen RC2 identity, managed start and the two distinct recovery outcomes', () => {
+  const erratum = read('docs/it/RC2-erratum.html');
+  const update = read('deployment/PREBUILT_WINDOWS.md').split('## 6.')[1];
+  for (const id of ['74226adc62c4861ca73f37020f1108376bf08bdbe0391cd90371438ad0252dc7',
+    'a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e',
+    '8d0b4ba640c790ffdc0b1fbf60114e56a2929a45']) {
+    for (const text of [erratum, update, read('PROJECT.md')]) assert.ok(text.toLowerCase().includes(id), id);
+  }
+  assert.match(read('docs/it/index.html'), /href="RC2-erratum\.html"/);
+  const boot = read('docs/it/02-operations.html');
+  assert.match(boot, /Maintenance\\launcher\.mjs" start --no-browser/);
+  assert.match(read('tools/onboarding/launcher.mjs'), /mode==='start'&&basename\(base\)==='Maintenance'/);
+  assert.match(read('tools/onboarding/START.cmd'), /Maintenance\\launcher\.mjs" start %\*/);
+  const drill = read('docs/it/04-restore-drill.html');
+  const [normal, guarded] = drill.split('<h2>B ·');
+  assert.match(normal, /DRILL-BEFORE[\s\S]*ACTIVATE[\s\S]*ROLLBACK/);
+  assert.doesNotMatch(normal, /DRILL-AFTER/);
+  assert.match(guarded, /ต้องไม่มี ID ของ DRILL-AFTER[\s\S]*Candidate differs from live data[\s\S]*ยังอยู่ในฐานเดิม/);
+  assert.match(guarded, /T_ready − T_incident/);
+  assert.match(guarded, /T_incident − T_snapshot/);
+  assert.doesNotMatch(drill, /Audit เติมให้|เกือบเป็นศูนย์/);
+});

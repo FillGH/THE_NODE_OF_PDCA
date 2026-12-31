@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { auditPath } from '../src/audit.js';
 import { adoptActive } from '../src/active-db.js';
-import { backupMirrorConfig, operationsConfig } from '../src/ops.js';
+import { backupMirrorConfig, backupMirrorStatus, operationsConfig } from '../src/ops.js';
 import { createSnapshot, mirrorSnapshots, restoreSnapshot, startBackups } from '../src/recovery.js';
 import { startHost } from '../src/server.js';
 import { openStore } from '../src/store.js';
@@ -204,4 +204,149 @@ test('MIRROR-04 review fixes: junction/alias into Data refused; hung mirror bloc
   await scheduler.mirrored();
   assert.ok(calls <= 2, 'at most one coalesced rerun');
   assert.equal(timers.filter(x => x.ms === 300_000).length, 0);
+});
+
+test('FIX01 F1: retention failure retries cleanup alone, preserves cadence and stops all timers', async t => {
+  const f = managed(t);
+  const timers = new Set(), events = [];
+  let time = Date.parse('2026-12-20T02:00:00Z');
+  const expired = (time - 31 * day) + '-' + randomUUID();
+  mkdirSync(join(f.root, expired));
+  const scheduler = startBackups({ ...f, now: () => time, freeSpace: async () => 2 ** 40,
+    notify: event => events.push(event),
+    setTimer(run, ms) {
+      const timer = { ms, fire() { timers.delete(timer); time += ms; return run(); } };
+      timers.add(timer);
+      return timer;
+    },
+    clearTimer: timer => timers.delete(timer),
+    async snapshot(options) {
+      const result = await createSnapshot(options);
+      // A filesystem failure only after the snapshot was published.
+      renameSync(f.root, f.root + '.saved');
+      writeFileSync(f.root, 'unavailable');
+      return result;
+    },
+  });
+  t.after(() => scheduler.stop());
+  await scheduler.first;
+  assert.deepEqual(events.map(e => e.event), ['backup-verified', 'backup-retention-failed']);
+  const main = [...timers].find(timer => timer.ms === 2 * hour);
+  assert.ok(main, 'retention failure must leave the 2 h timer in place');
+  await [...timers].find(timer => timer.ms === 300_000).fire();
+  assert.equal(events.at(-1).event, 'backup-retention-failed');
+  rmSync(f.root);
+  renameSync(f.root + '.saved', f.root);
+  await [...timers].find(timer => timer.ms === 300_000).fire();
+  assert.deepEqual(snapshotDirs(f.root), [events[0].id]);
+  assert.deepEqual([...timers], [main]);
+  assert.equal(events.filter(e => e.event === 'backup-verified').length, 1);
+  await scheduler.stop();
+  assert.equal(timers.size, 0);
+});
+
+test('FIX01 F1: damaged local manifests fail visibly without starving valid mirror catch-up', async t => {
+  const f = managed(t), mirror = temp(t, 'pdca-mirror-bad-source');
+  const time = Date.now(), now = () => time;
+  const good = await createSnapshot({ ...f, now: () => time - hour });
+  const bad = await createSnapshot({ ...f, now });
+  const manifest = join(f.root, bad.id, 'snapshot.json');
+  const original = readFileSync(manifest);
+  for (const data of ['{', JSON.stringify({ ...bad, sha256: 'bad' }),
+    JSON.stringify({ ...bad, capturedAt: time + 1 }),
+    JSON.stringify({ ...bad, cut: { ...bad.cut, seq: bad.cut.seq + 1 } })]) {
+    writeFileSync(manifest, data);
+    await assert.rejects(mirrorSnapshots({ ...f, mirror, now }), error => error.message.includes(bad.id));
+    assert.deepEqual(snapshotDirs(mirror), [good.id]);
+    assert.equal(sha(join(mirror, good.id, 'workspace.sqlite')), good.sha256);
+    assert.ok(!readdirSync(mirror).some(n => n.startsWith('.pending-')));
+  }
+  writeFileSync(manifest, original);
+  assert.deepEqual((await mirrorSnapshots({ ...f, mirror, now })).copied, [bad.id]);
+  const status = await backupMirrorStatus(f.env, { ...f, mirror, root: join(f.dir, 'unavailable') });
+  assert.equal(status.upToDate, false);
+  assert.match(status.warning, /local/i);
+});
+
+test('FIX01 F1: existing damaged copies are preserved, fail verification and flag IT status', async t => {
+  const f = managed(t), mirror = temp(t, 'pdca-mirror-bad-dest');
+  const first = await createSnapshot(f);
+  await mirrorSnapshots({ ...f, mirror });
+  const file = join(mirror, first.id, 'workspace.sqlite');
+  writeFileSync(file, 'damaged');
+  const next = await createSnapshot({ ...f, now: () => first.capturedAt + 1 });
+  await assert.rejects(mirrorSnapshots({ ...f, mirror }), /Mirrored snapshot checksum does not match/);
+  assert.equal(readFileSync(file, 'utf8'), 'damaged');
+  assert.equal(sha(join(mirror, next.id, 'workspace.sqlite')), next.sha256);
+  const status = await backupMirrorStatus(f.env, { ...f, mirror });
+  assert.equal(status.reachable, true);
+  assert.equal(status.upToDate, false);
+  assert.ok(status.warning.includes(first.id));
+  cpSync(join(f.root, first.id, 'workspace.sqlite'), file);
+  writeFileSync(join(mirror, first.id, 'snapshot.json'), JSON.stringify({ ...first, sha256: next.sha256, id: next.id }));
+  await assert.rejects(mirrorSnapshots({ ...f, mirror }), error => error.message.includes(first.id));
+  assert.equal(sha(join(f.root, first.id, 'workspace.sqlite')), first.sha256);
+  await adoptActive(f.env, 'IT', 'ADOPT');
+  const result = cli({ ...f.env, PDCA_BACKUP_MIRROR_DIR: mirror }, 'backup');
+  assert.equal(result.status, 0, result.stderr);
+  const saved = JSON.parse(result.stdout);
+  assert.equal(saved.mirror.failed, true);
+  assert.ok(saved.mirror.reason.includes(first.id));
+  assert.equal(sha(join(f.root, saved.id, 'workspace.sqlite')), saved.sha256);
+});
+
+test('FIX01 F1: a matching latest ID cannot hide missing, orphaned or malformed older copies', async t => {
+  const f = managed(t), mirror = temp(t, 'pdca-mirror-gaps');
+  const status = () => backupMirrorStatus(f.env, { ...f, mirror });
+  const time = Date.now();
+  await assert.rejects(mirrorSnapshots({ ...f, mirror }), /No retained/);
+  const older = await createSnapshot({ ...f, now: () => time - hour });
+  const latest = await createSnapshot({ ...f, now: () => time });
+  await mirrorSnapshots({ ...f, mirror });
+  const original = join(f.root, older.id), copy = join(mirror, older.id);
+  const missing = async reason => {
+    const s = await status();
+    assert.deepEqual([s.latestLocal, s.latestMirrored, s.reachable, s.upToDate], [latest.id, latest.id, true, false]);
+    assert.ok(s.warning.includes(older.id), s.warning);
+    assert.match(s.warning, reason);
+  };
+  rmSync(copy, { recursive: true });
+  await missing(/Missing mirror/);
+  writeFileSync(copy, 'reserved');
+  await missing(/directory/);
+  await assert.rejects(mirrorSnapshots({ ...f, mirror }), /directory/);
+  assert.equal(readFileSync(copy, 'utf8'), 'reserved');
+  rmSync(copy);
+  assert.deepEqual((await mirrorSnapshots({ ...f, mirror })).copied, [older.id]);
+  renameSync(original, original + '.away');
+  await missing(/No matching local/);
+  await assert.rejects(mirrorSnapshots({ ...f, mirror }), /No matching local/);
+  assert.equal(sha(join(copy, 'workspace.sqlite')), older.sha256);
+  renameSync(original + '.away', original);
+  for (const folder of [original, copy]) {
+    const file = join(folder, 'snapshot.json');
+    renameSync(file, file + '.away');
+    await missing(/snapshot\.json/);
+    await assert.rejects(mirrorSnapshots({ ...f, mirror }), /snapshot\.json/);
+    renameSync(file + '.away', file);
+  }
+  assert.equal((await status()).upToDate, true);
+});
+
+test('FIX01 F1: CLI list marks invalid metadata, restore stays held and the live pair is untouched', async t => {
+  const f = managed(t);
+  await adoptActive(f.env, 'IT', 'ADOPT');
+  const snapshot = await createSnapshot(f);
+  const pair = () => [f.file, f.auditFile, f.env.PDCA_ACTIVE_DB_POINTER].map(sha);
+  const before = pair();
+  writeFileSync(join(f.root, snapshot.id, 'snapshot.json'), JSON.stringify({ ...snapshot, cut: null }));
+  const listed = cli(f.env, 'backups');
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.deepEqual(JSON.parse(listed.stdout).snapshots, [{ id: snapshot.id, integrity: 'INVALID MANIFEST' }]);
+  const result = cli(f.env, 'restore', snapshot.id);
+  assert.equal(result.status, 2, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.status, 'held');
+  assert.match(report.reason, /cutoff/);
+  assert.deepEqual(pair(), before);
 });

@@ -41,18 +41,34 @@ export function advanceWorkspaceWitness(db) {
   return next;
 }
 
-export function inspectWitnessPair(workspaceFile, auditFile) {
-  const workspace = new DatabaseSync(workspaceFile, { readOnly: true });
-  const audit = new DatabaseSync(auditFile, { readOnly: true });
+// The Host commits both files in DELETE journal mode. Pin both read locks before
+// walking the inventory so a commit cannot split the cutoff, graph and witness.
+export function readPair(workspaceFile, auditFile, inspect, busyTimeoutMs = 0) {
+  if (!existsSync(auditFile)) throw new Error('Audit ledger is missing');
+  const db = new DatabaseSync(workspaceFile, { readOnly: true, timeout: busyTimeoutMs });
   try {
-    const main = witnessPoint(workspace);
-    const counterpart = witnessPoint(audit);
-    if (!main || !counterpart || main.generation !== counterpart.generation || main.token !== counterpart.token) {
-      throw new Error('Workspace/Audit witness mismatch (stale or substituted Workspace)');
-    }
-    return main;
-  } finally { workspace.close(); audit.close(); }
+    db.prepare('ATTACH DATABASE ? AS audit').run(auditFile);
+    db.exec('PRAGMA query_only = ON');
+    return transaction(db, () => {
+      const cut = workspacePoint(db);
+      const tip = getPoint(db, 'audit.ledger_state');
+      if (!matches(cut, tip) || db.prepare('SELECT 1 FROM audit.events WHERE seq > ? LIMIT 1').get(cut.seq)) {
+        throw new Error('Workspace/Audit mismatch: different cutoff or newer events; recover before selecting this database');
+      }
+      return inspect(db);
+    }, 'BEGIN');
+  } finally { db.close(); }
 }
+
+export function pairedWitness(db) {
+  const main = witnessPoint(db), counterpart = witnessPoint(db, 'audit');
+  if (!main || !counterpart || main.generation !== counterpart.generation || main.token !== counterpart.token) {
+    throw new Error('Workspace/Audit witness mismatch (stale or substituted Workspace)');
+  }
+  return main;
+}
+
+export const inspectWitnessPair = (workspaceFile, auditFile) => readPair(workspaceFile, auditFile, pairedWitness);
 
 // Enroll a pre-witness snapshot ONLY after independent Snapshot/Audit validation,
 // on a staged candidate paired with a COPIED Preview Audit, never with LIVE Audit.
@@ -171,10 +187,7 @@ export function attachAudit(db, file) {
         db.prepare('INSERT INTO ' + schema + '.workspace_generation VALUES(1, 0, ?)').run(token);
       }
     } else {
-      const main = witnessPoint(db), paired = witnessPoint(db, 'audit');
-      if (!main || !paired || main.generation !== paired.generation || main.token !== paired.token) {
-        throw new Error('Workspace/Audit witness mismatch (stale or substituted Workspace)');
-      }
+      pairedWitness(db);
     }
   });
 

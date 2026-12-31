@@ -7,6 +7,7 @@ const leaseConflict = (message, code) => Object.assign(new RequestError(409, mes
 
 export function collaboration({ now = Date.now, duration = leaseMs, allow = () => true } = {}) {
   const sessions = new Map();
+  const recentStarts = new Map();
   const locks = new Map();
   const tabs = new Map();
   const tabKey = (actor, workspace) => actor.id + '/' + workspace;
@@ -60,12 +61,25 @@ export function collaboration({ now = Date.now, duration = leaseMs, allow = () =
   }
 
   return {
-    create(rawName) {
+    create(rawName, client = 'local') {
       prune();
       const displayName = typeof rawName === 'string' ? rawName.trim() : '';
       if (!displayName) throw new RequestError(400, 'กรุณากรอกชื่อผู้แก้');
-      const actor = { id: randomUUID(), token: randomUUID(), displayName, expires: now() + sessionMs };
+      if (displayName.length > 120 || /[\p{Cc}\u2028\u2029]/u.test(rawName)) {
+        throw new RequestError(400, 'กรุณาใช้ชื่อบรรทัดเดียว ไม่เกิน 120 ตัวอักษร');
+      }
+      // Count successful starts by socket peer, never by self-entered name or forwarded header.
+      const time = now();
+      for (const [peer, starts] of recentStarts) {
+        while (starts.length && starts[0] <= time - 60_000) starts.shift();
+        if (!starts.length) recentStarts.delete(peer);
+      }
+      const starts = recentStarts.get(client) || [];
+      if (starts.length >= 60) throw new RequestError(429, 'เปิด Session ถี่เกินไป กรุณารอหนึ่งนาทีแล้วลองใหม่');
+      const actor = { id: randomUUID(), token: randomUUID(), displayName, expires: time + sessionMs };
       if (!allow(actor)) throw new RequestError(403, 'ไม่มีสิทธิ์เข้าถึง');
+      starts.push(time);
+      recentStarts.set(client, starts);
       sessions.set(actor.token, actor);
       return { id: actor.id, token: actor.token, displayName: actor.displayName };
     },

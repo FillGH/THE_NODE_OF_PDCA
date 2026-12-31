@@ -60,6 +60,34 @@ test('blank and duplicate PDCA names, stable identity, saved title/content searc
   }
 });
 
+test('FIX01 F5: mutating a new graph cannot change the default lane widths of the next graph', t => {
+  const { store } = setup(t);
+  const first = store.create('First');
+  const original = [...first.widths];
+  try {
+    first.widths[0] = 400;
+    assert.deepEqual(store.create('Second').widths, original);
+    assert.deepEqual(store.load(first.id).widths, original);
+  } finally {
+    first.widths[0] = original[0];
+  }
+});
+
+test('FIX01 F4: new Actions default to Not Started; malformed updates cannot reset a saved status', t => {
+  const { store } = setup(t);
+  const graph = store.create('Defaults');
+  const action = node(3);
+  delete action.status;
+  const actor = { id: randomUUID(), displayName: 'QA' };
+  const apply = (kind, value) => store.apply(graph.id, { saveId: randomUUID(), uploads: [],
+    ops: [{ kind, id: action.id, base: store.revision(graph.id), value }] }, actor, () => {});
+  apply('node-add', action);
+  assert.equal(store.load(graph.id).nodes[0].status, 'Not Started');
+  apply('content', { ...action, status: 'Completed' });
+  assert.throws(() => apply('content', action), { status: 400 });
+  assert.equal(store.load(graph.id).nodes[0].status, 'Completed');
+});
+
 test('all categories, isolated nodes, evidence, saved layout and lossless reclassification', t => {
   const { store, file, history } = setup(t);
   const graph = store.create('ผังสมมติ');

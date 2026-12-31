@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { openStore, RequestError } from './store.js';
 import { collaboration } from './collaboration.js';
 import { mirrorGuarded, operationsConfig, secretMatches } from './ops.js';
-import { runRecovery, startBackups } from './recovery.js';
+import { isSnapshotId, runRecovery, startBackups } from './recovery.js';
 import { inspectActivePair } from './active-db.js';
 import { normalizeEnv } from './network-config.js';
 import { acquireManagedLease, rejectUnmanagedManagedRoot } from './host-exclusion.js';
@@ -36,7 +36,7 @@ const files = new Map([
 ]);
 const maxBody = 32 * 1024 * 1024;
 
-async function readJson(req) {
+async function readJson(req, limit = maxBody) {
   if (req.headers['content-type'] !== 'application/json') {
     throw new RequestError(415, 'ต้องส่งข้อมูลเป็น JSON');
   }
@@ -44,7 +44,7 @@ async function readJson(req) {
   let size = 0;
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > maxBody) {
+    if (size > limit) {
       req.resume();
       throw new RequestError(413, 'ข้อมูลบันทึกชุดนี้ใหญ่เกินไป');
     }
@@ -64,7 +64,8 @@ export function makeServer(store, sessions = collaboration(), allowRequest = () 
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; object-src 'none'; frame-ancestors 'none'");
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     const reply = (status, data) => {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(data));
@@ -108,7 +109,7 @@ export function makeServer(store, sessions = collaboration(), allowRequest = () 
         if (!role) throw new RequestError(403, 'เฉพาะ IT และ Phil เริ่มกู้ Backup ได้');
         const { snapshot } = await readJson(req);
         checkAccess();
-        if (typeof snapshot !== 'string' || !/^\d{13}-[a-f0-9-]{36}$/.test(snapshot)) {
+        if (!isSnapshotId(snapshot)) {
           throw new RequestError(400, 'รหัส Backup ไม่ถูกต้อง');
         }
         const report = await operations.restore(snapshot, role);
@@ -116,9 +117,9 @@ export function makeServer(store, sessions = collaboration(), allowRequest = () 
         return;
       }
       if (path === '/api/session' && req.method === 'POST') {
-        const body = await readJson(req);
+        const body = await readJson(req, 4096);
         checkAccess();
-        const created = sessions.create(body.displayName);
+        const created = sessions.create(body.displayName, req.socket.remoteAddress);
         reply(201, { ...created, canReadAudit: allowAudit(req, created) });
         return;
       }
@@ -168,7 +169,14 @@ export function makeServer(store, sessions = collaboration(), allowRequest = () 
           const body = await readJson(req);
           checkAccess();
           sessions.authenticate(actor.token);
-          reply(200, store.apply(id, body, actor, input => sessions.authorize(actor, id, input)));
+          // Only a new transaction can report the revision it actually merged into.
+          // A duplicate save returns just its original receipt.
+          let previousRevision;
+          const result = store.apply(id, body, actor, (input, revision) => {
+            sessions.authorize(actor, id, input);
+            previousRevision = revision;
+          });
+          reply(200, { ...result, previousRevision });
         } else if (resource === 'workspace-category' && !subject && method === 'PUT') {
           const { categoryId, expectedCategoryId } = await readJson(req);
           checkAccess();
@@ -203,7 +211,7 @@ export function makeServer(store, sessions = collaboration(), allowRequest = () 
           sessions.authenticate(actor.token);
           const target = subject || id;
           const result = store.setVisibility(id, target, revision, method === 'DELETE', actor);
-          if (result.revision === revision + 1) sessions.invalidate(id, subject);
+          if (result.changed) sessions.invalidate(id, target === id ? undefined : target);
           reply(200, result);
         } else if (resource === 'state' && method === 'GET') {
           const revision = store.revision(id);
@@ -321,5 +329,8 @@ export async function startHost(env = process.env, { demoEvidence = false } = {}
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const host = await startHost();
   console.log('PDCA BUILD 4 · ' + (process.env.PDCA_ORIGIN || 'http://' + host.server.address().address + ':' + host.server.address().port));
-  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => host.stop());
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => host.stop().catch(error => {
+    console.error('Host shutdown failed:', error.message);
+    process.exitCode = 1;
+  }));
 }

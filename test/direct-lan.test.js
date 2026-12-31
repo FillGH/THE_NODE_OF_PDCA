@@ -13,7 +13,7 @@ import { acquireManagedLease, rejectUnmanagedManagedRoot } from '../src/host-exc
 import { adoptActive, rollbackActive, readDeletionAudit } from '../src/active-db.js';
 import { operationsConfig } from '../src/ops.js';
 import { openStore } from '../src/store.js';
-import { startHost } from '../src/server.js';
+import { makeServer, startHost } from '../src/server.js';
 import { uuidV4 } from '../web/uuid.js';
 
 const cwd=fileURLToPath(new URL('../',import.meta.url));
@@ -88,6 +88,33 @@ test('DIRECT-05 independent maintenance lease blocks Host and releases after pro
   } finally {child.kill();await exited;}
   const host=await startHost(f.env);await host.stop();
   assert.equal(existsSync(join(f.dir,'.pdca-host-exclusion.sqlite')),true);
+});
+
+test('FIX01 F5: Direct handler on loopback rejects privileged, forwarded and cross-origin requests', async t => {
+  // This exercises the production request handler only. DIRECT-06 still requires a real private NIC.
+  const store = openStore(':memory:');
+  const server = makeServer(store, undefined, undefined, undefined, { direct: true }).listen(0, '127.0.0.1');
+  t.after(async () => { await new Promise(resolve => server.close(resolve)); store.close(); });
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const request = async (path, headers = {}) => {
+    const response = await fetch(base + path, { headers, signal: AbortSignal.timeout(5000) });
+    await response.arrayBuffer();
+    return response;
+  };
+  const ok = await request('/', { Origin: base });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('referrer-policy'), 'no-referrer');
+  for (const directive of ["base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'"]) {
+    assert.ok(ok.headers.get('content-security-policy').split('; ').includes(directive));
+  }
+  for (const header of [{ Origin: 'http://example.invalid' }, { Forwarded: 'for=127.0.0.1' },
+    { 'X-Forwarded-For': '127.0.0.1' }, { 'X-Pdca-Operator-Key': it }, { 'X-Pdca-Ingress-Key': phil }]) {
+    assert.equal((await request('/', header)).status, 403);
+  }
+  for (const path of ['/api/deletion-audit', '/api/operations/restore']) {
+    assert.equal((await request(path)).status, 403);
+  }
 });
 
 test('DIRECT-06 actual private NIC HTTP / session / strict headers / managed data authority', {skip:!assigned}, async t=>{

@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { inflateSync } from 'node:zlib';
 import ExcelJS from 'exceljs';
 import { openStore } from '../src/store.js';
 import { makeServer } from '../src/server.js';
@@ -113,6 +114,67 @@ test('O-01–O-05: Bangkok midnight, statuses, blank dates and active Action typ
   assert.deepEqual(actionOverview(workspace, before + 1000).map(row => row.overdue), [true,false,true,true,false,false]);
 });
 
+test('FIX01 F4: JSON histories exclude fictitious Action events and keep the edit before reclassification', t => {
+  const now = Date.parse('2026-12-18T05:00:00Z');
+  const store = openStore(':memory:', { now: () => now });
+  t.after(store.close);
+  const fact = { ...node(1, 'Fact'), status: 'Blocked', due: '2026-12-19' };
+  const action = node(3, 'Task');
+  const link = edge(fact.id, action.id);
+  const id = seed(store, { nodes: [fact, action], edges: [link] });
+  const actor = { id: randomUUID(), displayName: 'QA' };
+  const value = { ...action, cat: 1, title: 'Updated', status: 'Completed', due: '2026-12-20', pic: 'hidden' };
+  store.apply(id, { saveId: randomUUID(), uploads: [], ops: [
+    { kind: 'content', id: action.id, base: 1, value }, { kind: 'edge-remove', id: link.id, base: 1 },
+  ] }, actor, () => {});
+  const json = JSON.parse(exportFormats.json[1](exportData(store, id, now)));
+  assert.ok(json.nodes.every(item => !Object.hasOwn(item, 'action')));
+  assert.deepEqual(json.relationships, []);
+  const meta = { nodeId: action.id, displayName: 'QA', at: new Date(now).toISOString(), revision: 2 };
+  const history = json.history;
+  assert.deepEqual(history.textRevisions.map(e => e.title), ['Fact', 'Task', 'Updated']);
+  assert.deepEqual(history.categoryChanges, [{ ...meta, from: 'Action', to: 'Fact' }]);
+  assert.deepEqual(history.actionStatusChanges, [{ ...meta, from: 'Not Started', to: 'Completed' }]);
+  assert.deepEqual(history.actionDueDateChanges, [{ ...meta, from: null, to: '2026-12-20' }]);
+  assert.deepEqual(history.relationshipChanges.map(e => [e.id, e.type, e.source, e.target]),
+    ['Created', 'Removed'].map(type => [link.id, type, fact.id, action.id]));
+  assert.equal(store.history(id).some(e => e.subject === fact.id && e.kind.startsWith('action-')), false);
+  const retained = store.load(id).nodes[1];
+  assert.deepEqual([retained.pic, retained.status, retained.due], ['hidden', 'Completed', '2026-12-20']);
+  // A former Action keeps its number and its genuine history. Editing only
+  // hidden fields while it remains a Fact cannot add new Action events.
+  store.apply(id, { saveId: randomUUID(), uploads: [], ops: [
+    { kind: 'content', id: action.id, base: 2, value: { ...value, status: 'Blocked', due: '' } },
+  ] }, actor, () => {});
+  const later = exportData(store, id, now);
+  assert.deepEqual(later.history.actionStatusChanges, history.actionStatusChanges);
+  assert.deepEqual(later.history.actionDueDateChanges, history.actionDueDateChanges);
+  assert.equal(store.load(id).nodes[1].actionNumber, retained.actionNumber);
+});
+
+test('FIX01 F4: Trash reports retained edges and the number actually visible after restore', t => {
+  const store = openStore(':memory:');
+  t.after(store.close);
+  const a = node(1, 'A'), b = node(1, 'B'), c = node(1, 'C');
+  const links = [edge(a.id, b.id), edge(c.id, a.id)];
+  const id = seed(store, { nodes: [a, b, c], edges: links });
+  const actor = { id: randomUUID(), displayName: 'QA' };
+  const move = (item, rev, restore) => store.setVisibility(id, item.id, rev, restore, actor);
+  move(a, 1, false);
+  const old = store.trash()[0];
+  assert.deepEqual(old.edges, { total: 2, available: 2 });
+  move(b, 2, false);
+  assert.throws(() => move(a, old.revision, true), { status: 409 });
+  const preview = store.trash().find(item => item.subject === a.id);
+  assert.deepEqual(preview.edges, { total: 2, available: 1 });
+  assert.deepEqual(move(a, 3, true), { revision: 4, changed: true, edges: preview.edges });
+  assert.deepEqual(store.load(id).edges, [links[1]]);
+  assert.deepEqual(move(a, 3, true), { revision: 4, changed: false });
+  assert.deepEqual(move(b, 4, true).edges, { total: 1, available: 1 });
+  assert.deepEqual(store.load(id).edges, links);
+  assert.equal(store.auditLog().filter(record => record.event === 'restore').length, 2);
+});
+
 test('Export E-01–E-04: scoped saved data, typed dates, PDF, and two-sheet Excel', async t => {
   const store = openStore(':memory:');
   t.after(store.close);
@@ -120,8 +182,10 @@ test('Export E-01–E-04: scoped saved data, typed dates, PDF, and two-sheet Exc
   const action = { ...node(3, 'งานสมมติ'), due: '2026-11-08' };
   const hidden = node(1, 'ข้อมูลใน Trash');
   const nodes = [fact, action, hidden, ...Array.from({ length: 197 }, (_, i) => node(1, 'ข้อเท็จจริง ' + (i + 1)))];
-  const id = seed(store, { nodes, edges: [edge(fact.id, action.id), edge(action.id, nodes.at(-1).id), edge(fact.id, hidden.id)] });
-  seed(store, { nodes: [node(1, 'ข้อมูลคนละผัง')], edges: [] });
+  const edges = [edge(fact.id, action.id), edge(action.id, nodes.at(-1).id), edge(fact.id, hidden.id)];
+  const id = seed(store, { nodes, edges });
+  const other = seed(store, { nodes: [node(1, 'ข้อมูลคนละผัง')], edges: [] });
+  assert.equal(store.load(id).title, store.load(other).title);
   store.setVisibility(id, hidden.id, store.revision(id), false, { id: randomUUID(), displayName: 'QA' });
   const data = exportData(store, id);
   assert.equal(data.pdca.id, id);
@@ -130,14 +194,27 @@ test('Export E-01–E-04: scoped saved data, typed dates, PDF, and two-sheet Exc
   assert.equal(data.nodes[0].action, undefined);
   const json = await exportFormats.json[1](data);
   assert.doesNotMatch(json.toString(), /ข้อมูลใน Trash|ข้อมูลคนละผัง|hidden PIC|deletion_audit/);
+  assert.ok(!json.includes(hidden.id));
+  assert.deepEqual(JSON.parse(json).relationships.map(e => [e.id, e.source, e.target]),
+    edges.slice(0, 2).map(e => [e.id, e.from, e.to]));
   const xlsx = await exportFormats.xlsx[1](data);
   const book = await new ExcelJS.Workbook().xlsx.load(xlsx);
   assert.deepEqual(book.worksheets.map(sheet => sheet.name), ['Nodes', 'Relationships']);
+  assert.equal(book.getWorksheet('Nodes').rowCount, 200);
+  assert.deepEqual(book.getWorksheet('Nodes').getColumn(1).values.slice(2),
+    nodes.filter(item => item !== hidden).map(item => item.id));
+  assert.deepEqual(book.getWorksheet('Relationships').getSheetValues().slice(2).map(row => row.slice(1)),
+    edges.slice(0, 2).map(e => [e.id, e.from, e.to]));
   assert.equal(book.getWorksheet('Nodes').getCell('F2').value, null);
   assert.equal(book.getWorksheet('Nodes').getCell('F3').value.toISOString(), '2026-11-08T00:00:00.000Z');
   const pdf = await exportFormats.pdf[1](data);
   assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
   assert.ok([...pdf.toString('latin1').matchAll(/\/Type \/Page\b/g)].length >= 17);
+  // PDFKit's compressed page streams must contain actual text drawing operations.
+  const streams = [...pdf.toString('latin1').matchAll(/stream\n([\s\S]*?)\nendstream/g)];
+  const textPages = streams.map(([, bytes]) => inflateSync(Buffer.from(bytes, 'latin1')).toString('latin1'))
+    .filter(stream => /\bBT\b[\s\S]*<[0-9a-f]+>[\s\S]*\bTJ\b/i.test(stream));
+  assert.ok(textPages.length >= 19, '17 graph pages plus relationship and detail pages with text');
   if (process.env.PDCA_BUILD3_EVIDENCE) {
     const folder = process.env.PDCA_BUILD3_EVIDENCE;
     await mkdir(folder, { recursive: true });
@@ -145,6 +222,63 @@ test('Export E-01–E-04: scoped saved data, typed dates, PDF, and two-sheet Exc
       await writeFile(join(folder, 'build3-synthetic.' + ext), bytes);
     }
   }
+});
+
+test('FIX01 F4: authenticated exports carry the saved revision and stop if it changes during rendering', async t => {
+  const store = openStore(':memory:');
+  const first = node(1, 'Fact'), task = node(3, 'Action');
+  const id = seed(store, { nodes: [first, task], edges: [edge(first.id, task.id)] });
+  const server = makeServer(store).listen(0, '127.0.0.1');
+  t.after(async () => { await new Promise(resolve => server.close(resolve)); store.close(); });
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}/api/`;
+  const actor = await (await fetch(url + 'session', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: 'QA' }) })).json();
+  const download = ext => fetch(url + `pdca/${id}/export/${ext}`, { headers: { Authorization: 'Bearer ' + actor.token } });
+  for (const [ext, mime] of [['json', 'application/json; charset=utf-8'], ['pdf', 'application/pdf'],
+    ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']]) {
+    const response = await download(ext);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), mime);
+    assert.equal(response.headers.get('content-disposition'), `attachment; filename="PDCA-${id}.${ext}"`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (ext === 'json') assert.deepEqual(JSON.parse(bytes).pdca, { id, title: 'ผังสมมติ', revision: 1 });
+    else assert.ok(bytes.length > 100);
+  }
+  const render = exportFormats.json[1];
+  exportFormats.json[1] = data => {
+    store.setVisibility(id, task.id, 1, false, actor);
+    return render(data);
+  };
+  t.after(() => { exportFormats.json[1] = render; });
+  const changed = await download('json');
+  assert.equal(changed.status, 409);
+  assert.equal(changed.headers.has('content-disposition'), false);
+  assert.match((await changed.json()).error, /ผังเปลี่ยน/);
+});
+
+test('FIX01 F4: the idle Host purges expired Trash on its minute tick and cancels the timer on close', async t => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let time = 0;
+  const store = openStore(':memory:', { now: () => time });
+  t.after(store.close);
+  const id = seed(store, { nodes: [node(1, 'Fact')], edges: [] });
+  store.setVisibility(id, id, 1, false, { id: randomUUID(), displayName: 'QA' });
+  const purge = t.mock.method(store, 'purge');
+  const server = makeServer(store).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    time = 7 * day;
+    t.mock.timers.tick(59_999);
+    assert.equal(store.trash().length, 1);
+    t.mock.timers.tick(1);
+    assert.equal(store.trash().length, 0);
+    assert.equal(purge.mock.callCount(), 1);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+  t.mock.timers.tick(120_000);
+  assert.equal(purge.mock.callCount(), 1);
 });
 
 test('HTTP: stale Node writes are fenced on Trash, and Audit requires independent authorization', async t => {

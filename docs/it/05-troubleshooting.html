@@ -62,7 +62,8 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><td><code>backup-failed</code> (สาเหตุอื่น)</td><td>ไฟล์ถูกล็อก, สิทธิ์ หรือดิสก์มีปัญหา</td><td>เก็บ <code>reason</code> แล้วติดต่อ Engineering ถ้าเกิดซ้ำ</td></tr>
 <tr><td><code>backup-mirror-failed</code> + <code>Backup mirror folder not found</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>Drive ถูกถอด, Share ล่ม หรือ Folder ปลายทางไม่มี</td><td>ต่อ Drive/Share กลับ ระบบคัดลอกชุดที่ค้างให้เอง</td></tr>
 <tr><td><code>backup-mirror-failed</code> + <code>EPERM</code>/<code>EACCES</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>User ที่รัน START.cmd ไม่มีสิทธิ์เขียนปลายทาง</td><td>ให้สิทธิ์เขียนที่ปลายทาง</td></tr>
-<tr><td><code>Mirrored snapshot checksum does not match</code> <span class="tag next">RC2 ขึ้นไป</span></td><td>คัดลอกแล้วไฟล์ไม่ตรง (ดิสก์/เครือข่ายมีปัญหา)</td><td>ตรวจปลายทาง ระบบลองใหม่ใน 5 นาที</td></tr>
+<tr><td><code>Mirrored snapshot checksum does not match</code> <span class="tag next">RC2 ขึ้นไป</span> หรือ <code>INVALID MANIFEST</code></td><td>พบชุดสำรองไม่ตรงกับข้อมูลอ้างอิง</td><td>จด ID แยกหลักฐาน ตรวจไฟล์ทั้งสองฝั่งตาม A3 แจ้ง IT ห้ามทับชุดเดิมหรือถือว่าการลองใหม่จะซ่อมไฟล์ที่เสียแล้ว</td></tr>
+<tr><td><code>backup-retention-failed</code></td><td>ลบชุดเก่าไม่ได้</td><td>ตรวจสิทธิ์ ไฟล์ที่ถูกล็อก และพื้นที่ทันที RC2 อาจสร้าง Snapshot ซ้ำทุก 5 นาที</td></tr>
 </table>
 
 <h2>4. Recovery (RECOVERY.cmd)</h2>
@@ -71,8 +72,9 @@ nav{font-size:.92em;margin-bottom:12px}nav a{margin-right:10px}
 <tr><td><code>IT authorization required</code> / <code>Restore permission required</code></td><td>Key ผิด หรือใช้ Phil key กับขั้นที่ต้องใช้ IT key</td><td>ใช้ <code>PDCA_IT_KEY</code></td></tr>
 <tr><td><code>Snapshot checksum does not match</code></td><td>Backup ชุดนั้นเสียหาย</td><td>เลือก Snapshot อื่น</td></tr>
 <tr><td><code>Restore is still held</code></td><td>Restore ยังไม่สำเร็จ หรือล้มเหลว</td><td>ดู <code>restore.json</code> ใน Stage และ Restore ใหม่</td></tr>
-<tr><td><code>Audit has advanced; reconcile again before preparing</code></td><td>มีการแก้ไขหลัง Restore</td><td>ทำ Restore ใหม่ (ควรปิดระบบก่อน)</td></tr>
-<tr><td><code>Candidate differs from live data … use explicit ACTIVATE-RECOVERY …</code></td><td>ข้อมูลจริงมีการเขียนใหม่หลัง Candidate หรืออ่านไม่ได้</td><td>ถ้าต้องการเก็บข้อมูลใหม่ ให้ Restore ใหม่ ใช้ ACTIVATE-RECOVERY เมื่อ IT อนุมัติ Recovery Point แล้วเท่านั้น</td></tr>
+<tr><td><code>Audit has advanced; reconcile again before preparing</code></td><td>จุดตัด Audit เปลี่ยนหลัง Restore</td><td>หยุดการเขียน ตรวจจุดกู้และทำ Restore ใหม่เพื่อทวนเหตุการณ์ลบ กู้จาก Trash หรือลบถาวร</td></tr>
+<tr><td><code>Candidate differs from live data … use explicit ACTIVATE-RECOVERY …</code></td><td>ข้อมูลต่างกัน เช่น มีงานใหม่หลัง Snapshot หรือฐานปัจจุบันอ่านไม่ได้</td><td>หยุด เก็บฐานเดิมและแจ้ง IT การ Restore ชุดเดิมซ้ำจะไม่เติมงานทั่วไปที่เขียนเพิ่ม ถ้าฐานเดิมสมบูรณ์ให้รักษางานใหม่และสำรองใหม่ ใช้ ACTIVATE-RECOVERY เมื่อ IT ยอมรับความสูญเสียและอนุมัติจุดกู้เฉพาะกรณีเท่านั้น</td></tr>
+<tr><td>Audit หาย จุดตัดไม่ตรง หรือ <code>witness mismatch</code></td><td>ยืนยันคู่ฐานข้อมูลไม่ได้</td><td>หยุด เก็บหลักฐานและแจ้ง IT/Engineering ห้ามแก้ Pointer, ADOPT ซ้ำ หรือใช้ Workspace จาก Mirror เดี่ยว ๆ</td></tr>
 <tr><td><code>No previous database to roll back to</code></td><td>ยังไม่เคย ACTIVATE</td><td>ไม่ต้อง ROLLBACK</td></tr>
 <tr><td>ROLLBACK ถูกปฏิเสธเพราะมีการแก้ไขหลัง ACTIVATE</td><td>ป้องกันงานใหม่หาย</td><td>ห้ามบังคับ ติดต่อ Engineering</td></tr>
 <tr><td><code>Active DB pointer exists: ADOPT refused</code></td><td>ระบบ ADOPT แล้ว</td><td>ปกติ ห้าม ADOPT ซ้ำ</td></tr>

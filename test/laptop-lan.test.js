@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-test('LAN-01 laptop proxy template mandates HTTPS client certificate authorization', () => {
+test('LAN-01 historical static check: laptop proxy template mandates HTTPS client certificate authorization', () => {
   const s = read('tools/lan/Caddyfile.laptop.template');
   assert.match(s, /https:\/\/__PDCA_FQDN__:443/);
   assert.match(s, /client_auth\s*\{/);
@@ -13,7 +13,7 @@ test('LAN-01 laptop proxy template mandates HTTPS client certificate authorizati
   assert.match(s, /auto_https off/);
   assert.doesNotMatch(s, /^\s*basic_auth/m);
 });
-test('LAN-02 proxy preserves PDCA Bearer sessions, strips privileged header and overwrites ingress', () => {
+test('LAN-02 historical static check: proxy template preserves Bearer, strips privileged header and overwrites ingress', () => {
   const s = read('tools/lan/Caddyfile.laptop.template');
   assert.match(s, /header_up Host \{host\}/);
   assert.match(s, /header_up -X-Pdca-Operator-Key/);
@@ -21,14 +21,14 @@ test('LAN-02 proxy preserves PDCA Bearer sessions, strips privileged header and 
   assert.doesNotMatch(s, /header_up -Authorization/);
   assert.match(s, /reverse_proxy 127\.0\.0\.1:__PDCA_PORT__/);
 });
-test('LAN-03 Windows scripts do not rewrite firewall, bind backend externally, or disable TLS', () => {
+test('LAN-03 historical static check: Windows proxy scripts omit firewall commands and TLS bypass', () => {
   for (const p of ['tools/lan/verify-laptop.ps1','tools/lan/start-proxy.ps1','tools/lan/verify-client.ps1']) {
     const s = read(p);
     assert.doesNotMatch(s, /New-NetFirewallRule|Set-NetFirewallRule|netsh\s+advfirewall|SkipCertificateCheck/);
     assert.match(s, /STOP:|Stop-Check|throw/);
   }
 });
-test('LAN-04 acceptance documentation keeps IT approval and Factory verification separate', () => {
+test('LAN-04 historical static check: proxy documentation separates IT approval and Factory verification', () => {
   const s = read('deployment/LAPTOP_HOST_LAN_TEST.md');
   assert.match(s, /NO-GO/);
   assert.match(s, /V-01/);

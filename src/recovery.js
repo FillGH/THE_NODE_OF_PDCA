@@ -1,21 +1,22 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants, createReadStream, existsSync, realpathSync } from 'node:fs';
-import { copyFile, mkdir, open, readFile, readdir, rename, rm, stat, statfs, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, open, readFile, readdir, realpath, rename, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
-import { auditSuffix, enrollLegacyPreviewWitness, resealWitness, stagedApplicationId, workspacePoint } from './audit.js';
+import { auditSuffix, enrollLegacyPreviewWitness, resealWitness, stagedApplicationId, transaction, workspacePoint } from './audit.js';
 import { imageType, normalizeWorkspace, reconcileWorkspace, trashLifetime } from './store.js';
 
 const hour = 3_600_000;
 const retention = 30 * 24 * hour;
-const snapshotId = /^(\d{13})-[a-f0-9-]{36}$/;
+const snapshotId = /^(\d{13})-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+export const isSnapshotId = id => typeof id === 'string' && snapshotId.test(id);
 const databaseName = 'workspace.sqlite';
 const digest = value => createHash('sha256').update(value).digest('hex');
 
-async function hashFile(file) {
+async function hashFile(file, signal) {
   const hash = createHash('sha256');
-  for await (const chunk of createReadStream(file)) hash.update(chunk);
+  for await (const chunk of createReadStream(file, { signal })) hash.update(chunk);
   return hash.digest('hex');
 }
 
@@ -83,17 +84,38 @@ export function inspectWorkspace(db) {
 
 export function inspectWorkspaceFile(file, { busyTimeoutMs = 0 } = {}) {
   const db = new DatabaseSync(file, { readOnly: true, timeout: busyTimeoutMs });
-  try { return inspectWorkspace(db); } finally { db.close(); }
+  try { return transaction(db, () => inspectWorkspace(db), 'BEGIN'); } finally { db.close(); }
+}
+
+export async function snapshotManifest(folder, id) {
+  check((await lstat(folder)).isDirectory(), 'Expected a snapshot directory');
+  const file = join(folder, 'snapshot.json');
+  check((await lstat(file)).isFile(), 'Expected a snapshot manifest file');
+  const text = await readFile(file, 'utf8');
+  let manifest;
+  try { manifest = JSON.parse(text); } catch { throw new Error('Invalid snapshot manifest JSON'); }
+  check(isSnapshotId(id) && manifest?.id === id && manifest.capturedAt === Number(snapshotId.exec(id)[1]),
+    'Snapshot identity does not match manifest');
+  check(manifest.version === 1 && typeof manifest.sha256 === 'string' && /^[a-f0-9]{64}$/.test(manifest.sha256),
+    'Invalid snapshot manifest version or SHA-256');
+  check(typeof manifest.cut?.ledger === 'string' && /^[a-f0-9-]{36}$/.test(manifest.cut.ledger) &&
+    Number.isSafeInteger(manifest.cut.seq) && manifest.cut.seq >= 0 &&
+    typeof manifest.cut.head === 'string' && /^[a-f0-9]{64}$/.test(manifest.cut.head), 'Invalid snapshot manifest cutoff');
+  return manifest;
+}
+
+function checkSnapshotCut(db, manifest) {
+  check(db.prepare('PRAGMA application_id').get().application_id === stagedApplicationId, 'Snapshot is not marked as isolated');
+  const cut = workspacePoint(db);
+  check(cut && ['ledger', 'seq', 'head'].every(key => cut[key] === manifest.cut?.[key]), 'Snapshot cutoff does not match manifest');
 }
 
 async function readSnapshot(file, manifest) {
   check(manifest.version === 1 && await hashFile(file) === manifest.sha256, 'Snapshot checksum does not match');
   const db = new DatabaseSync(file, { readOnly: true });
   try {
-    check(db.prepare('PRAGMA application_id').get().application_id === stagedApplicationId, 'Snapshot is not marked as isolated');
-    const inventory = inspectWorkspace(db);
-    check(['ledger', 'seq', 'head'].every(key => inventory.cut[key] === manifest.cut?.[key]), 'Snapshot cutoff does not match manifest');
-    return inventory;
+    checkSnapshotCut(db, manifest);
+    return inspectWorkspace(db);
   } finally {
     db.close();
   }
@@ -154,7 +176,7 @@ function survivingPoint(file) {
 
 export async function restoreSnapshot({ id, root, recoveryRoot, file: liveFile, auditFile, role, now = Date.now }) {
   check(['IT', 'Phil'].includes(role), 'Restore permission required');
-  check(typeof id === 'string' && snapshotId.test(id), 'Invalid snapshot ID');
+  check(isSnapshotId(id), 'Invalid snapshot ID');
   const startedAt = now();
   await mkdir(recoveryRoot, { recursive: true });
   const stageId = randomUUID();
@@ -167,8 +189,8 @@ export async function restoreSnapshot({ id, root, recoveryRoot, file: liveFile, 
   try {
     const source = join(root, id);
     const file = join(stage, databaseName);
-    const manifest = JSON.parse(await readFile(join(source, 'snapshot.json'), 'utf8'));
-    check(manifest.id === id && manifest.capturedAt === Number(snapshotId.exec(id)[1]), 'Snapshot identity does not match manifest');
+    const manifest = await snapshotManifest(source, id);
+    check((await lstat(join(source, databaseName))).isFile(), 'Expected a snapshot database file');
     await copyFile(join(source, databaseName), file);
     const before = await readSnapshot(file, manifest);
     const witness = survivingPoint(liveFile);
@@ -265,52 +287,92 @@ function within(parent, child) {
 }
 // The mirror must not alias the Data, Backup or Restore tree in either direction (DOC-01 review finding 1).
 export function assertMirrorOutside(mirror, guarded) {
-  const target = canonicalPath(mirror);
+  return checkMirrorTarget(canonicalPath(mirror), guarded);
+}
+function checkMirrorTarget(target, guarded) {
   for (const root of guarded.filter(Boolean).map(canonicalPath)) {
     check(!within(root, target) && !within(target, root), 'PDCA_BACKUP_MIRROR_DIR must be outside the Data, Backup and Restore folders');
   }
   return target;
 }
 
+export async function snapshotIds(root, time) {
+  // Include malformed entries occupying an ID so verification reports them.
+  const ids = (await readdir(root)).filter(isSnapshotId).sort().reverse();
+  return { latest: ids[0] ?? null, retained: ids.filter(id => Number(snapshotId.exec(id)[1]) > time - retention) };
+}
+
+// Compare existing copies as well as newly staged copies. Never open a SQLite
+// connection on a network share; the local snapshot is the reference.
+async function verifyLocal(root, id, signal) {
+  const source = join(root, id);
+  const manifest = await snapshotManifest(source, id);
+  const file = join(source, databaseName);
+  check((await lstat(file)).isFile() && await hashFile(file, signal) === manifest.sha256, 'Local snapshot checksum does not match');
+  const db = new DatabaseSync(file, { readOnly: true });
+  try { checkSnapshotCut(db, manifest); } finally { db.close(); }
+  return manifest;
+}
+
+async function verifyCopy(folder, manifest, signal) {
+  const copy = await snapshotManifest(folder, manifest.id);
+  check(copy.sha256 === manifest.sha256 && ['ledger', 'seq', 'head'].every(key => copy.cut?.[key] === manifest.cut[key]),
+    'Mirrored snapshot manifest does not match');
+  const file = join(folder, databaseName);
+  check((await lstat(file)).isFile() && await hashFile(file, signal) === manifest.sha256, 'Mirrored snapshot checksum does not match');
+}
+
+export async function verifyMirrorEntry(root, mirror, id, signal) {
+  await verifyCopy(join(mirror, id), await verifyLocal(root, id, signal), signal);
+}
+
 // Off-machine copy of verified snapshots (DOC-01). The mirror root must already exist so an
 // unplugged drive or missing share fails visibly instead of writing somewhere unexpected.
-// Only snapshot-ID-named entries are ever created, replaced or pruned at the mirror.
-export async function mirrorSnapshots({ root, mirror, guarded = [], now = Date.now }) {
+export async function mirrorSnapshots({ root, mirror, guarded = [], now = Date.now, signal }) {
   check(typeof mirror === 'string' && mirror, 'Backup mirror is not configured');
   const info = await stat(mirror).catch(() => null);
   check(info?.isDirectory(), 'Backup mirror folder not found or not a folder: ' + mirror);
   // Re-check after the folder exists: a junction created later must not redirect writes into Data.
-  assertMirrorOutside(mirror, [root, ...guarded]);
-  const cutoff = now() - retention;
-  const present = new Set((await readdir(mirror, { withFileTypes: true }))
-    .filter(entry => entry.isDirectory() && snapshotId.test(entry.name)).map(entry => entry.name));
-  const local = (await readdir(root, { withFileTypes: true }))
-    .filter(entry => entry.isDirectory() && snapshotId.test(entry.name) && Number(snapshotId.exec(entry.name)[1]) > cutoff)
-    .map(entry => entry.name).sort().reverse();
-  const copied = [];
-  for (const id of local) {
-    if (present.has(id)) continue;
-    let manifest;
-    try { manifest = JSON.parse(await readFile(join(root, id, 'snapshot.json'), 'utf8')); } catch { continue; }
-    if (manifest?.id !== id || !/^[a-f0-9]{64}$/.test(manifest.sha256 || '')) continue;
-    const pending = join(mirror, '.pending-' + id);
-    await rm(pending, { recursive: true, force: true });
-    await mkdir(pending);
+  const target = checkMirrorTarget(await realpath(mirror), [root, ...guarded]);
+  const time = now();
+  const present = new Set((await snapshotIds(target, time)).retained);
+  const { retained: local } = await snapshotIds(root, time);
+  const copied = [], failures = [];
+  // Copy missing snapshots newest first, before checking older existing copies.
+  const ordered = [...local.filter(id => !present.has(id)), ...local.filter(id => present.has(id))];
+  for (const id of ordered) {
+    signal?.throwIfAborted();
     try {
-      await copyFile(join(root, id, databaseName), join(pending, databaseName));
-      check(await hashFile(join(pending, databaseName)) === manifest.sha256, 'Mirrored snapshot checksum does not match: ' + id);
-      await copyFile(join(root, id, 'snapshot.json'), join(pending, 'snapshot.json'));
-      await rename(pending, join(mirror, id));
+      if (present.has(id)) {
+        present.delete(id);
+        await verifyMirrorEntry(root, target, id, signal);
+        continue;
+      }
+      const manifest = await verifyLocal(root, id, signal);
+      const pending = join(target, '.pending-' + id);
+      await rm(pending, { recursive: true, force: true });
+      await mkdir(pending);
+      try {
+        for (const name of [databaseName, 'snapshot.json']) {
+          await copyFile(join(root, id, name), join(pending, name), constants.COPYFILE_EXCL);
+        }
+        await verifyCopy(pending, manifest, signal);
+        await rename(pending, join(target, id));
+        copied.push(id);
+      } catch (error) {
+        await rm(pending, { recursive: true, force: true }).catch(() => {});
+        throw error;
+      }
     } catch (error) {
-      await rm(pending, { recursive: true, force: true }).catch(() => {});
-      throw error;
+      failures.push(id + ': ' + error.message);
     }
-    copied.push(id);
   }
-  await prune(mirror, now());
-  const latest = (await readdir(mirror, { withFileTypes: true }))
-    .filter(entry => entry.isDirectory() && snapshotId.test(entry.name)).map(entry => entry.name).sort().at(-1) || null;
-  return { mirror, copied, latest };
+  signal?.throwIfAborted();
+  await prune(target, now());
+  for (const id of present) failures.push(id + ': No matching local snapshot');
+  check(!failures.length, `Backup mirror failed for ${failures.length} snapshot(s): ${failures.slice(0, 5).join('; ')}`);
+  check(local.length, 'No retained local snapshot to verify');
+  return { mirror, copied, latest: local[0] };
 }
 
 // Integrity checks, image hashing and VACUUM can be expensive on a full Host.
@@ -338,6 +400,8 @@ export function startBackups({ file, auditFile, root, notify, lowSpaceBytes = 10
   const interval = 2 * hour;
   const retry = 5 * 60_000;
   let timer, active, stopped = false, mirrorTimer, mirrorActive = null, mirrorAgain = false;
+  let retentionTimer, pruning;
+  const mirrorStop = new AbortController();
   const emit = (event, detail = {}) => notify({ event, at: now(), ...detail });
 
   // Mirror runs off the local backup path, one at a time (DOC-01 review findings 2 and 3).
@@ -348,7 +412,7 @@ export function startBackups({ file, auditFile, root, notify, lowSpaceBytes = 10
       clearTimer(mirrorTimer);
       mirrorTimer = undefined;
       try {
-        const result = await mirrorCopy({ root, mirror, guarded, now });
+        const result = await mirrorCopy({ root, mirror, guarded, now, signal: mirrorStop.signal });
         emit('backup-mirror-verified', result);
       } catch (error) {
         emit('backup-mirror-failed', { mirror, reason: error.message, retryInMs: retry });
@@ -361,6 +425,17 @@ export function startBackups({ file, auditFile, root, notify, lowSpaceBytes = 10
     if (mirrorActive) { mirrorAgain = true; return mirrorActive; }
     mirrorActive = syncMirror().finally(() => { mirrorActive = null; });
     return mirrorActive;
+  }
+
+  function cleanExpired() {
+    if (stopped || pruning) return pruning;
+    clearTimer(retentionTimer);
+    retentionTimer = undefined;
+    pruning = prune(root, now()).catch(error => {
+      emit('backup-retention-failed', { reason: error.message, retryInMs: retry });
+      if (!stopped) retentionTimer = setTimer(cleanExpired, retry);
+    }).finally(() => { pruning = undefined; });
+    return pruning;
   }
 
   async function run() {
@@ -380,26 +455,22 @@ export function startBackups({ file, auditFile, root, notify, lowSpaceBytes = 10
       emit('backup-failed', { reason: error.message, retryInMs: retry });
       delay = retry;
     }
-    try {
-      await prune(root, now());
-    } catch (error) {
-      emit('backup-retention-failed', { reason: error.message, retryInMs: retry });
-      delay = retry;
-    }
+    await cleanExpired();
     if (!stopped) timer = setTimer(launch, Math.max(0, started + delay - now()));
     if (mirror && !stopped) launchMirror();
   }
 
-  function launch() { active = run(); return active; }
+  function launch() { if (!stopped) active = run(); return active; }
   const first = launch();
   return { first, mirrored: () => mirrorActive || Promise.resolve(), async stop() {
-    stopped = true; clearTimer(timer); clearTimer(mirrorTimer);
-    await active;
+    stopped = true; clearTimer(timer); clearTimer(mirrorTimer); clearTimer(retentionTimer);
+    await Promise.all([active, pruning]);
     // A hung share must not block Host shutdown; a stale .pending copy is replaced on the next run.
     if (mirrorActive) {
       let wait;
       await Promise.race([mirrorActive, new Promise(done => { wait = setTimeout(done, mirrorStopWaitMs); })]);
       clearTimeout(wait);
+      mirrorStop.abort();
     }
   } };
 }

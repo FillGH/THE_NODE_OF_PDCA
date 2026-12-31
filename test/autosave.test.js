@@ -1,6 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ApiError, autosave } from '../web/autosave.js';
+import * as changes from '../web/changes.js';
+
+test('FIX01 F3: guard successive layout saves and batches of positions only from a known common revision', () => {
+  const positions = ['a', 'b'].map(id => ({ kind: 'position', id }));
+  const layout = [{ kind: 'layout' }];
+  let known = 7;
+  assert.equal(changes.guardedRevision(positions.slice(1), known), null);
+  assert.equal(changes.guardedRevision(positions, known), 7);
+  assert.equal(changes.guardedRevision([{ kind: 'content' }], known, true), 7);
+  known = changes.acknowledgedRevision(known, { previousRevision: 7, revision: 8 });
+  assert.equal(changes.guardedRevision(layout, known), 8);
+  known = changes.acknowledgedRevision(known, { previousRevision: 8, revision: 9 });
+  assert.equal(changes.guardedRevision(positions, known), 9);
+  // A peer wrote r10; even a no-op reply at r10 cannot certify that we saw it.
+  for (const reply of [{ previousRevision: 10, revision: 10 }, { previousRevision: 10, revision: 11 }, { revision: 10 }]) {
+    assert.equal(changes.acknowledgedRevision(known, reply), 9);
+  }
+});
 
 test('a late acknowledgement does not clear newer edits and ambiguous retries keep the original snapshot', async () => {
   const attempts = [];
