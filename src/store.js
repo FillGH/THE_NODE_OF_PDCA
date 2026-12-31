@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import {
-  categoryNames, documentLink, edgeColors, statuses, widthsDefault,
+  categoryNames, documentLink, edgeColors, isId, statuses, validDate, widthsDefault,
 } from '../web/model.js';
 import { applyGraphOps, graphSnapshot, guardedRevision, scope } from '../web/changes.js';
 import { actionRows, actionSummary as summarizeActions, bangkokDate, summarizeRows } from '../web/action-metrics.js';
@@ -18,7 +18,6 @@ function requireValue(condition, message) {
   if (!condition) throw new RequestError(400, message);
 }
 
-const isId = value => typeof value === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(value);
 const isText = value => typeof value === 'string';
 const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -102,18 +101,11 @@ function requiredText(value, label) {
   return value.trim();
 }
 
-function isDate(value) {
-  if (value === '') return true;
-  if (!isText(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
-  const date = new Date(value + 'T00:00:00Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
 function normalizeNode(node) {
   requireValue(node && isId(node.id), 'รหัส Node ไม่ถูกต้อง');
   const { id, cat, title, sideNote, pic, due, status, snapY, freeX, freeY, freeW, freeH, images, documents, sizeLocked } = node;
   requireValue(Number.isInteger(cat) && categoryNames[cat], 'ประเภท Node ไม่ถูกต้อง');
-  requireValue([title, sideNote, pic].every(isText) && isDate(due) && statuses.includes(status), 'ข้อมูล Node ไม่ถูกต้อง');
+  requireValue([title, sideNote, pic].every(isText) && (due === '' || validDate(due)) && statuses.includes(status), 'ข้อมูล Node ไม่ถูกต้อง');
   requireValue([freeX, freeY].every(value => value === null || inRange(value, 0, Number.MAX_SAFE_INTEGER)) &&
     inRange(snapY, 0, Number.MAX_SAFE_INTEGER) && inRange(freeW, 1, Number.MAX_SAFE_INTEGER) &&
     inRange(freeH, 1, Number.MAX_SAFE_INTEGER), 'ตำแหน่ง Node ไม่ถูกต้อง');

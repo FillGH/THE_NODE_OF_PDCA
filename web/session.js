@@ -5,7 +5,7 @@ export function browserSession({ onEnter, onExit, onLogin, onMessage }) {
   const channel = new BroadcastChannel('pdca-collaboration-v2');
   const tabId = uuidV4();
   let actor;
-  let nonce;
+  let nonce, joining;
   let epoch = 0;
 
   function send(type, fields = {}) {
@@ -14,13 +14,13 @@ export function browserSession({ onEnter, onExit, onLogin, onMessage }) {
   function exit(reason, broadcast = false) {
     if (broadcast && actor) send('end', { reason });
     epoch++;
-    nonce = undefined;
+    nonce = joining = undefined;
     actor = undefined;
     onExit(reason);
   }
   function enter(next) {
     epoch++;
-    nonce = undefined;
+    nonce = joining = undefined;
     actor = next;
     onEnter(next);
   }
@@ -53,6 +53,7 @@ export function browserSession({ onEnter, onExit, onLogin, onMessage }) {
     } else if (data.type === 'join' && nonce && data.ask === nonce && !actor) {
       const ask = nonce;
       nonce = undefined;
+      joining = data.actor?.id;
       const generation = epoch;
       try {
         const next = await api('/api/session', 'GET', undefined, { token: data.actor.token, timeout: 2500 });
@@ -61,8 +62,14 @@ export function browserSession({ onEnter, onExit, onLogin, onMessage }) {
           send('draft-request', { ask });
         }
       } catch (error) {
-        if (epoch === generation) onLogin(error.message);
+        if (epoch === generation) {
+          joining = undefined;
+          onLogin(error.message);
+        }
       }
+    } else if (data.type === 'end' && joining && data.session === joining) {
+      // The GET may have completed on the Host before the other tab ended.
+      exit(data.reason || 'จบ Session แล้ว');
     } else if (actor && data.session === actor.id) {
       if (data.type === 'end') exit(data.reason || 'จบ Session แล้ว');
       else onMessage(data);

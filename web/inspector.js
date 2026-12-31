@@ -31,9 +31,9 @@ export function inspectorFields(node, cats, overdue) {
     <div class="field"><label for="nodeImage">รูปหลักฐาน</label>
       <input type="file" id="nodeImage" accept="image/png,image/jpeg,image/gif,image/webp">
       <div class="attachment-list">${node.images.map(image => `<div class="attachment-row">
-        <button type="button" class="btn attachment-name" data-preview-image="${image.id}" disabled>
+        <button type="button" class="btn attachment-name" data-preview-image="${html(image.id)}" disabled>
           ${html(image.name)}<span role="status"></span></button>
-        <button type="button" class="btn" data-remove-image="${image.id}" aria-label="เอารูป ${html(image.name)} ออก">×</button>
+        <button type="button" class="btn" data-remove-image="${html(image.id)}" aria-label="เอารูป ${html(image.name)} ออก">×</button>
       </div>`).join('')}</div></div>
     <div class="field"><label for="documentUrl">ลิงก์เอกสาร</label>
       <div class="attachment-row"><input id="documentUrl" placeholder="https://… หรือพาธ LAN">
@@ -47,7 +47,7 @@ export function inspectorFields(node, cats, overdue) {
       }).join('')}</div></div>
     <p class="field-error" id="attachmentError" role="status"></p>
     <hr class="drawer-sep">
-    <div class="inline-kv"><label>Record ID</label><span class="record-id">${node.id}</span></div>`;
+    <div class="inline-kv"><label>Record ID</label><span class="record-id">${html(node.id)}</span></div>`;
 }
 
 // The viewer is display-only: no workspace, camera, edit lease or storage mutations.

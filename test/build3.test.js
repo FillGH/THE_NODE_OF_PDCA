@@ -141,15 +141,22 @@ test('FIX01 F4: JSON histories exclude fictitious Action events and keep the edi
   assert.equal(store.history(id).some(e => e.subject === fact.id && e.kind.startsWith('action-')), false);
   const retained = store.load(id).nodes[1];
   assert.deepEqual([retained.pic, retained.status, retained.due], ['hidden', 'Completed', '2026-12-20']);
-  // A former Action keeps its number and its genuine history. Editing only
-  // hidden fields while it remains a Fact cannot add new Action events.
+  // A former Action keeps its number, hidden fields and genuine history.
   store.apply(id, { saveId: randomUUID(), uploads: [], ops: [
-    { kind: 'content', id: action.id, base: 2, value: { ...value, status: 'Blocked', due: '' } },
+    { kind: 'content', id: action.id, base: 2, value: { ...value, pic: '', status: 'Blocked', due: '' } },
   ] }, actor, () => {});
   const later = exportData(store, id, now);
   assert.deepEqual(later.history.actionStatusChanges, history.actionStatusChanges);
   assert.deepEqual(later.history.actionDueDateChanges, history.actionDueDateChanges);
-  assert.equal(store.load(id).nodes[1].actionNumber, retained.actionNumber);
+  assert.deepEqual(store.load(id).nodes[1], retained);
+  assert.equal(store.revision(id), 2);
+  store.apply(id, { saveId: randomUUID(), uploads: [], ops: [
+    { kind: 'content', id: action.id, base: 2, value: { ...value, cat: 2, title: 'Hypothesis', pic: '', due: '' } },
+  ] }, actor, () => {});
+  assert.deepEqual(store.load(id).nodes[1], { ...retained, cat: 2, title: 'Hypothesis' });
+  const back = store.history(id).find(row => row.kind === 'node-category' && row.before === 'Action');
+  store.apply(id, { saveId: randomUUID(), uploads: [], ops: [store.restoreOperation(id, back.seq, 3)] }, actor, () => {});
+  assert.deepEqual(store.load(id).nodes[1], { ...retained, cat: 3, title: 'Hypothesis' });
 });
 
 test('FIX01 F4: Trash reports retained edges and the number actually visible after restore', t => {

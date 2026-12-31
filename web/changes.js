@@ -5,6 +5,8 @@ const fields = {
   position: ['snapY', 'freeX', 'freeY', 'freeW', 'freeH', 'sizeLocked'],
   edge: ['label', 'color'],
 };
+const actionFields = ['pic', 'due', 'status'];
+const commonContent = fields.content.filter(key => !actionFields.includes(key));
 const pick = (object, keys) => Object.fromEntries(keys.map(key => [key, object[key]]));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const byId = items => new Map(items.map(item => [item.id, item]));
@@ -51,7 +53,7 @@ export function diffGraph(before, after) {
     const old = oldNodes.get(node.id);
     if (!old) ops.push({ kind: 'node-add', id: node.id, value: node });
     else {
-      compare('content', node.id, old, node, fields.content);
+      compare('content', node.id, old, node, old.cat === 3 || node.cat === 3 ? fields.content : commonContent);
       compare('position', node.id, old, node, fields.position);
     }
   }
@@ -91,6 +93,13 @@ export function applyGraphOps(graph, ops) {
         const node = get(nodes);
         if (!node) throw new Error('ไม่พบ Node');
         const changes = pick(value, fields[kind]);
+        // A non-Action edit has no authority over hidden fields. Preserve them
+        // even for old clients that send the full Node and during draft review.
+        if (kind === 'content' && changes.cat !== 3) {
+          for (const field of actionFields) {
+            if (node.cat !== 3 || changes[field] === undefined) delete changes[field];
+          }
+        }
         if (kind === 'position') {
           if (changes.sizeLocked === undefined) delete changes.sizeLocked;
           if (node.sizeLocked && changes.sizeLocked !== false) {

@@ -1,26 +1,28 @@
 import { uuidV4 } from './uuid.js';
 import { installRecords } from './build3.js';
 // Canvas interactions adapted from the accepted DESIGN v0.10 (684bc50).
-import { edgeColors, documentLink, widthsDefault } from './model.js';
+import { categoryNames, edgeColors, documentLink, statuses, widthsDefault } from './model.js';
 import { installWorkspaces, defaultCamera, escapeHTML, imageUrl } from './workspaces.js';
 import { inspectorFields, previewFigure, installFigureViewer } from './inspector.js';
 import { confirmAction } from './dialogs.js';
 
 const $=id=>document.getElementById(id);
-const cats=[
-{kind:'Problem',label:'Problem',c:'#dd3351',light:'#faedf1',dark:'#402535'},
-{kind:'Fact',label:'Fact',c:'#237fcb',light:'#eaf2ff',dark:'#1f344e'},
-{kind:'Assumption / Hypothesis',label:'Hypothesis',c:'#9344c9',light:'#f4edfe',dark:'#352543'},
-{kind:'Action',label:'Action',c:'#de960e',light:'#fff5e8',dark:'#493624'},
-{kind:'Status & Result',label:'Status & Result',c:'#1da268',light:'#eaf9f1',dark:'#1c3e34'},
-{kind:'Measures to be implemented',label:'Measures',c:'#149aa8',light:'#e8f8fb',dark:'#1e424a'},
-{kind:'Link to document',label:'Document',c:'#7e91aa',light:'#eef3fb',dark:'#28364b'}];
-const statusStyles={
-'Not Started':{color:'#547399',bg:'#edf4fc',dark:'#27405c',title:'Not Started'},
-'In Progress':{color:'#bd811b',bg:'#fff1d4',dark:'#573e20',title:'In Progress'},
-'Completed':{color:'#23925b',bg:'#e4f7ec',dark:'#214a37',title:'Completed'},
-'Blocked':{color:'#707988',bg:'#eef1f4',dark:'#343f4f',title:'Blocked'},
-'Canceled':{color:'#c43e53',bg:'#fff0f0',dark:'#522932',title:'Canceled'}};
+const cats = [
+  { c: '#dd3351', light: '#faedf1', dark: '#402535' },
+  { c: '#237fcb', light: '#eaf2ff', dark: '#1f344e' },
+  { label: 'Hypothesis', c: '#9344c9', light: '#f4edfe', dark: '#352543' },
+  { c: '#de960e', light: '#fff5e8', dark: '#493624' },
+  { c: '#1da268', light: '#eaf9f1', dark: '#1c3e34' },
+  { label: 'Measures', c: '#149aa8', light: '#e8f8fb', dark: '#1e424a' },
+  { label: 'Document', c: '#7e91aa', light: '#eef3fb', dark: '#28364b' },
+].map((style, i) => ({ kind: categoryNames[i], label: categoryNames[i], ...style }));
+const statusStyles = [
+  { color: '#547399', bg: '#edf4fc', dark: '#27405c' },
+  { color: '#bd811b', bg: '#fff1d4', dark: '#573e20' },
+  { color: '#23925b', bg: '#e4f7ec', dark: '#214a37' },
+  { color: '#707988', bg: '#eef1f4', dark: '#343f4f' },
+  { color: '#c43e53', bg: '#fff0f0', dark: '#522932' },
+];
 const gap = 18, collapsedWidth = 40;
 let current = null, selected = null, drawerOpen = false;
 let font = 1, fontMeasureVersion = 0, drag = null, edgeDrag = null, tooltipTimer = 0;
@@ -400,7 +402,7 @@ function inspectorLinks(node) {
       const outgoing = edge.from === node.id;
       const peer = find(outgoing ? edge.to : edge.from);
       return `<div class="attachment-row">
-        <button type="button" class="btn attachment-name" data-trace-node="${peer.id}">
+        <button type="button" class="btn attachment-name" data-trace-node="${escapeHTML(peer.id)}">
           ${outgoing ? '→ ส่งไปยัง' : '← รับจาก'} ${escapeHTML(peer.title)}
         </button>
         <button type="button" class="btn" data-edit-edge="${index}" aria-label="แก้เส้นเชื่อม">⋯</button>
@@ -408,7 +410,7 @@ function inspectorLinks(node) {
     }).join('')}</div>` + (targets.length ? `<div class="field">
       <label for="inspectorTarget">เชื่อมจาก Node นี้ไปยัง</label>
       <select id="inspectorTarget">${targets.map(target =>
-        `<option value="${target.id}">${escapeHTML(target.title || 'Node ไม่มีชื่อ')} · ${target.id.slice(0, 8)}</option>`).join('')}</select>
+        `<option value="${escapeHTML(target.id)}">${escapeHTML(target.title || 'Node ไม่มีชื่อ')} · ${escapeHTML(target.id.slice(0, 8))}</option>`).join('')}</select>
       <button type="button" class="btn" data-add-edge>เพิ่มเส้นเชื่อม</button>
     </div>` : '');
 }
@@ -584,7 +586,7 @@ function renderCards() {
     shown++;
     const box = position(node);
     const category = cats[node.cat];
-    const status = statusStyles[node.status];
+    const status = statusStyles[statuses.indexOf(node.status)];
     const action = node.cat === 3;
     const tint = action ? status.color : category.c;
     const title = node.title || 'Node ไม่มีชื่อ';
@@ -603,11 +605,11 @@ function renderCards() {
       --cardbg:${action ? (isDark() ? status.dark + 'd9' : status.bg + 'ed') : 'var(--card)'};`;
     const actionHeader = action ? `<div class="action-head">
       <div class="action-state">
-        <span class="status" title="${node.status}"><span class="dot"></span><span>${node.status}</span></span>
+        <span class="status" title="${escapeHTML(node.status)}"><span class="dot"></span><span>${escapeHTML(node.status)}</span></span>
         ${overdue(node) ? '<span class="overdue">Overdue</span>' : ''}
       </div>
       <span class="action-pic" title="PIC: ${escapeHTML(node.pic || 'Not assigned')}">${escapeHTML(node.pic || '—')}</span>
-      <span class="action-ref">#${node.actionNumber ?? '…'}</span>
+      <span class="action-ref">#${escapeHTML(node.actionNumber ?? '…')}</span>
     </div>` : '';
     card.innerHTML = `${actionHeader}<div class="card-title">${escapeHTML(title)}</div>${cardFigure(node)}
       <span class="handle left" data-handle="left" title="Incoming link"></span>
@@ -673,8 +675,8 @@ function renderDrawer() {
   drawer.inert = !open;
   if (open) $('drawerContent').innerHTML =
     '<span id="nodeLockLabel" role="status" hidden></span>' +
-    '<div class="record-actions"><button class="btn" data-record-action="history" data-node="' + node.id +
-      '">History</button><button class="btn" data-record-action="trash" data-node="' + node.id +
+    '<div class="record-actions"><button class="btn" data-record-action="history" data-node="' + escapeHTML(node.id) +
+      '">History</button><button class="btn" data-record-action="trash" data-node="' + escapeHTML(node.id) +
       '">ย้าย Node เข้า Trash</button></div>' + inspectorFields(node, cats, overdue(node)) + inspectorLinks(node);
   if (open) updateImageButtons();
   updateAccess();
@@ -767,7 +769,7 @@ function updateNodeField(event) {
       return peer.snapY + snapHeight(peer, width) + 25;
     }));
     viewRevealCat = value;
-    session.markNode(node.id);
+    session.markNode(node.id, value === 3);
     // A layout undo from before the category change would reintroduce old lane positions.
     layoutUndo = null;
     renderAll();
@@ -1348,8 +1350,8 @@ function renderEdgeColors() {
 function cardFigure(node) {
   const image = node.images.find(item => session.imageAvailable(item.id));
   if (!image) return '';
-  return `<button type="button" class="node-figure" data-preview-image="${image.id}"
-    aria-label="ขยายรูป ${escapeHTML(image.name)}"><img src="${imageUrl(image.id)}" alt="${escapeHTML(image.name)}"></button>`;
+  return `<button type="button" class="node-figure" data-preview-image="${escapeHTML(image.id)}"
+    aria-label="ขยายรูป ${escapeHTML(image.name)}"><img src="${escapeHTML(imageUrl(image.id))}" alt="${escapeHTML(image.name)}"></button>`;
 }
 
 function openFigure(node, imageId) {
@@ -2078,9 +2080,13 @@ document.addEventListener('keydown', event => {
 });
 
 document.documentElement.dataset.theme = 'light';
-const session = installWorkspaces({
+const supported = typeof BroadcastChannel === 'function' && typeof structuredClone === 'function' &&
+  typeof globalThis.AbortSignal?.timeout === 'function' && typeof globalThis.crypto?.getRandomValues === 'function' &&
+  typeof $('identityDialog').showModal === 'function' && 'inert' in HTMLElement.prototype;
+const session = supported && installWorkspaces({
   onOpen: openWorkspace, onHome: openWorkspaces, onSync: redraw => { syncWorkspace(redraw); records.refresh(); }, onImagesSaved: refreshImages,
   canvasBusy: () => !!(drag || edgeDrag || resizeLane || $('edgeDialog').open),
 });
-const records = installRecords(session, cur, selectNode);
-setInterval(() => { refreshOverdue(); records.refresh(); }, 1000);
+const records = supported && installRecords(session, cur, selectNode);
+if (supported) setInterval(() => { refreshOverdue(); records.refresh(); }, 1000);
+else $('browserWarning').hidden = false;

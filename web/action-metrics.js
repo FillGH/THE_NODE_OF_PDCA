@@ -1,4 +1,4 @@
-import { categoryNames, statuses } from './model.js';
+import { categoryNames, isId, statuses, validDate } from './model.js';
 
 const bangkok = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -9,19 +9,11 @@ export function bangkokDate(time = Date.now()) {
   return parts.year + '-' + parts.month + '-' + parts.day;
 }
 
-const nodeIdPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
-
-function validDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
-  const date = new Date(value + 'T00:00:00Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
 function validateWorkspace(workspace) {
   if (!workspace || !Array.isArray(workspace.nodes)) throw new Error('Invalid workspace nodes');
   const ids = new Set();
   for (const node of workspace.nodes) {
-    if (!node || typeof node.id !== 'string' || !nodeIdPattern.test(node.id)) throw new Error('Invalid node id');
+    if (!node || !isId(node.id)) throw new Error('Invalid node id');
     if (ids.has(node.id)) throw new Error('Duplicate node id');
     ids.add(node.id);
     if (!Number.isInteger(node.cat) || !categoryNames[node.cat]) throw new Error('Invalid node category: ' + node.id);

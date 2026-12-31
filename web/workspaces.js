@@ -20,13 +20,14 @@ export function escapeHTML(value) {
 export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canvasBusy }) {
   let current, lastId, committed, saver, baseline, initialRevision, forceGuard;
   let online = false, busy = false, checking = 0, searching = 0, searchTimer, attachmentPending;
-  let tab, locks = [], editing, blocked, review, layoutGuard = false;
+  let tab, locks = [], editing, blocked, review, localDraftId, layoutGuard = false;
   let graphAction, startingEdit, handoff, finishing, draining, reconciling;
   let stopping = false;
   let categories = [], categoryBusy = false;
   const categoryDialog = $('categoryDialog'), categoryFilter = $('workspaceCategory');
   const categoryPath = '/api/workspace-categories';
   const drafts = new Map();
+  const lastResolved = new Map();
   const versions = new Map();
   const uploads = new Map();
   const imageLoads = new Map();
@@ -122,16 +123,16 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
         $('workspaceSort').value);
       results.innerHTML = visible.map(record => `
         <article class="workspace-tile">
-        <button type="button" class="workspace-card" data-pdca="${record.id}" data-node="${record.nodeId || ''}">
+        <button type="button" class="workspace-card" data-pdca="${escapeHTML(record.id)}" data-node="${escapeHTML(record.nodeId)}">
           <span class="workspace-type">${record.nodeId ? escapeHTML(categoryNames[record.cat]) + ' · NODE' : 'PDCA'}</span>
           <strong>${escapeHTML(record.nodeId ? record.nodeTitle || 'Node ไม่มีชื่อ' : record.title)}</strong>
-          <span class="workspace-count">${record.nodeId ? escapeHTML(record.title) + ' · ' + record.nodeId :
-            record.nodeCount + ' Nodes · ' + record.edgeCount + ' เส้น'}</span>
+          <span class="workspace-count">${record.nodeId ? escapeHTML(record.title) + ' · ' + escapeHTML(record.nodeId) :
+            escapeHTML(record.nodeCount) + ' Nodes · ' + escapeHTML(record.edgeCount) + ' เส้น'}</span>
           ${record.nodeId ? '' : metricMarkup(record.actionSummary, true)}
-          <span class="workspace-id">${record.id}</span><span class="workspace-open">เปิด Canvas ↗</span>
+          <span class="workspace-id">${escapeHTML(record.id)}</span><span class="workspace-open">เปิด Canvas ↗</span>
         </button>
         ${record.nodeId ? '' : `<label class="workspace-card-category">หมวด Workspace
-          <select data-assign-category="${record.id}" data-current-category="${record.categoryId ?? ''}"
+          <select data-assign-category="${escapeHTML(record.id)}" data-current-category="${escapeHTML(record.categoryId)}"
             aria-label="หมวดของ ${escapeHTML(record.title)}">${categoryOptions(record.categoryId)}</select>
         </label>`}
         </article>`).join('');
@@ -143,13 +144,13 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   }
   function categoryOptions(selected, none = '') {
     return [{ id: none, name: 'ไม่มีหมวด' }, ...categories].map(({ id, name }) =>
-      '<option value="' + id + '"' + ((selected ?? none) === id ? ' selected' : '') + '>' +
+      '<option value="' + escapeHTML(id) + '"' + ((selected ?? none) === id ? ' selected' : '') + '>' +
       escapeHTML(name) + '</option>').join('');
   }
 
   function renderCategoryManager() {
     $('categoryList').innerHTML = categories.map(({ id, name }) => `
-      <form class="category-line" data-category="${id}" data-expected-name="${escapeHTML(name)}">
+      <form class="category-line" data-category="${escapeHTML(id)}" data-expected-name="${escapeHTML(name)}">
         <input name="name" aria-label="ชื่อหมวด ${escapeHTML(name)}" value="${escapeHTML(name)}" maxlength="50" required>
         <button class="btn" type="submit">เปลี่ยนชื่อ</button>
         <button class="btn danger" type="button" data-remove-category>ลบหมวด</button>
@@ -260,7 +261,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   function makeDraft() {
     if (!current || !saver?.dirty()) return null;
     return {
-      id: current.id, base: baseline, graph: graphSnapshot(current),
+      id: current.id, draftId: localDraftId, base: baseline, graph: graphSnapshot(current),
       pending: saver.pending(), uploads: [...uploads.values()],
     };
   }
@@ -269,9 +270,16 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     drafts.set(draft.id, draft);
     control.send('draft', { draft });
   }
-  function clearDraft(id) {
-    drafts.delete(id);
-    control.send('draft-clear', { workspace: id });
+  function forgetDraft(id, draftId) {
+    // A reply to a simultaneous draft request can arrive after the clear.
+    // Keep only the last resolution per PDCA, without retaining its contents.
+    lastResolved.set(id, draftId);
+    if (drafts.get(id)?.draftId === draftId) drafts.delete(id);
+  }
+  function clearDraft(id, draftId = drafts.get(id)?.draftId) {
+    if (!draftId) return;
+    forgetDraft(id, draftId);
+    control.send('draft-clear', { workspace: id, draftId });
   }
   function draftForCurrent() {
     return current && (blocked || drafts.get(current.id));
@@ -291,7 +299,8 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   function replaceGraph(saved) {
     const equal = current.lastActionNumber === saved.lastActionNumber &&
       JSON.stringify(graphSnapshot(current)) === JSON.stringify(graphSnapshot(saved));
-    if (!equal) Object.assign(current, saved);
+    // The editable graph must never share mutable Nodes with Action Overview.
+    if (!equal) Object.assign(current, structuredClone(saved));
     else current.revision = saved.revision;
     baseline = graphSnapshot(saved);
     initialRevision = saved.revision;
@@ -300,6 +309,9 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   }
   function startSaver(saved) {
     saver?.stop();
+    localDraftId = undefined;
+    forceGuard = null;
+    layoutGuard = false;
     baseline = graphSnapshot(saved);
     initialRevision = saved.revision;
     versions.clear();
@@ -339,7 +351,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
         show(state, message);
         if (state === 'saved') {
           uploads.clear();
-          clearDraft(current.id);
+          clearDraft(current.id, localDraftId);
           poll();
         }
       },
@@ -456,7 +468,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       removed(op.id) || hiddenEdges.has(op.id) || removed(op.value?.from) || removed(op.value?.to));
     if (!affected) return;
     blocked = review = undefined;
-    clearDraft(current.id);
+    clearDraft(current.id, draft.draftId);
     uploads.clear();
     if (reviewDialog.open) reviewDialog.close();
     startSaver(latest);
@@ -486,8 +498,6 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     editing = undefined;
     blocked = undefined;
     review = undefined;
-    forceGuard = null;
-    layoutGuard = false;
     uploads.clear();
     online = true;
     startSaver(saved);
@@ -737,10 +747,29 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
 
   function onMessage(event) {
     if (event.type === 'draft' && event.draft) {
+      if (event.draft.draftId && lastResolved.get(event.draft.id) === event.draft.draftId) return;
       drafts.set(event.draft.id, event.draft);
+      // A sibling confirming this draft may now have a receipt to reconcile.
+      if (blocked && blocked.id === event.draft.id && blocked.draftId === event.draft.draftId) blocked = event.draft;
       refreshControls();
     } else if (event.type === 'draft-clear') {
-      drafts.delete(event.workspace);
+      const { workspace, draftId } = event;
+      if (!draftId) return;
+      forgetDraft(workspace, draftId);
+      // A sibling can resolve the draft after our lease expires. Invalidate
+      // only that copy and its old review, never an edit made since then.
+      if (current?.id === workspace && blocked?.draftId === draftId) {
+        blocked = review = tab = editing = graphAction = undefined;
+        locks = locks.filter(lock => !lock.mine);
+        uploads.clear();
+        if (reviewDialog.open) reviewDialog.close();
+        const redraw = replaceGraph(committed);
+        startSaver(committed);
+        show('idle');
+        refreshControls(redraw);
+        poll();
+        return;
+      }
       refreshControls();
     } else if (event.type === 'draft-request') {
       broadcastDraft(blocked || makeDraft());
@@ -784,7 +813,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     if (!draft || !online || busy || startingEdit || handoff || reconciling ||
         (tab?.occupied && !tab.token) || (saver?.dirty() && !blocked)) return;
     const workspace = current;
-    let alreadySaved = false;
+    let release = false;
     busy = true;
     checking++;
     refreshControls();
@@ -792,24 +821,31 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       // Fence every old write, including edge and layout changes, before
       // querying the receipt and presenting the authoritative revision.
       await takeTab(true);
-      const reviewLease = tab.token;
+      const reviewLease = tab?.token;
+      const stillReviewing = () => current === workspace && tab?.token === reviewLease &&
+        draftForCurrent()?.draftId === draft.draftId;
+      if (!reviewLease) return;
       uncertainNodes.delete(current.id);
       editing = undefined;
       const latest = (await readState(true)).workspace;
       removeHiddenDraft(latest);
-      if (!draftForCurrent()) {
+      if (!stillReviewing()) {
+        release = !draftForCurrent();
         committed = latest;
         refreshControls(replaceGraph(latest));
         return;
       }
       const receipt = draft.pending ? (await request(url('/receipt/' + draft.pending.body.saveId)).then(result => result.receipt)) : null;
+      if (!stillReviewing()) return;
       const base = receipt ? draft.pending.local : draft.base;
       const ops = diffGraph(base, draft.graph);
       for (const { id } of ops.filter(op => op.kind === 'content')) {
         await request(url('/lock/' + id), 'POST', credentials());
+        if (!stillReviewing()) return;
         editing = id;
       }
       const info = await readState(true);
+      if (!stillReviewing()) return;
       if (info.editTab?.token !== reviewLease ||
           ops.some(op => op.kind === 'content' && !info.locks.some(lock => lock.nodeId === op.id && lock.mine))) {
         throw new Error('สิทธิ์เปลี่ยนระหว่างตรวจ กรุณาเปิดฉบับร่างอีกครั้ง');
@@ -819,11 +855,11 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       committed = info.workspace;
       if (!ops.length) {
         blocked = undefined;
-        clearDraft(current.id);
+        clearDraft(current.id, draft.draftId);
         const changed = replaceGraph(committed);
         startSaver(committed);
         show('saved');
-        alreadySaved = true;
+        release = true;
         refreshControls(changed);
         return;
       }
@@ -842,7 +878,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     finally {
       if (current === workspace) {
         busy = false;
-        if (alreadySaved && tab?.token) await finishTab();
+        if (release && tab?.token) await finishTab();
         else refreshControls();
       }
     }
@@ -880,7 +916,7 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
       startSaver(committed);
       forceGuard = committed.revision;
       closeReview();
-      queue();
+      queue(undefined, accepted.draft.draftId);
       refreshControls(true);
       saved = await saver?.flush();
     } catch (error) {
@@ -896,8 +932,8 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   }
   function discardDraft() {
     if (!current || busy) return;
+    clearDraft(current.id, blocked?.draftId);
     blocked = undefined;
-    clearDraft(current.id);
     closeReview();
     uploads.clear();
     const redraw = replaceGraph(committed);
@@ -938,11 +974,12 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     finishing = draining = reconciling = attachmentPending = undefined;
     uncertainNodes.clear();
     saver?.stop();
-    current = lastId = committed = saver = baseline = blocked = review = tab = editing = undefined;
+    current = lastId = committed = saver = baseline = blocked = review = tab = editing = localDraftId = undefined;
     online = false;
     busy = false;
     locks = [];
     drafts.clear();
+    lastResolved.clear();
     uploads.clear();
     for (const objectUrl of imageUrls.values()) URL.revokeObjectURL(objectUrl);
     imageUrls.clear();
@@ -976,8 +1013,9 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
     if (reason) onLogin(reason);
   }
 
-  function queue(kind) {
+  function queue(kind, draftId = uuidV4()) {
     if (!saver) return;
+    localDraftId = draftId;
     if (kind === 'layout') layoutGuard = true;
     saver.mark();
     broadcastDraft(makeDraft());
@@ -985,8 +1023,18 @@ export function installWorkspaces({ onOpen, onHome, onSync, onImagesSaved, canva
   function mark(kind) {
     if (canEditGraph()) queue(kind);
   }
-  function markNode(id) {
-    if (canEditNode(id)) queue();
+  async function markNode(id, enteringAction = false) {
+    if (!canEditNode(id)) return;
+    queue();
+    // Establish the Action before accepting edits to its fields. Otherwise a
+    // quick Fact → Action → Fact could collapse into a write to hidden fields.
+    if (!enteringAction) return;
+    const workspace = current;
+    busy = true;
+    checking++;
+    try { await settleEdits(); }
+    catch (error) { if (current === workspace) showError(error); }
+    finally { if (current === workspace) { busy = false; refreshControls(); poll(); } }
   }
   async function saveImage(node, file) {
     if (!canEditNode(node.id)) return;
