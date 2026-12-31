@@ -13,11 +13,12 @@
 
 ## 2. Runtime / Service Boundary
 
-- For a new RC3 installation, follow [A1](../docs/it/01-install.html). `GO` seeds synthetic fixtures. `EMPTY` exclusively creates an empty Workspace/Audit pair before authenticated ADOPT. Neither choice is an update, reset, migration or permission to use real data. Check `projects: 0` before the first write to an empty installation. For existing installations use §6.
+- For a new RC3 installation, follow [A1](../docs/it/01-install.html). `GO` seeds synthetic fixtures. `EMPTY` exclusively creates an empty Workspace/Audit pair before authenticated ADOPT. Neither choice is an update, reset, migration or permission to use real data. Check `"projects": 0` before the first write to an empty installation. For existing installations use §6.
 - Assigned RFC1918 IPv4 and fixed approved port; default loopback remains local only. Direct HTTP derives origin, no proxy/ingress key, no remote operator/audit/restore route. Local IT CLI/menu only.
 - HTTP is cleartext, display name not authentication; actual IT admission, denied unapproved/VPN/guest/Internet and data classification acceptance mandatory. If TLS required, STOP.
 - External config and canonical local NTFS data root with restricted ACL; one writable Host per dataset; managed lock held through Host/maintenance, never delete/replace lock file. See [Direct operator guide](DIRECT_PRIVATE_IP_CANDIDATE.md).
-- Legacy HTTPS proxy scripts and docs remain historical, not prerequisites. Direct-IP candidate supports stable Windows x64 Node >=24.11.0 and <25.0.0; legacy remains exact-version. CI validates the same package on 24.11.0 and 24.14.1. IT selects security-patched runtime and rechecks start/save/backup/recovery after updates; do not infer every future version is verified. HTML source/default ZIP filename metadata is generated before packaging; the internal and external guide are identical. Safe renamed ZIP files are supported. Double-click SETUP in the separate delivery and START in the installed root is the normal path. Maintenance/RECOVERY.cmd delegates to the original Application recovery menu with Configuration/host.env. Archive the delivery separately; installed startup does not depend on it. Never move the installed root or use SETUP for upgrade/migration. No archive hash or sidecar required on Target; automatic extracted manifest verification and trusted distribution remain required.
+- Legacy HTTPS proxy scripts and docs remain historical. Direct-IP supports stable Windows x64 Node >=24.11.0 and <25.0.0; legacy remains exact-version. CI checks the same package on 24.11.0 and 24.14.1. IT selects a security-patched runtime and rechecks start/save/backup/recovery after updates. Other Node versions require their own verification.
+- IT verifies the outer ZIP before extraction and `PDCA.zip` before running SETUP. Compare both SHA-256 values and the source with the trusted record in §1. The inner and outer copies of README4IT.html are identical. SETUP checks the extracted manifest and accepts a single renamed program ZIP. START checks the source and profile of the installed Application. Maintenance/RECOVERY.cmd opens the Application recovery menu with Configuration/host.env. Archive the delivery separately; installed startup does not depend on it. Never move the installed root or use SETUP for upgrade/migration.
 
 ## 3. Managed Recovery Architecture
 
@@ -107,12 +108,12 @@ IT-only `activeStatus()` retries only SQLite `SQLITE_BUSY` / exact `database is 
      $k.Dispose()
    }
    ```
-   บันทึก Snapshot ID, SHA-256, serial และคู่ปัจจุบัน ถ้า Backup หรือ Status ไม่ผ่าน ให้หยุด ตรวจ `mirror.failed` แยกหากมี Mirror และยืนยันสำเนาและจุดกู้ตามนโยบาย IT
+   บันทึก Snapshot ID, SHA-256, `serial`, `current`, `projects` และ `currentCut` จากผล Backup และ Status เก็บค่า SHA-256 ของ `host.env` และ `active-db.json` ในบันทึกภายในเพื่อเทียบหลังสลับ ห้ามเผยแพร่ Key ถ้า Backup หรือ Status ไม่ผ่าน ให้หยุด ตรวจ `mirror.failed` แยกหากมี Mirror และยืนยันสำเนาและจุดกู้ตามนโยบาย IT
 4. **เตรียมรุ่นใหม่ไว้ข้างกัน** แตก `D\PDCA.zip` ไปที่ `R\Application.next` ซึ่งต้องอยู่นอก `Data\` และ `Configuration\` แล้วรัน `node "R\Application.next\tools\prebuilt\verify.mjs" "R\Application.next"` ผลต้องเป็น `PREBUILT VERIFY PASS` และ `sourceCommit` ต้องตรงกับบันทึกรุ่นเป้าหมาย, `DELIVERY.source` ใน `D\_support\launcher.mjs` และ Source ใน `D\README4IT.html`
 5. **สลับขณะหยุดระบบ** มีสองชุดคู่กัน ต้องสลับให้ครบทั้งสอง:
    - เปลี่ยนชื่อ `R\Application` เป็น `R\Application.prev` แล้วเปลี่ยนชื่อ `R\Application.next` เป็น `R\Application`
    - เปลี่ยนชื่อ `R\Maintenance\launcher.mjs` เป็น `launcher.prev.mjs` แล้วคัดลอก `D\_support\launcher.mjs` ไปไว้ที่ `R\Maintenance\launcher.mjs` ต้องทำขั้นนี้ด้วย เพราะ `launcher.mjs` ตัวเดิมยอมเปิดเฉพาะ `sourceCommit` เดิม หากไม่สลับ `START.cmd` จะแจ้ง "Wrong candidate"
-    - เก็บคู่มือเดิมเป็น `R\Maintenance\README4IT.prev.html` แล้วคัดลอก `D\README4IT.html` เข้า `R\Maintenance\` เก็บเอกสารแนบแก้ไข RC2 แยกจาก Application
+   - เก็บคู่มือเดิมเป็น `R\Maintenance\README4IT.prev.html` แล้วคัดลอก `D\README4IT.html` เข้า `R\Maintenance\` เก็บเอกสารแนบแก้ไข RC2 แยกจาก Application
    - `START.cmd`, `RECOVERY.cmd`, `Configuration\` และ `Data\` ไม่เปลี่ยน
 6. **ตรวจหลังสลับ** รัน `verify.mjs` กับ `R\Application` และ `R\Application.prev` จากแต่ละรุ่น ตรวจ Launcher และคู่มือให้ตรงชุด แล้วรัน `RECOVERY.cmd` → 1 Status ต้องผ่านทั้งหมด ตรวจว่า serial คู่ปัจจุบัน จำนวนผังและจุดตัด Audit ตรงกับข้อ 3 และ `host.env` กับ Pointer ไม่เปลี่ยน หากสลับไม่ครบให้ปิดบริการไว้จนกว่า IT จะยืนยันรุ่นที่ตรงกันได้
 7. **เปิดและทดสอบ** เปิด `START.cmd` แล้วตรวจ:

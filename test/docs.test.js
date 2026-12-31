@@ -108,10 +108,14 @@ test('RC3 guides separate synthetic, blank and existing installations and bind p
   }
   assert.match(install, /<details>.*ห้ามใช้ตรวจ RC3[\s\S]+A64E11C4[\s\S]+<\/details>/);
   assert.doesNotMatch(install, /ใช้ตัวนี้|ข้อมูลสมมติชุดใหม่<\/b>เสมอ/);
-  const update = read('deployment/PREBUILT_WINDOWS.md').split('## 6.')[1];
+  const appendix = read('deployment/PREBUILT_WINDOWS.md');
+  assert.match(appendix, /IT verifies the outer ZIP before extraction and `PDCA\.zip` before running SETUP/);
+  assert.doesNotMatch(appendix, /No archive hash or sidecar required/);
+  const update = appendix.split('## 6.')[1];
   assert.match(update, /RC2 → RC3 → RC2/);
   assert.match(update, /Application\.next[\s\S]*launcher\.prev\.mjs[\s\S]*README4IT\.prev\.html/);
   assert.match(update, /ตรวจงานที่เพิ่มหลังอัปเดต/);
   const plan = read('design/PILOT_VERIFY.md');
+  for (const text of [install, read('README4IT.html'), appendix, plan]) assert.ok(text.includes('"projects": 0'));
   assert.match(plan, /STOP\/GO 1[\s\S]*STOP\/GO 2[\s\S]*SHA-256 ทั้งสองชั้น[\s\S]*ไม่ต้องสร้าง RC ใหม่/);
 });

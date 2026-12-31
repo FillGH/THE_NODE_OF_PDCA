@@ -68,16 +68,16 @@ RC2 ขึ้นไปจะหยุดให้อัตโนมัติด�
 <tr><td>[4/4] Confirm</td><td>พิมพ์ <code>GO</code> เพื่อสร้างข้อมูลตัวอย่าง หรือ <code>EMPTY</code> เพื่อสร้างฐานว่าง (เฉพาะ RC3) แล้วกด Enter</td><td>ตรวจ URL และสิทธิ์ NTFS ตาม A6 ก่อนยืนยัน กด Enter เปล่าหรือพิมพ์คำอื่นจะยกเลิกก่อนสร้าง Config และข้อมูล</td></tr>
 </table>
 <p>ยืนยันต่อเมื่อ IT อนุมัติการสร้างฐานและ ADOPT ใหม่ เครือข่ายและ ACL พร้อม และหยุดผู้เขียนเดิมแล้ว ทั้งสองตัวเลือกสร้าง Config, Workspace, Audit และ Pointer ใหม่ ระบบเรียก Status และเปิด Host อัตโนมัติ เมื่อสำเร็จจะเห็น <code>SETUP READY: …</code> และ <code>Ready: http://IP:Port</code> แล้ว Browser จะเปิดเอง ระบบจะเริ่ม Backup ครั้งแรก</p>
-<p><b>ตรวจชนิดฐานก่อนเปิดให้คนอื่นเข้า:</b> GO ต้องเห็นผัง DEMO 01–03 ส่วน EMPTY ต้องเห็น <code>projects: 0</code> ใน Status และไม่มีผังตัวอย่าง หากไม่ตรง ให้หยุด Host เก็บทุกไฟล์ไว้และแจ้ง IT อย่าลบผังตัวอย่างเพื่อเปลี่ยนเป็นฐานใช้งานจริง</p>
+<p><b>ตรวจชนิดฐานก่อนเปิดให้คนอื่นเข้า:</b> GO ต้องเห็นผัง DEMO 01–03 ส่วน EMPTY ต้องเห็น <code>"projects": 0</code> ใน Status และไม่มีผังตัวอย่าง หากไม่ตรง ให้หยุด Host เก็บทุกไฟล์ไว้และแจ้ง IT อย่าลบผังตัวอย่างเพื่อเปลี่ยนเป็นฐานใช้งานจริง</p>
 <p>ใช้ข้อมูลสมมติจนผ่าน STOP/GO 1 และ IT กับ Owner อนุมัติ Pilot ขอบเขตข้อมูล และการเริ่มฐานหรือย้ายระบบ ระหว่างทดสอบให้ใช้โฟลเดอร์แยกจากฐานที่จะใช้จริง ซ้อมการหยุด Host เดิม ตรวจการเริ่มอัตโนมัติ พาธ สิทธิ์ และ Backup เมื่อเปลี่ยนฐาน ดู <a href="../../design/PILOT_VERIFY.md">เกณฑ์เปิดใช้</a></p>
 
 <h2>5. หลังติดตั้ง</h2>
 <ol>
 <li><b>บันทึก</b>: Install folder, IP, Port, <code>sourceCommit</code> จาก <code>Application\DEPLOYMENT_MANIFEST.json</code>, วันที่และผู้ติดตั้ง</li>
-<li><b>เปิดจากเครื่องอื่น</b> ในเครือข่ายที่อนุมัติด้วย URL ที่แสดง</li>
-<li><b>ตรวจ Status</b>: เปิด <code>Maintenance\RECOVERY.cmd</code> → ใส่ IT key (จาก <code>Configuration\host.env</code> ค่า <code>PDCA_IT_KEY</code>) → <code>1</code> Status ต้องไม่มี Error แล้ว <code>2</code> List Backup IDs ต้องเห็น Backup อย่างน้อย 1 ชุด</li>
+<li><b>ทวนสิทธิ์โฟลเดอร์</b> ตาม <a href="06-security.html">A6</a> รวมถึงไฟล์ที่สร้างระหว่างติดตั้ง</li>
+<li><b>ตรวจ Status</b>: เปิด <code>Maintenance\RECOVERY.cmd</code> → ใส่ IT key (จาก <code>Configuration\host.env</code> ค่า <code>PDCA_IT_KEY</code>) → <code>1</code> Status ต้องไม่มี Error แล้ว <code>2</code> List Backup IDs ต้องเห็น Backup ครั้งแรก เทียบ ID กับเหตุการณ์ <code>backup-verified</code> ใน <code>Data\operations.jsonl</code> ตาม <a href="02-operations.html">A2</a></li>
 <li><b>ตั้ง Backup mirror</b> ไปยังดิสก์อื่นหรือ Network share ตาม <a href="03-backup-restore.html#mirror">A3</a> <span class="tag next">RC2 ขึ้นไป</span> สำหรับ RC1 ให้คัดลอกเองตาม <a href="03-backup-restore.html#manual">A3 คัดลอกด้วยตนเอง</a></li>
-<li><b>กำหนดสิทธิ์ Folder</b> ตาม <a href="06-security.html">A6</a></li>
+<li>เมื่อ IT ตรวจสิทธิ์และ Backup ผ่านแล้ว ให้<b>ทดสอบจากเครื่องอื่น</b> ในเครือข่ายที่อนุมัติด้วย URL ที่แสดง</li>
 <li><b>เก็บชุดส่งมอบ</b>ทั้ง ZIP ชั้นนอกและบันทึกตรวจรุ่นแยกไว้ใน Software Archive ระบุผู้ดูแล สิทธิ์และระยะเวลาเก็บ ทดลองเรียกคืนแล้วตรวจ SHA-256 ทั้งสองชั้นก่อนที่สำเนาบน GitHub จะหมดอายุ</li>
 </ol>
 
