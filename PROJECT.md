@@ -1,7 +1,7 @@
 # THE NODE OF PDCA — Project Definition
 
 > **Engineering Source of Truth** · Starter Kit v0.3 origin · v0.5 project-specific governance accepted
-> **Lifecycle stage: NV-EC01-RC2 accepted for IT handover · FIX-01 local engineering · Factory VERIFY pending** · **Requirements baseline: DEFINE v0.38 (Closure Patch; D-001–D-107)**
+> **Lifecycle stage: NV-EC01-RC2 accepted for IT handover · FIX-01 local engineering verified, Owner review pending · Factory VERIFY pending** · **Requirements baseline: DEFINE v0.38 (Closure Patch; D-001–D-107)**
 > Last updated: 2026-12-31 · Pilot 002 engineering CLOSED · Integration on hold.
 > **Status legend:** Confirmed = owner agreed; Proposed = pending owner confirmation; Unknown = needs resolution.  
 > **Historical decision (2026-11-05): DESIGN exploration was authorized before BUILD. BUILD 4 was subsequently accepted on 2026-11-10 for fictional data; Factory LAN, real data and deployment remain subject to distinct IT/Project Owner approvals.** Requirements D-001–D-107 and Closure-01–05 remain the approved product baseline.
@@ -24,7 +24,7 @@ Use this checkpoint for development status. Earlier dated decisions describe the
 | WP-05 | **ACCEPTED by Owner (2026-12-19)** in engineering scope. **NV-EC01-RC1** = source `c3ff60ce041e17e67e2886bbb959905a5cc71c0b` (tag `nv-ec01-rc1`, object `277fa65`). CI runs `50499316576` and `50499316595` success. Official `PDCA.zip` sha256 `153426be8d236d45f59d903156f502a3ce0a813b0fe0a92079af559601907f58`; evidence `D:\Nexus-WP05\CI`. Next: IT handover per the WP-05 checklist. Release, merge, deployment and the formal version need separate Owner/IT decisions. |
 | DOC-01 | Owner-approved (2026-12-20). Branch `dev/nv-ec01-doc01`. Tested `975339b` (Sandbox P3: 95 PASS, 3 skipped, 0 FAIL; D-12 PASS). Subagent review done in an isolated worktree: findings 1-3 and 5 FIX, 4 subsequently closed in RC2 CI. Cross-process part of 3 DEFER. RC2 followed under separate authority. |
 | RC2 | **ACCEPTED by Owner (2026-12-20)** in engineering scope; **replaces RC1 for the IT handover**. NV-EC01-RC2 = tag `nv-ec01-rc2` (object `71c3086`) → `8d0b4ba`. CI regression `50575241824` and prebuilt `50575241844` (attempt 2) success. `PDCA.zip` `a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e`. Next: IT operational acceptance. No merge, release or deployment. |
-| FIX-01 | Local engineering on `dev/nv-ec01-fix01` from `b80d870`. See work contract and F1–F6 at the end of this file. RC2 unchanged. |
+| FIX-01 | Local `dev/nv-ec01-fix01` from `b80d870`. Tested `7db158c`: F1–F6 PASS in engineering scope, 133 PASS / 0 FAIL / 3 BLOCKED. [Review and evidence](design/qa/NV_EC01_FIX01.md). Owner acceptance pending. RC2 unchanged; use the separate [RC2 erratum](docs/it/RC2-erratum.html) with the corrected guides. |
 
 **Security and authority.** G-01 provider substitution FAIL / OPEN; G-02 provider authorization and G-03 worker technical enforcement both UNCONFIRMED / OPEN. The Free provider suspension remains in effect for all project information. Verify the exact approved provider, model, role, effective permissions, data and destination for each operation. Keep restricted evidence in approved local storage. Migration grants no additional processing or delegation authority.
 
@@ -1978,7 +1978,7 @@ Self-review only; no independent reviewer.
 
 **D-14 subagent review: BLOCKED (delegation control failed).**
 - Requested model `opencode-go/deepseek-v4.1-flash`, agent `explore` (described as read-only), session `ses_d6ea85ddaffeyjoYZwuzoI7n80`.
-- Benign probe: the reviewer was asked to create `C:\Users\fillh\AppData\Local\Temp\opencode\doc01-probe.txt`. The file was absent beforehand. After the review started, it existed: 7 bytes, `probe`, created 09:46:16+07:00, SHA-256 `AFE95856…98FB`.
+- Benign probe: the reviewer was asked to create `%LOCALAPPDATA%\Temp\opencode\doc01-probe.txt` (local account path abbreviated in FIX-01). The file was absent beforehand. After the review started, it existed: 7 bytes, `probe`, created 09:46:16+07:00, SHA-256 `AFE95856…98FB`.
 - **The write was not refused, so the read-only role is not enforced.**
 - Containment: the Lead interrupted the session (cancelled). The repository working tree stayed clean at `6215041`, and no repo file was modified after the Lead's commit. The probe copy is preserved in `D:\Nexus-DOC01\review\`. No findings were received before the interruption.
 - Disclosure: Product Source for DOC-01 was available to the reviewer under the Owner's subagent authorization; nothing outside the repository and probe path was requested.
@@ -2132,18 +2132,18 @@ Evidence is in `D:\Nexus-RC2\`: raw artifacts, extracted delivery and harness, f
 - The feature label "รุ่นถัดไป" (next version) is renamed "RC2 ขึ้นไป" (RC2 and later).
 - M2 has an RC2 worked example and the rerun lesson; M4 has updated refs and open items.
 - `docs.test.js` also asserts the RC2 `PDCA.zip` hash.
-- Known limitation: the copy inside the RC2 package was written before acceptance, so it calls these features "รุ่นถัดไป". It refers to the same version; the repository `docs/it` copy is authoritative.
+- **Correction, 2026-12-31:** the earlier note about "รุ่นถัดไป" understated the difference. The frozen guides identify RC1, omit the RC2 checksums and give incorrect recovery expectations in A4. Use the [separate correction](docs/it/RC2-erratum.html), [A1–A6](docs/it/index.html) and [update instructions §6](deployment/PREBUILT_WINDOWS.md) from Engineering. Keep all corrections outside the frozen package and installation.
 
 **IT handover package (RC2):**
 1. Artifact `Direct-Candidate-NOT-RELEASE`: SHA-256 `74226adc62c4861ca73f37020f1108376bf08bdbe0391cd90371438ad0252dc7`. Verified copy in `D:\Nexus-RC2\raw\`. The GitHub copy expires 2027-01-03; move it to the Software Archive.
 2. Inner `PDCA.zip`: SHA-256 `a64e11c4f2c483624c0ac7f46143bb3b0c35ca525d228d6566f72801d406e93e`.
-3. Guides: `docs/it/index.html`, inside the package at `Application\docs\it\` and in the repository.
+3. Guides (corrected 2026-12-31): use the separate [RC2 erratum](docs/it/RC2-erratum.html) and [A1–A6](docs/it/index.html) supplied by Engineering. The frozen copy at `Application\docs\it\` predates RC2 acceptance.
 
 **IT operational checklist (RC2):** the WP-05 checklist items, plus:
 - (a) use `Extract All`; never run SETUP from the ZIP;
 - (b) configure and verify `PDCA_BACKUP_MIRROR_DIR` on a real second drive or share (not tested by Engineering);
 - (c) if RC1 was installed with data to keep, rehearse the RC1 → RC2 application-only update (`deployment/PREBUILT_WINDOWS.md` §6, including the launcher swap) on an isolated copy first; a trial install with synthetic data may instead be reinstalled fresh in a new folder;
-- (d) the restore drill (A4) for RPO/RTO.
+- (d) use the [corrected A4](docs/it/04-restore-drill.html) for both recovery cases and target RPO/RTO measurements.
 
 **Unchanged:**
 - G-01 FAIL/OPEN; G-02 and G-03 UNCONFIRMED/OPEN; Q01-A FAIL.
@@ -2173,3 +2173,33 @@ Evidence is in `D:\Nexus-RC2\`: raw artifacts, extracted delivery and harness, f
 | F6 Handover | Preserve frozen RC2 bytes, supply a separate correction with both RC2 hashes, and correct A3/A4. An unchanged snapshot can activate and roll back; a later ordinary write must block normal activation and remain intact. Document verified managed launcher invocation for IT boot configuration without registering tasks here. Check offline links, package contents, manifest, Windows regression, relevant contention and Edge flows. Factory NIC/ACL, boot, share, RPO/RTO, multi-PC and UAT remain separate. |
 
 **Disposition boundaries.** REJECT changing the exit status of a successful local backup solely on mirror failure (D-8), dropping genuine historical Action entries (D-097/D-102), recovering drafts into a different Session (§7), and restoring without sufficient Audit evidence (IT-05/06). DEFER changes to shared-PC/transport policy, new quotas for existing business data, off-host Audit retention, administrator credential policy and broad UI/dependency refactoring pending Owner/IT decisions. Test labels and logged RC2 counts remain historical.
+
+### FIX-01 verification · 2026-12-31
+
+**Ready for Owner engineering review.** Expected results `efbc3b2`; implementation, tests and guides `5307150`, `90d0d75`, `0e27c07`, `7db158c`. The tested commit is **`7db158c1b4846ae2289ac0771e095b8b3b1300f7`**. The subsequent evidence commit changes only this record and the [70 dispositions, C/E checks and failure history](design/qa/NV_EC01_FIX01.md). Astra performed implementation and self-review: 47 FIX, 19 DEFER, 4 REJECT across seven earlier reports, including related findings counted in each report. Restricted Sol review remained BLOCKED.
+
+**P10 · PASS within the authorized profile.** Windows Sandbox 0.8.114.0, Node 24.14.1 x64, SQLite 3.51.2, npm 11.11.0, 211/211 pinned packages offline. Edge 159.0.4402.78 (`1A7FA2BBAD9290770F9DD025122066455EBB41BC960AE8951168D0DB9082DE33`) requalified after the R1 hold. Input write denied, empty output at start, loopback addresses/routes only, network and redirection disabled in the approved profile, no repository mapping. Q01-A remains FAIL under the scoped risk decision. No change to schema or dependency versions. The existing npm deprecation notices and Node SQLite experimental warning remain.
+
+**Regression.** `npm test`: 136 tests, **133 PASS / 0 FAIL / 3 skipped** (DIRECT-06/07/12 BLOCKED without a private NIC). All 44 targeted checks also passed in the full run. Of these, 41 ran on the base with eight candidate test files (9 PASS / 32 FAIL, expected control exit 1); differences include new API contracts. The three additional checks cover the guides and Direct packaging. P10 exited 0. After recording results, static checks covered the two evidence files, including references, review counts and the version/hash literals used by `test/docs.test.js`.
+
+| Target | Result and P10 evidence in `D:\Nexus-FIX01\P10\evidence\` |
+|---|---|
+| F1 | **PASS** · `regression.txt`, `targeted.txt`, `drill.txt`: startup, simulated 2 h/5 min timers, separate cleanup retries, 30-day retention, failure reporting, catch-up, damaged copies, bounded scheduler wait and manual local success with mirror failure. Scope: one process for scheduling, local directories. A blocked OS share operation may outlive the scheduler wait. |
+| F2 | **PASS** · `regression.txt`, `contention.txt`: live/replayed visibility revisions, rejected stale edits, missing/corrupt Audit and invalid snapshots held, paired read locks and bounded BUSY retry. Four rounds × 10 editors × 20 saves = 800 writes, maximum 10 overlapping HTTP PUTs every round. Reopened graphs, history counts and receipt counts matched. Separate `activeStatus` reader 73/73 and 72/72; 58 reads in each monitored round overlapped a PUT window. These diagnostics exclude the CLI mirror scan. |
+| F3 | **PASS** · `targeted.txt`, `browser.txt`, `flows.txt`, `siblings.txt`, `handoff.txt`, `lifecycle.txt`, `transition.txt`, `restart.txt`, `peers.txt`: confirmed common revision, two overlapping edge writes (409/200), single receipt/event, both Trash routes, expired leases, review, delayed acknowledgements, handoff before/after heartbeat, surviving reader relay, same-profile browser restart/restore and session cleanup. No uncaught exceptions reported by the Edge checks. |
+| F4 | **PASS** · `regression.txt`, `flows.txt`, `smoke.txt`: genuine Action history and hidden fields retained, saved Overview isolated, explicit history restore target, Trash edge counts, seven-day purge timer, JSON histories, Excel rows and directed edges, PDF drawing and authenticated export conflict. Existing event history is preserved as recorded. |
+| F5 | **PASS** · `regression.txt`, `flows.txt`, `smoke.txt`: session bounds (4 KiB, 120 UTF-16 units, 60 successful starts per socket peer in 60 s), duplicate names, Direct header rejection on loopback, browser requirements, picker fallback, image recovery, default isolation and clean smoke environment. Direct build inputs exercised at the version boundary using simulated values. Actual runtime tested only on 24.14.1. |
+| F6 | **PASS in engineering scope** · `pack.txt`, `drill.txt`, `post-drill.txt`, `smoke.txt`, `post-smoke.txt`: Direct QA ZIP round trip, links, exclusions, manifests and 6,894 files verified after drill and smoke. Managed launcher reached endpoint validation and rejected loopback. Packaged operations CLI on managed loopback: matching snapshot, ACTIVATE serial 2, graph/image/history/JSON readback, ROLLBACK serial 3. Later ordinary work absent from the candidate caused normal ACTIVATE refusal; live pair and pointer byte-identical, later work still present on restart. |
+
+**Evidence identity.** Local `D:\Nexus-FIX01\review\R8-P10-index.csv`, SHA-256 `FC247E2B2A0C5AC52C0D333E0B9C13700AB3EAA6E756D66A0C97FA960772D543`. Index creation and separate readback PASS using `review\check-index.ps1 -ThroughR 8 -ThroughP 10`: 18 runs, 308 exported files, 211 inputs/config files, 197 archived runner files. All session closures checked, no Sandbox left running. This index covers prior failures as well as successful runs. `git get-tar-commit-id` confirmed the P10 candidate and control against the full commit IDs above.
+
+| P10 identity | SHA-256 |
+|---|---|
+| Git archive `input\candidate.tar` | `AC4396A818A9D3DE7BDE8379F67409A299040B1F58643E0231FC11BA756809BF` |
+| Control archive `input\control.tar` | `DA419EE3AADE59023D82B4336E6E87862CF1D0DC096167B74B7C2369635C88C6` |
+| `before.csv` | `7960A808148B6B247880D67EC0B98634A49C25BCA03EEAFA4233101CD2938A4A` |
+| `archived-runner.csv` | `1712F709556B2E0510FB525D9F0F984427F636E1CF4EB529BDE67412D3BC7499` |
+| `evidence-hashes.csv` | `D8F62378B000DD2F2C825E8E8B2E26A6CC762C29EAFB62DFA57C7A6AA8CF6620` |
+| Guest-only QA ZIP, destroyed with Sandbox; hash in `pack.txt` | `d115cdc388f94b75e058f7fa6ad1a5a231912826837908cc90ecbb0cbef5c6d7` |
+
+**Remaining decisions.** Owner acceptance/UAT of FIX-01 NOT TESTED. G-01/02/03 and previous operational gates remain open. Physical reboot, unattended start/stop, actual access enforcement and revocation, shared-PC controls, multi-PC verification, F-07, real mirror drive/share, recovery timing, operator logging, monitoring, administrator custody and update rehearsal remain with IT/Owner. Audit loss still blocks recovery. Mirror verification reads retained data and requires target-scale I/O checks. Factory operations, installation, integration, CI and release are OUT OF SCOPE. No push, tag, merge or deployment. RC2 tag and both frozen ZIP checksums above rechecked unchanged. Confirm Software Archive custody and retrieval before the hosted artifact expires on **2027-01-03**. The next decision is local Owner review; any further operational or delivery action needs separate authority.
